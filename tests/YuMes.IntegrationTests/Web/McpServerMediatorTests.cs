@@ -471,7 +471,7 @@ public sealed class McpServerMediatorTests
             Assert.NotEmpty(token);
             Task<HttpResponseMessage> Post(string path, params (string Key, string Value)[] fields) =>
                 client.PostAsync(path, new FormUrlEncodedContent(fields.Append(("__RequestVerificationToken", token))
-                    .Select(field => new KeyValuePair<string, string>(field.Key, field.Value))));
+                    .Select(field => new KeyValuePair<string, string>(field.Item1, field.Item2))));
 
             using var fallback = await Post($"{profile}/discover-tools?projectId={project.Id}");
             Assert.Equal(HttpStatusCode.OK, fallback.StatusCode);
