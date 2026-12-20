@@ -33,20 +33,32 @@ document.querySelectorAll('.user-avatar img').forEach(image => {
 
 const savingButtons = new WeakMap();
 function setSaving(form, button, saving) {
-    if (saving) savingButtons.set(button, button.getAttribute('aria-label'));
-    button.disabled = saving;
     if (saving) {
+        const label = form.dataset.loadingLabel || 'Saving changes';
+        savingButtons.set(button, {
+            nodes: [...button.childNodes],
+            ariaLabel: button.getAttribute('aria-label'),
+            minWidth: button.style.minWidth
+        });
+        button.style.minWidth = button.getBoundingClientRect().width + 'px';
+        const spinner = document.createElement('span');
+        spinner.className = 'save-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        button.replaceChildren(spinner, document.createTextNode(' ' + label + (label.endsWith('…') ? '' : '…')));
+        button.setAttribute('aria-label', label);
+        button.disabled = true;
         form.setAttribute('aria-busy', 'true');
-        button.setAttribute('aria-label', form.dataset.loadingLabel || 'Saving changes');
     } else {
+        const previous = savingButtons.get(button);
+        if (!previous) return;
+        button.replaceChildren(...previous.nodes);
+        button.style.minWidth = previous.minWidth;
+        if (previous.ariaLabel === null) button.removeAttribute('aria-label');
+        else button.setAttribute('aria-label', previous.ariaLabel);
+        button.disabled = false;
         form.removeAttribute('aria-busy');
-        const label = savingButtons.get(button);
-        if (label === null) button.removeAttribute('aria-label');
-        else button.setAttribute('aria-label', label);
         savingButtons.delete(button);
     }
-    button.querySelector('[data-save-icon]').toggleAttribute('hidden', saving);
-    button.querySelector('.save-spinner').hidden = !saving;
 }
 
 const saveFormSelector = '[data-access-save], [data-agent-save], [data-tool-save], [data-confirmation-save]';
