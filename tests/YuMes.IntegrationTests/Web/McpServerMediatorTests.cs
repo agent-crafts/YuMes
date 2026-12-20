@@ -165,7 +165,7 @@ public sealed class McpServerMediatorTests
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.Equal(profile, response.Headers.Location?.OriginalString);
             var enabledProfile = await client.GetStringAsync(profile);
-            Assert.Contains("data-skip-initial-loader=\"true\"", enabledProfile);
+            Assert.True(enabledProfile.Contains("data-skip-initial-loader=\"true\""), $"Layout: {Regex.Match(enabledProfile, @"<html[^>]*>").Value}; response cookies: {string.Join(", ", response.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies.Select(c => c.Split('=', 2)[0]) : [])}");
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
             Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
             Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=false"));
