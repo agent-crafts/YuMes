@@ -36,7 +36,7 @@
                 confirmCredential.disabled = true;
                 if (cancel) cancel.disabled = true;
                 saveCredentialDialog.setAttribute('aria-busy', 'true');
-                if (icon) icon.hidden = true;
+                if (icon) icon.style.display = 'none';
                 if (spinner) spinner.hidden = false;
                 labelNodes.forEach(node => { node.textContent = ' Saving…'; });
                 return;
@@ -59,7 +59,7 @@
             saving = false;
             confirmed = false;
             labelNodes.forEach((node, index) => { node.textContent = originalLabels[index]; });
-            if (icon) icon.hidden = false;
+            if (icon) icon.style.removeProperty('display');
             if (spinner) spinner.hidden = true;
             confirmCredential.disabled = false;
             if (cancel) cancel.disabled = false;
