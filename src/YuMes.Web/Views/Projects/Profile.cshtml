@@ -93,6 +93,7 @@
             <div class="studio-profile-stack" data-project-profile-panel="integrations" hidden="@(selected != "Integrations")">
                 <section class="panel studio-profile-panel" aria-labelledby="project-integrations-heading">
                     <h2 id="project-integrations-heading">Integrations</h2>
+                    <p class="studio-profile-description">Manage integrations available to this project, configure their credentials, and review their availability, expiration status, and tools.</p>
                     <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
                 </section>
             </div>
