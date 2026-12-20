@@ -3,10 +3,12 @@
     ViewData["Title"] = Model.Name;
     ViewData["ShowIntegrationsBreadcrumb"] = true;
     var statusAction = "Delete";
-    var tabs = new[] { "Overview", "Configurations", "Playground" };
+    var tabs = User.IsInRole("Owner")
+        ? new[] { "Overview", "Tools", "Configurations", "Playground" }
+        : new[] { "Overview", "Configurations", "Playground" };
     var projectItem = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
     var projectId = ViewData["SelectedProjectId"] as Guid?;
-    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
+    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, (ViewData["SelectedTab"] as string ?? Context.Request.Query["tab"].ToString()), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="server-heading">
     @if (TempData["McpToolsNotice"] is string toolsNotice)
@@ -100,7 +102,7 @@
         <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
             @foreach (var tab in tabs)
             {
-                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-projectId="@projectId" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical")<span>@(tab == "Playground" ? "Connection Test" : tab)</span></a>
+                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-projectId="@projectId" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical")<span>@(tab == "Playground" ? "Connection Test" : tab)</span></a>
             }
         </nav>
         <div>
@@ -144,6 +146,12 @@
                 <p>Select a project to change this integration’s availability.</p>
             }
             </div>
+            @if (User.IsInRole("Owner"))
+            {
+                <div class="studio-profile-stack" data-mcp-profile-panel="tools" hidden="@(selected != "Tools")">
+                    <partial name="~/Views/McpServers/_ToolsPanel.cshtml" model="Model" />
+                </div>
+            }
             <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-connection-heading">
                 <h2 id="configuration-connection-heading">Integration information</h2>

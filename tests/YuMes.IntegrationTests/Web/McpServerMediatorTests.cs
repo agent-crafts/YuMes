@@ -425,6 +425,185 @@ public sealed class McpServerMediatorTests
         }
     }
 
+    [PostgreSqlFact]
+    public async Task Integration_profile_tools_support_discovery_and_server_scoped_lifecycle_for_owners()
+    {
+        var owner = User.CreateOwner("integration-tools-owner", "integration-tools-owner@example.org");
+        var suffix = Guid.NewGuid().ToString("N");
+        var server = McpServer.Create($"Tools {suffix}", $"https://example.org/mcp/{suffix}");
+        var other = McpServer.Create($"Other {suffix}", $"https://example.org/mcp/other/{suffix}");
+        var remoteName = $"remote_{suffix}";
+        var project = Project.Create($"Tools project {suffix}");
+        var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:YuMes"] = connectionString }));
+            builder.ConfigureServices(services =>
+            {
+                services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(owner));
+                services.AddSingleton<IMcpToolDiscovery>(new AnonymousDiscovery(remoteName));
+            });
+        });
+        await using (var setup = factory.Services.CreateAsyncScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<YuMesDbContext>();
+            db.AddRange(server, other, project);
+            await db.SaveChangesAsync();
+        }
+
+        try
+        {
+            using var client = CreateOwnerClient(factory, owner);
+            var profile = $"/studio/integration/{server.Id}";
+            var toolsUrl = $"{profile}?projectId={project.Id}&tab=tools";
+            var html = await client.GetStringAsync(toolsUrl);
+            Assert.Equal(new[] { "overview", "tools", "configurations", "playground" },
+                Regex.Matches(html, @"data-mcp-profile-tab=""([^""]+)""").Select(m => m.Groups[1].Value));
+            Assert.Matches(@"<a[^>]*data-mcp-profile-tab=""tools""[^>]*aria-current=""page""", html);
+            Assert.Contains("No tools imported", html);
+            using var legacy = await client.GetAsync($"{profile}/tools?projectId={project.Id}");
+            Assert.Equal(HttpStatusCode.Redirect, legacy.StatusCode);
+            Assert.Contains("tab=tools", legacy.Headers.Location!.OriginalString);
+            Assert.Contains($"projectId={project.Id}", legacy.Headers.Location.OriginalString);
+
+            var token = Regex.Match(html, @"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""").Groups[1].Value;
+            Assert.NotEmpty(token);
+            Task<HttpResponseMessage> Post(string path, params (string Key, string Value)[] fields) =>
+                client.PostAsync(path, new FormUrlEncodedContent(fields.Append(("__RequestVerificationToken", token))
+                    .Select(field => new KeyValuePair<string, string>(field.Key, field.Value))));
+
+            using var fallback = await Post($"{profile}/discover-tools?projectId={project.Id}");
+            Assert.Equal(HttpStatusCode.OK, fallback.StatusCode);
+            var fallbackHtml = await fallback.Content.ReadAsStringAsync();
+            Assert.Contains("data-mcp-profile-panel=\"tools\"", fallbackHtml);
+            Assert.Contains("data-mcp-discovery-dialog", fallbackHtml);
+            Assert.Contains(remoteName, fallbackHtml);
+
+            client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
+            using var discovery = await Post($"{profile}/discover-tools?projectId={project.Id}");
+            Assert.Equal(HttpStatusCode.OK, discovery.StatusCode);
+            var discoveryHtml = await discovery.Content.ReadAsStringAsync();
+            Assert.Contains("data-mcp-discovery-dialog", discoveryHtml);
+            Assert.DoesNotContain("data-mcp-profile-tab", discoveryHtml);
+            using var imported = await Post($"{profile}/add-tools?projectId={project.Id}", ("selected", remoteName));
+            Assert.Equal(HttpStatusCode.OK, imported.StatusCode);
+            Assert.Contains("Tools imported.", await imported.Content.ReadAsStringAsync());
+            client.DefaultRequestHeaders.Remove("X-Requested-With");
+
+            Guid toolId;
+            string displayName;
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+                var remote = await db.McpTools.SingleAsync(t => t.McpServerId == server.Id);
+                var tool = await db.Tools.SingleAsync(t => t.Id == remote.ToolId);
+                toolId = tool.Id;
+                displayName = tool.DisplayName;
+                Assert.Equal(ToolStatus.Disabled, tool.Status);
+            }
+            html = await client.GetStringAsync(toolsUrl);
+            Assert.Contains($"/studio/tools/{toolId}", html);
+            Assert.Contains($"status-{toolId}", html);
+            Assert.Contains("1 imported", html);
+            Assert.Contains("Disabled", html);
+
+            var status = $"{profile}/tool-status?projectId={project.Id}";
+            Task<HttpResponseMessage> ChangeStatus(string path, string operation, string confirmation) =>
+                Post(path, ("toolId", toolId.ToString()), ("operation", operation), ("confirmationName", confirmation));
+
+            using var csrf = await client.PostAsync(status, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["toolId"] = toolId.ToString(), ["operation"] = "Enable", ["confirmationName"] = displayName
+            }));
+            Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
+            using var wrongServer = await ChangeStatus($"/studio/integration/{other.Id}/tool-status", "Enable", displayName);
+            Assert.Equal(HttpStatusCode.NotFound, wrongServer.StatusCode);
+            using var invalidOperation = await ChangeStatus(status, "Delete", displayName);
+            Assert.Equal(HttpStatusCode.BadRequest, invalidOperation.StatusCode);
+            using var mismatch = await ChangeStatus(status, "Enable", "wrong name");
+            Assert.Equal(HttpStatusCode.Redirect, mismatch.StatusCode);
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+                Assert.Equal(ToolStatus.Disabled, (await db.Tools.SingleAsync(t => t.Id == toolId)).Status);
+            }
+
+            using var enable = await ChangeStatus(status, "Enable", displayName);
+            Assert.Equal(HttpStatusCode.Redirect, enable.StatusCode);
+            Assert.Contains("tab=tools", enable.Headers.Location!.OriginalString);
+            Assert.Contains($"projectId={project.Id}", enable.Headers.Location.OriginalString);
+            Assert.Contains("Tool enabled.", await client.GetStringAsync(enable.Headers.Location!));
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+                Assert.Equal(ToolStatus.Active, (await db.Tools.SingleAsync(t => t.Id == toolId)).Status);
+            }
+            using var disable = await ChangeStatus(status, "Disable", displayName);
+            Assert.Equal(HttpStatusCode.Redirect, disable.StatusCode);
+            Assert.Contains("Tool disabled.", await client.GetStringAsync(disable.Headers.Location!));
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+                Assert.Equal(ToolStatus.Disabled, (await db.Tools.SingleAsync(t => t.Id == toolId)).Status);
+            }
+
+            client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
+            using var sync = await Post($"{profile}/discover-tools?projectId={project.Id}");
+            Assert.Equal(HttpStatusCode.OK, sync.StatusCode);
+            Assert.Contains("Already imported", await sync.Content.ReadAsStringAsync());
+            client.DefaultRequestHeaders.Remove("X-Requested-With");
+
+            var manager = User.CreateMember("integration-tools-manager", "integration-tools-manager@example.org");
+            typeof(User).GetField("<Role>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .SetValue(manager, UserRole.ProjectManager);
+            await using var managerFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+                services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(manager))));
+            using var managerClient = CreateOwnerClient(managerFactory, manager);
+            var managerHtml = await managerClient.GetStringAsync($"{profile}?tab=tools");
+            Assert.DoesNotContain("data-mcp-profile-tab=\"tools\"", managerHtml);
+            Assert.DoesNotContain("data-mcp-tools-panel", managerHtml);
+            using var forbidden = await managerClient.GetAsync($"{profile}/tools");
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+            using var forbiddenPost = await managerClient.PostAsync(status, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["toolId"] = toolId.ToString(), ["operation"] = "Enable", ["confirmationName"] = displayName
+            }));
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenPost.StatusCode);
+
+            using var remove = await Post($"{profile}/remove-tool?projectId={project.Id}",
+                ("toolId", toolId.ToString()), ("confirmationName", displayName));
+            Assert.Equal(HttpStatusCode.Redirect, remove.StatusCode);
+            Assert.Contains("tab=tools", remove.Headers.Location!.OriginalString);
+            Assert.Contains("No tools imported", await client.GetStringAsync(remove.Headers.Location!));
+            using var missingProfile = await client.GetAsync($"/studio/tools/{toolId}");
+            Assert.Equal(HttpStatusCode.NotFound, missingProfile.StatusCode);
+        }
+        finally
+        {
+            await using var cleanup = factory.Services.CreateAsyncScope();
+            var db = cleanup.ServiceProvider.GetRequiredService<YuMesDbContext>();
+            var remotes = await db.McpTools.IgnoreQueryFilters().Where(t => t.McpServerId == server.Id).ToListAsync();
+            var toolIds = remotes.Select(t => t.ToolId).ToArray();
+            db.McpTools.RemoveRange(remotes);
+            await db.SaveChangesAsync();
+            db.Tools.RemoveRange(await db.Tools.IgnoreQueryFilters().Where(t => toolIds.Contains(t.Id)).ToListAsync());
+            db.McpServers.RemoveRange(server, other);
+            db.Projects.Remove(project);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private sealed class AnonymousDiscovery(string name) : IMcpToolDiscovery
+    {
+        public Task<IReadOnlyList<McpToolMetadata>> DiscoverAsync(McpConnectionOptions connection,
+            IMcpCredentialProvider? credentialProvider = null, CancellationToken cancellationToken = default)
+        {
+            Assert.False(connection.RequiresAuthentication);
+            return Task.FromResult<IReadOnlyList<McpToolMetadata>>([new(name, "Test tool", """{"type":"object"}""")]);
+        }
+    }
+
     private static FormUrlEncodedContent EditForm(string token, string name, string endpoint, string authenticationType, string icon) =>
         new(new Dictionary<string, string>
         {

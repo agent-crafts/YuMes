@@ -4,9 +4,12 @@ using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools.Commands;
 
-public sealed record ManageToolCommand(Guid Id, ToolManagementAction Action, string? ConfirmationName) : ICommand<ToolManagementResult>;
+public sealed record ManageToolCommand(Guid Id, ToolManagementAction Action, string? ConfirmationName) : ICommand<ToolManagementResult>
+{
+    public Guid? McpServerId { get; init; }
+}
 
-public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork work) : ICommandHandler<ManageToolCommand, ToolManagementResult>
+public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork work, IMcpToolRepository remoteTools) : ICommandHandler<ManageToolCommand, ToolManagementResult>
 {
     public async ValueTask<ToolManagementResult> Handle(ManageToolCommand command, CancellationToken token)
     {
@@ -14,6 +17,12 @@ public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork wo
         if (!Enum.IsDefined(action)) return ToolManagementResult.Invalid;
         return await work.ExecuteAsync(async ct =>
         {
+            if (command.McpServerId is Guid serverId)
+            {
+                var remote = await remoteTools.GetByToolIdAsync(id, ct);
+                if (remote is null || remote.McpServerId != serverId)
+                    return ToolManagementResult.NotFound;
+            }
             var tool = await repository.GetByIdAsync(id, ct);
             if (tool is null) return ToolManagementResult.NotFound;
             if (!string.Equals(tool.DisplayName, confirmationName, StringComparison.Ordinal))

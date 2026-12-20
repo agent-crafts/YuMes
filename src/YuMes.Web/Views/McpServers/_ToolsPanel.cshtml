@@ -1,22 +1,28 @@
 @model YuMes.Domain.Entities.McpServer
 @{
+    var projectId = ViewData["SelectedProjectId"] as Guid?;
     var details = ((IReadOnlyList<YuMes.Domain.Entities.Tool>)ViewData["ToolDetails"]!).ToDictionary(t => t.Id);
     var tools = (IReadOnlyList<YuMes.Domain.Entities.McpTool>)ViewData["RemoteTools"]!;
 }
 <section class="panel studio-profile-panel" data-mcp-tools-panel>
             <div class="studio-profile-panel-heading">
                 <div><h2>Tools</h2><p class="studio-card-role">@tools.Count imported</p></div>
-                <form asp-controller="McpServers" asp-action="DiscoverTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discover-trigger data-mcp-inline="discover" data-mcp-button-loading="Discovering…">
+                <form asp-controller="McpServers" asp-action="DiscoverTools" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-discover-trigger data-mcp-inline="discover" data-mcp-button-loading="Discovering…">
                     <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Sync / Add tools</span></button>
                 </form>
             </div>
+            <p class="studio-profile-description">Manage tools in the workspace catalog. Availability changes apply to all projects; existing project settings and tool permissions still govern execution.</p>
+            @if (Model.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
+            {
+                <p class="studio-profile-description">Discovery uses stored credentials from the active workspace project.</p>
+            }
             <p data-mcp-tools-error role="alert" hidden></p>
             @if (ViewData["ImportNotice"] is string importNotice) { <p role="status" data-mcp-import-notice>@importNotice</p> }
             @if (ViewData["DiscoveryError"] is string error) { <p role="alert" data-mcp-discovery-error>@error</p> }
             @if (ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
             {
                 <shared-modal id="mcp-discovered-tools" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>
-                    <form class="studio-form" asp-controller="McpServers" asp-action="AddTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discovery-selection data-mcp-inline="import" data-mcp-button-loading="Importing…">
+                    <form class="studio-form" asp-controller="McpServers" asp-action="AddTools" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-discovery-selection data-mcp-inline="import" data-mcp-button-loading="Importing…">
                         <partial name="_ModalHeading" model='new ModalModel("mcp-discovered-title", "Add MCP tools", "check")' />
                         <div class="tool-connected-summary">
                             <strong>@Model.Name</strong>
@@ -62,14 +68,18 @@
             <ul class="mcp-tool-list" role="list">
                 @foreach (var tool in tools)
                 {
+                    if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
+                    var statusAction = detail.Status == YuMes.Domain.Enums.ToolStatus.Disabled ? "Enable" : "Disable";
                     <li class="panel mcp-tool-row">
                         <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
                         <div class="mcp-tool-identity">
-                            <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId">@tool.RemoteName</a></h3>
-                            <p class="studio-card-role">MCP Tool</p>
+                            <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId">@detail.DisplayName</a></h3>
+                            <p class="studio-card-role">@tool.RemoteName</p>
+                            <span class="studio-pill" data-status="@detail.Status">@(detail.Status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
                         </div>
                         <div class="mcp-tool-actions">
                             <a class="btn studio-icon-button" asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
+                            <button type="button" class="btn" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
                             <button type="button" class="btn studio-icon-button studio-danger-link" data-mcp-dialog-open aria-controls="remove-@tool.ToolId" aria-haspopup="dialog" aria-label="Delete tool" title="Delete tool">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
                         </div>
                     </li>
@@ -78,8 +88,28 @@
             @foreach (var tool in tools)
             {
                 if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
+                var enable = detail.Status == YuMes.Domain.Enums.ToolStatus.Disabled;
+                var operation = enable ? "Enable" : "Disable";
+                <shared-modal id="status-@tool.ToolId" aria-labelledby="status-title-@tool.ToolId">
+                    <form class="studio-form" asp-controller="McpServers" asp-action="ToolStatus" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit>
+                        <input type="hidden" name="toolId" value="@tool.ToolId" />
+                        <input type="hidden" name="operation" value="@operation" />
+                        <partial name="_ModalHeading" model='new ModalModel($"status-title-{tool.ToolId}", $"{operation} {detail.DisplayName}?", "check")' />
+                        <div class="@(enable ? "studio-enable-message" : "studio-delete-message")">
+                            <p>@(enable ? "Existing assignments and user permissions will apply again." : "This tool will no longer be available for execution. Existing assignments and permissions are retained.")</p>
+                        </div>
+                        <div class="studio-field studio-confirmation-field">
+                            <label for="status-confirm-@tool.ToolId">Type the tool’s exact name to confirm</label>
+                            <input id="status-confirm-@tool.ToolId" name="confirmationName" maxlength="100" required autocomplete="off" spellcheck="false" data-expected-name="@detail.DisplayName" autofocus />
+                        </div>
+                        <div class="studio-footer">
+                            <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
+                            <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Confirm " + operation.ToLowerInvariant(), enable ? "Enabling…" : "Disabling…") with { Variant = enable ? "primary" : "studio-danger", Disabled = true })' />
+                        </div>
+                    </form>
+                </shared-modal>
                 <shared-modal id="remove-@tool.ToolId" aria-labelledby="remove-title-@tool.ToolId">
-                    <form class="studio-form" asp-controller="McpServers" asp-action="RemoveTool" asp-route-id="@Model.Id" method="post" data-mcp-submit>
+                    <form class="studio-form" asp-controller="McpServers" asp-action="RemoveTool" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit>
                         <input type="hidden" name="toolId" value="@tool.ToolId" />
                         <partial name="_ModalHeading" model='new ModalModel($"remove-title-{tool.ToolId}", $"Delete {detail.DisplayName}?", "trash")' />
                         <div class="studio-delete-message">

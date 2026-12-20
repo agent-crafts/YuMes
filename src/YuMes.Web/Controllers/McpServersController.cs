@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.McpServers.Commands;
 using YuMes.Application.Tools.Mcp.Commands;
+using YuMes.Application.Tools.Commands;
 using YuMes.Application.McpServers.Queries;
 using YuMes.Application.Tools.Mcp.Queries;
 using YuMes.Domain.Catalogs;
@@ -188,18 +189,24 @@ public sealed class McpServersController(
         if (server is null)
             return NotFound();
 
-        await PopulateToolCatalogAsync(id, token);
+        if (User.IsInRole("Owner")) await PopulateToolCatalogAsync(id, token);
         ViewData["SkipInitialPageLoader"] = Guid.TryParse(TempData[ButtonLoadingReturn]?.ToString(), out var target) &&
             target == id;
 
+        if (!await PopulateProfileProjectAsync(id, projectId, token)) return NotFound();
+        return View(server);
+    }
+
+    private async Task<bool> PopulateProfileProjectAsync(Guid id, Guid? projectId, CancellationToken token)
+    {
         projectId ??= application.ProjectId;
         if (projectId.HasValue && await CanManageProjectAsync(projectId.Value, token))
         {
             ViewData["SelectedProjectIntegration"] = await sender.Send(new GetProjectMcpServerQuery(projectId.Value, id, User.IsInRole("Owner")), token);
             ViewData["SelectedProjectId"] = projectId;
         }
-        else if (projectId.HasValue && !User.IsInRole("Owner") && Request.Query.ContainsKey("projectId")) return NotFound();
-        return View(server);
+        else if (projectId.HasValue && !User.IsInRole("Owner") && Request.Query.ContainsKey("projectId")) return false;
+        return true;
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -235,24 +242,24 @@ public sealed class McpServersController(
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}/tools")]
-    public async Task<IActionResult> CatalogTools(Guid id, CancellationToken token)
+    public async Task<IActionResult> CatalogTools(Guid id, CancellationToken token, Guid? projectId = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null) return NotFound();
-        await PopulateToolCatalogAsync(id, token);
-        return View("CatalogTools", server);
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/discover-tools"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> DiscoverTools(Guid id, CancellationToken token)
+    public async Task<IActionResult> DiscoverTools(Guid id, CancellationToken token, Guid? projectId = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null)
             return NotFound();
 
         await PopulateToolCatalogAsync(id, token);
-        ViewData["ShowDiscovery"] = true;
+        await PopulateProfileProjectAsync(id, projectId, token);
+        ViewData["SelectedTab"] = "Tools";
 
         try
         {
@@ -265,12 +272,12 @@ public sealed class McpServersController(
         }
 
         if (IsInlineAction) return PartialView("~/Views/McpServers/_ToolsPanel.cshtml", server);
-        return View("CatalogTools", server);
+        return View(nameof(Profile), server);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/add-tools"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddTools(Guid id, string[] selected, CancellationToken token)
+    public async Task<IActionResult> AddTools(Guid id, string[] selected, CancellationToken token, Guid? projectId = null)
     {
         if (!ModelState.IsValid)
             return BadRequest();
@@ -286,6 +293,7 @@ public sealed class McpServersController(
                 var server = await sender.Send(new GetMcpServerQuery(id), token);
                 if (server is null) return NotFound();
                 await PopulateToolCatalogAsync(id, token);
+                await PopulateProfileProjectAsync(id, projectId, token);
                 ViewData["ImportNotice"] = "Tools imported.";
                 return PartialView("~/Views/McpServers/_ToolsPanel.cshtml", server);
             }
@@ -298,12 +306,12 @@ public sealed class McpServersController(
             SetToolNotice(false, failureMessage);
         }
 
-        return RedirectToAction(nameof(CatalogTools), new { id });
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/remove-tool"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemoveTool(Guid id, Guid toolId, string confirmationName, CancellationToken token)
+    public async Task<IActionResult> RemoveTool(Guid id, Guid toolId, string confirmationName, CancellationToken token, Guid? projectId = null)
     {
         if (!ModelState.IsValid)
             return BadRequest();
@@ -311,7 +319,27 @@ public sealed class McpServersController(
         var deleted = await sender.Send(new RemoveMcpServerToolCommand(id, toolId, confirmationName), token);
         SetToolNotice(deleted, deleted ? "Tool deleted." : "Unable to delete tool. Check the exact name and try again.");
 
-        return RedirectToAction(nameof(CatalogTools), new { id });
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
+    }
+
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    [HttpPost("{id:guid}/tool-status"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToolStatus(Guid id, Guid toolId, ToolManagementAction? operation,
+        string confirmationName, CancellationToken token, Guid? projectId = null)
+    {
+        if (!ModelState.IsValid || operation is not (ToolManagementAction.Enable or ToolManagementAction.Disable))
+            return BadRequest();
+
+        var result = await sender.Send(new ManageToolCommand(toolId, operation.Value, confirmationName)
+            { McpServerId = id }, token);
+        if (result == ToolManagementResult.NotFound) return NotFound();
+        if (result == ToolManagementResult.Invalid) return BadRequest();
+        if (result == ToolManagementResult.Conflict) return Conflict("Tool changed concurrently. Reload and retry.");
+
+        SetToolNotice(result == ToolManagementResult.Saved, result == ToolManagementResult.Saved
+            ? (operation == ToolManagementAction.Enable ? "Tool enabled." : "Tool disabled.")
+            : "The name must match the tool’s current display name exactly.");
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
     }
 
     [HttpPost("{id:guid}/project-status"), ValidateAntiForgeryToken]
