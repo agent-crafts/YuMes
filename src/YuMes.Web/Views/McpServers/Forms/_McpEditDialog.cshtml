@@ -5,7 +5,7 @@
     var error = ViewData["EditError"] as string;
 }
 <dialog id="mcp-edit-dialog" class="studio-profile-dialog" aria-labelledby="mcp-edit-title" data-mcp-edit-error="@(error is not null ? "true" : null)">
-    <form class="studio-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Saving…">
+    <form class="studio-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Save">
         <div class="studio-dialog-heading"><h2 id="mcp-edit-title">Edit integration</h2></div>
         @if (error is not null) { <p class="studio-error-message" role="alert">@error</p> }
         <partial name="~/Views/McpServers/Forms/_McpIntegrationFields.cshtml" model="fields" />
