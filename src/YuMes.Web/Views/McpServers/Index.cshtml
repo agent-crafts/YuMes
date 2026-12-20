@@ -12,7 +12,7 @@
 }
 <section class="agent-studio" aria-labelledby="integrations-heading">
     @await Html.PartialAsync("_StudioCatalogHeader", "Integrations")
-    @await Html.PartialAsync("_AddToolDialog", true)
+    @if (User.IsInRole("Owner")) { @await Html.PartialAsync("_AddToolDialog", true) }
     <section class="studio-roster" aria-labelledby="server-list-heading">
         <div class="studio-group-heading">
             <h2 id="server-list-heading">Workspace Integrations</h2>
@@ -79,8 +79,11 @@
                 else
                 {
                 <strong>No integrations registered</strong>
-                <p>Add an integration, then configure its connection and tools.</p>
+                <p>@(User.IsInRole("Owner") ? "Add an integration, then configure its connection and tools." : "Ask the workspace owner to register an integration.")</p>
+                @if (User.IsInRole("Owner"))
+                {
                 <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">@await Html.PartialAsync("_SidebarIcon", "tool-mcp") Add integration</button>
+                }
                 }
             </div>
         }
