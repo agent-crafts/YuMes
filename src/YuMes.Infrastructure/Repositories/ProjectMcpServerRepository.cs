@@ -15,7 +15,11 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
         select new ProjectMcpServerItem(server.Id, server.Name, server.Icon,
             config != null && config.IsEnabled, config == null ? "{}" : config.Settings,
             server.AuthenticationType, config != null && config.ProtectedCredential != null,
-            config == null ? null : config.ExpiresAtUtc);
+            config == null ? null : config.ExpiresAtUtc)
+        {
+            ToolCount = context.McpTools.Count(m => m.McpServerId == server.Id &&
+                context.Tools.Any(t => t.Id == m.ToolId && t.DeletedAtUtc == null))
+        };
 
     public async Task<IReadOnlyList<ProjectMcpServerItem>> ListAsync(Guid projectId, CancellationToken token) =>
         await Items(projectId).ToListAsync(token);
