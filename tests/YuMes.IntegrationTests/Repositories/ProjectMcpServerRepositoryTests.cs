@@ -9,7 +9,7 @@ using YuMes.Infrastructure.Persistence;
 
 namespace YuMes.IntegrationTests.Repositories;
 
-public sealed class ProjectIntegrationRepositoryTests
+public sealed class ProjectMcpServerRepositoryTests
 {
     [PostgreSqlFact]
     public async Task Activation_and_settings_are_isolated_per_project()
@@ -21,7 +21,7 @@ public sealed class ProjectIntegrationRepositoryTests
         await using var provider = new ServiceCollection().AddInfrastructure(configuration).BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-        var repository = scope.ServiceProvider.GetRequiredService<IProjectIntegrationRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IProjectMcpServerRepository>();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var first = Project.Create($"First {Guid.NewGuid():N}");
         var second = Project.Create($"Second {Guid.NewGuid():N}");
@@ -32,7 +32,7 @@ public sealed class ProjectIntegrationRepositoryTests
 
         Assert.True(await repository.SetAsync(first.Id, server.Id, true, """{"repository":"org/api"}""", default));
         await db.SaveChangesAsync();
-        var other = Assert.IsType<ProjectIntegrationItem>(await repository.GetAsync(second.Id, server.Id, default));
+        var other = Assert.IsType<ProjectMcpServerItem>(await repository.GetAsync(second.Id, server.Id, default));
         Assert.False(other.IsEnabled);
         Assert.Equal("{}", other.Settings);
         Assert.True(await repository.SetAsync(second.Id, server.Id, true, """{"repository":"org/web"}""", default));
@@ -60,7 +60,7 @@ public sealed class ProjectIntegrationRepositoryTests
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-        var integrations = scope.ServiceProvider.GetRequiredService<IProjectIntegrationRepository>();
+        var integrations = scope.ServiceProvider.GetRequiredService<IProjectMcpServerRepository>();
         var tools = scope.ServiceProvider.GetRequiredService<IToolRepository>();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var user = User.CreateOwner(Guid.NewGuid().ToString(), $"{Guid.NewGuid():N}@example.com");

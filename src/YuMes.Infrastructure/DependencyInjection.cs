@@ -25,7 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IMcpToolRepository, McpToolRepository>();
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
-        services.AddScoped<IProjectIntegrationRepository, ProjectIntegrationRepository>();
+        services.AddScoped<IProjectMcpServerRepository, ProjectMcpServerRepository>();
         services.AddScoped<ITeamDirectoryRepository, TeamDirectoryRepository>();
         return services.AddDbContextFactory<YuMesDbContext>(options => options.UseNpgsql(
             configuration.GetConnectionString("YuMes") ?? throw new InvalidOperationException(

@@ -412,7 +412,7 @@ namespace YuMes.Infrastructure.Migrations
                     b.ToTable("projects", (string)null);
                 });
 
-            modelBuilder.Entity("YuMes.Domain.Entities.ProjectIntegration", b =>
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectMcpServer", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -454,15 +454,15 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnName("updated_by");
 
                     b.HasKey("Id")
-                        .HasName("pk_project_integrations");
+                        .HasName("pk_project_mcp_servers");
 
                     b.HasIndex("McpServerId");
 
                     b.HasIndex("ProjectId", "McpServerId")
                         .IsUnique()
-                        .HasDatabaseName("ux_project_integrations_project_server");
+                        .HasDatabaseName("ux_project_mcp_servers_project_server");
 
-                    b.ToTable("project_integrations", (string)null);
+                    b.ToTable("project_mcp_servers", (string)null);
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.ProjectMember", b =>
@@ -805,7 +805,7 @@ namespace YuMes.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("YuMes.Domain.Entities.ProjectIntegration", b =>
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectMcpServer", b =>
                 {
                     b.HasOne("YuMes.Domain.Entities.McpServer", null)
                         .WithMany()

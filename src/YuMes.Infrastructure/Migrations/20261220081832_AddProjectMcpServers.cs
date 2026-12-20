@@ -6,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace YuMes.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class AddProjectIntegrations : Migration
+    public partial class AddProjectMcpServers : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "project_integrations",
+                name: "project_mcp_servers",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -27,15 +27,15 @@ namespace YuMes.Infrastructure.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_project_integrations", x => x.id);
+                    table.PrimaryKey("pk_project_mcp_servers", x => x.id);
                     table.ForeignKey(
-                        name: "FK_project_integrations_mcp_servers_mcp_server_id",
+                        name: "FK_project_mcp_servers_mcp_servers_mcp_server_id",
                         column: x => x.mcp_server_id,
                         principalTable: "mcp_servers",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_project_integrations_projects_project_id",
+                        name: "FK_project_mcp_servers_projects_project_id",
                         column: x => x.project_id,
                         principalTable: "projects",
                         principalColumn: "id",
@@ -43,13 +43,13 @@ namespace YuMes.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_project_integrations_mcp_server_id",
-                table: "project_integrations",
+                name: "IX_project_mcp_servers_mcp_server_id",
+                table: "project_mcp_servers",
                 column: "mcp_server_id");
 
             migrationBuilder.CreateIndex(
-                name: "ux_project_integrations_project_server",
-                table: "project_integrations",
+                name: "ux_project_mcp_servers_project_server",
+                table: "project_mcp_servers",
                 columns: new[] { "project_id", "mcp_server_id" },
                 unique: true);
         }
@@ -58,7 +58,7 @@ namespace YuMes.Infrastructure.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "project_integrations");
+                name: "project_mcp_servers");
         }
     }
 }

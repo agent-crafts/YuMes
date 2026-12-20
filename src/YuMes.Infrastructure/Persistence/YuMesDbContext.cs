@@ -18,7 +18,7 @@ public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IAp
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
 
     public DbSet<Project> Projects => Set<Project>();
-    public DbSet<ProjectIntegration> ProjectIntegrations => Set<ProjectIntegration>();
+    public DbSet<ProjectMcpServer> ProjectMcpServers => Set<ProjectMcpServer>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
 
     internal Guid? CurrentProjectId => applicationContext?.ProjectId;
@@ -67,6 +67,6 @@ public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IAp
         modelBuilder.ApplyConfiguration(new TeamMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectMemberConfiguration());
-        modelBuilder.ApplyConfiguration(new ProjectIntegrationConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectMcpServerConfiguration());
     }
 }

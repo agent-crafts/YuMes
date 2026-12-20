@@ -3,11 +3,11 @@ using System.Text.Json;
 namespace YuMes.Domain.Entities;
 
 /// <summary>Non-secret integration settings and activation for one project.</summary>
-public sealed class ProjectIntegration : Base
+public sealed class ProjectMcpServer : Base
 {
     public const int SettingsLimit = 8000;
 
-    private ProjectIntegration(Guid projectId, Guid mcpServerId, bool isEnabled, string settings)
+    private ProjectMcpServer(Guid projectId, Guid mcpServerId, bool isEnabled, string settings)
     {
         ProjectId = projectId != Guid.Empty ? projectId : throw new ArgumentException("Project is required.");
         McpServerId = mcpServerId != Guid.Empty ? mcpServerId : throw new ArgumentException("Integration is required.");
@@ -19,7 +19,7 @@ public sealed class ProjectIntegration : Base
     public bool IsEnabled { get; private set; }
     public string Settings { get; private set; } = "{}";
 
-    public static ProjectIntegration Create(Guid projectId, Guid mcpServerId, bool isEnabled, string settings) =>
+    public static ProjectMcpServer Create(Guid projectId, Guid mcpServerId, bool isEnabled, string settings) =>
         new(projectId, mcpServerId, isEnabled, settings);
 
     public void Update(bool isEnabled, string settings)
