@@ -22,38 +22,12 @@
                 </div>
             </div>
             <div class="studio-card-actions">
+                <button type="button" class="btn" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">@(Model.IsActive ? "Disable for workspace" : "Enable for workspace")</button>
                 <button type="button" class="btn studio-icon-button" data-mcp-dialog-open aria-controls="mcp-edit-dialog" aria-haspopup="dialog" aria-label="Edit integration" title="Edit integration">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
             </div>
         </div>
     </div>
     <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" />
-    <div class="integration-settings-layout">
-        <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
-            @foreach (var tab in tabs)
-            {
-                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : "flask-conical")<span>@(tab == "Overview" ? "Overview" : "Connection Test")</span></a>
-            }
-        </nav>
-        <div>
-            <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
-            <section class="panel studio-profile-panel" aria-labelledby="connection-heading">
-                <h2 id="connection-heading">Integration information</h2>
-                <dl class="studio-metadata">
-                    <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
-                    <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
-                    <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
-                </dl>
-            </section>
-                <section class="panel studio-profile-panel">
-                    <h2>Manage integration</h2>
-                    <div class="studio-profile-management"><div>
-                        <p data-mcp-management-description>@(Model.IsActive ? "Disabling this integration prevents its tools from being available to agents. Assignments and permissions are retained." : "Allow authorized agents to access this integration's enabled tools again.")</p>
-                        <div class="studio-footer">
-                            <button type="button" class="btn" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">@statusAction integration</button>
-                        </div>
-                    </div></div>
-                </section>
-
         <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
             <form data-mcp-inline="status" class="studio-form" asp-action="Status" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="@(Model.IsActive ? "Disabling…" : "Enabling…")">
                 <input type="hidden" name="enabled" value="@((!Model.IsActive).ToString().ToLowerInvariant())" />
@@ -76,6 +50,23 @@
                 </div>
             </form>
         </dialog>
+    <div class="integration-settings-layout">
+        <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
+            @foreach (var tab in tabs)
+            {
+                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : "flask-conical")<span>@(tab == "Overview" ? "Overview" : "Connection Test")</span></a>
+            }
+        </nav>
+        <div>
+            <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
+            <section class="panel studio-profile-panel" aria-labelledby="connection-heading">
+                <h2 id="connection-heading">Integration information</h2>
+                <dl class="studio-metadata">
+                    <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
+                    <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
+                    <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
+                </dl>
+            </section>
             </div>
             <div class="studio-profile-stack" data-mcp-profile-panel="playground" hidden="@(selected != "Playground")">
                 <section class="panel studio-profile-panel">

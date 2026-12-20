@@ -178,10 +178,7 @@
                     const pill = document.querySelector('[data-mcp-status-pill]');
                     pill.dataset.status = enabled ? 'Active' : 'Disabled';
                     pill.textContent = enabled ? 'Enabled' : 'Disabled';
-                    document.querySelector('[data-mcp-manage-open]').textContent = action + ' integration';
-                    document.querySelector('[data-mcp-management-description]').textContent = enabled
-                        ? 'Disabling this integration prevents its tools from being available to agents. Assignments and permissions are retained.'
-                        : "Allow authorized agents to access this integration's enabled tools again.";
+                    document.querySelector('[data-mcp-manage-open]').textContent = action + ' for workspace';
                     form.querySelector('input[name="enabled"]').value = String(!enabled);
                     document.getElementById('mcp-manage-title').textContent = action + ' ' + confirmation.dataset.expectedName + '?';
                     form.querySelector('[data-mcp-confirmation-message]').className = enabled ? 'studio-delete-message' : 'studio-enable-message';

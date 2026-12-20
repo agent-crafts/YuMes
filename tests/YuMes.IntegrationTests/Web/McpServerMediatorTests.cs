@@ -142,7 +142,8 @@ public sealed class McpServerMediatorTests
             Assert.Contains($"href=\"{spriteUrl}#github\"", profileHtml);
             Assert.DoesNotContain("/images/connectors/github.svg", profileHtml);
             Assert.Contains("Integration information", profileHtml);
-            Assert.Contains("Manage integration", profileHtml);
+            Assert.Contains("for workspace", profileHtml);
+            Assert.DoesNotContain("<h2>Manage integration</h2>", profileHtml);
             Assert.Contains("data-mcp-button-loading=\"Testing…\"", profileHtml);
             Assert.Contains("data-mcp-button-label", profileHtml);
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", profileHtml);
@@ -294,6 +295,7 @@ public sealed class McpServerMediatorTests
         var owner = User.CreateOwner("project-profile-owner", "project-profile-owner@example.org");
         var project = Project.Create($"Profile {Guid.NewGuid():N}");
         var server = McpServer.Create($"Integration {Guid.NewGuid():N}", "https://example.org/mcp");
+        var otherProject = Project.Create($"Other {Guid.NewGuid():N}");
         server.Enable();
         var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -305,12 +307,18 @@ public sealed class McpServerMediatorTests
         await using (var setup = factory.Services.CreateAsyncScope())
         {
             var db = setup.ServiceProvider.GetRequiredService<YuMes.Infrastructure.Persistence.YuMesDbContext>();
-            db.AddRange(project, server, ProjectMcpServer.Create(project.Id, server.Id, true, "{}"));
+            db.AddRange(project, otherProject, server, ProjectMcpServer.Create(project.Id, server.Id, true, "{}"));
             await db.SaveChangesAsync();
         }
         try
         {
             using var client = CreateOwnerClient(factory, owner);
+            var enabledProfile = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}");
+            var disabledProfile = await client.GetStringAsync($"/projects/{otherProject.Id}/integrations/{server.Id}");
+            Assert.Contains("Manage integration", enabledProfile);
+            Assert.Contains("Disable for this project", enabledProfile);
+            Assert.DoesNotContain("Manage integration", disabledProfile);
+            Assert.Contains("Enable for this project", disabledProfile);
             var overview = await client.GetStringAsync($"/Projects/Profile/{project.Id}");
             Assert.Contains("Project profile sections", overview);
             Assert.Contains("data-project-profile-panel=\"overview\"", overview);
@@ -329,7 +337,7 @@ public sealed class McpServerMediatorTests
             db.ProjectMcpServers.RemoveRange(db.ProjectMcpServers.Where(x => x.ProjectId == project.Id));
             await db.SaveChangesAsync();
             db.McpServers.Remove(server);
-            db.Projects.Remove(project);
+            db.Projects.RemoveRange(project, otherProject);
             await db.SaveChangesAsync();
         }
     }

@@ -24,10 +24,18 @@
         @if (!item.ServerEnabled)
         { <p role="status">This integration is disabled globally. It cannot be enabled for this project.</p> }
         <form class="studio-form" asp-action="Save" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId" method="post">
-            <div class="studio-field">
-                <label for="project-integration-enabled">Enable for this project</label>
-                <input id="project-integration-enabled" type="checkbox" name="enabled" value="true" checked="@Model.Enabled" disabled="@(!item.ServerEnabled)" />
-            </div>
+            @if (item.IsEnabled)
+            {
+                <input type="hidden" name="enabled" value="true" />
+                <p role="status">Enabled for this project</p>
+            }
+            else
+            {
+                <div class="studio-field">
+                    <label for="project-integration-enabled">Enable for this project</label>
+                    <input id="project-integration-enabled" type="checkbox" name="enabled" value="true" disabled="@(!item.ServerEnabled)" />
+                </div>
+            }
             <div class="studio-field">
                 <label for="project-integration-settings">Project settings (JSON)</label>
                 <p id="settings-help">Enter non-secret settings as names and string values, for example repository and defaultBranch. Do not enter credentials.</p>
@@ -36,7 +44,19 @@
             <div class="studio-footer"><button class="btn primary" type="submit">Save configuration</button></div>
         </form>
     </section>
-    @if (item.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
+    @if (item.IsEnabled)
+    {
+        <section class="panel studio-profile-panel" aria-labelledby="manage-project-integration-heading">
+            <h2 id="manage-project-integration-heading">Manage integration</h2>
+            <p>Disable this integration for @Model.ProjectName. Other projects will retain their settings.</p>
+            <form asp-action="Save" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId" method="post">
+                <input type="hidden" name="enabled" value="false" />
+                <input type="hidden" name="settings" value="@item.Settings" />
+                <button class="btn" type="submit">Disable for this project</button>
+            </form>
+        </section>
+    }
+    @if (item.IsEnabled && item.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
     {
         <section class="panel studio-profile-panel" aria-labelledby="credential-heading">
             <h2 id="credential-heading">Project credentials</h2>
