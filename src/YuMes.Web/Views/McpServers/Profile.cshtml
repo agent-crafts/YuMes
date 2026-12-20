@@ -158,11 +158,22 @@
                         </dl>
                         @if (projectItem.HasCredential)
                         {
-                            <form class="studio-form mcp-project-credential-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
-                                <div class="studio-footer">
-                                    <button class="btn studio-danger" type="submit" name="remove" value="true">Remove credential</button>
-                                </div>
-                            </form>
+                            <div class="studio-footer">
+                                <button class="btn studio-danger" type="button" data-integration-dialog="project-remove-credential-dialog" aria-haspopup="dialog" aria-controls="project-remove-credential-dialog">Remove credential</button>
+                            </div>
+                            <dialog id="project-remove-credential-dialog" class="studio-profile-dialog" aria-labelledby="project-remove-credential-title" aria-describedby="project-remove-credential-description">
+                                <form class="studio-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post" data-confirmation-save data-loading-label="Removing credential">
+                                    <input type="hidden" name="remove" value="true" />
+                                    <div class="studio-dialog-heading"><h2 id="project-remove-credential-title">Remove credential?</h2></div>
+                                    <div class="studio-delete-message" id="project-remove-credential-description">
+                                        <p>Remove the stored credential for @Model.Name from this project. Authenticated connections will require a new credential. This does not revoke the credential at its provider.</p>
+                                    </div>
+                                    <div class="studio-footer">
+                                        <button class="btn" type="button" data-integration-dialog-close autofocus>Cancel</button>
+                                        <button class="btn studio-danger" type="submit"><partial name="_SaveButtonIndicator" /> Confirm removal</button>
+                                    </div>
+                                </form>
+                            </dialog>
                         }
                         else
                         {
