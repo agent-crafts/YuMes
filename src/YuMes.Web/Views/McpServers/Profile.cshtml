@@ -117,8 +117,8 @@
             </div>
             <div class="studio-profile-stack" data-mcp-profile-panel="playground" hidden="@(selected != "Playground")">
                 <section class="panel studio-profile-panel">
-                    <h2>Connection settings</h2>
-                    <p class="studio-profile-description">Discover tools from the connected service to verify connectivity.</p>
+                    <h2>Test integration connection</h2>
+                    <p class="studio-profile-description">Connect to the configured endpoint and check whether it returns tools. Enter credentials below if the endpoint requires authentication. Test credentials are not saved.</p>
                     <div data-mcp-test-output aria-live="polite">
                     @if (TempData["McpNotice"] is string notice)
                     {
@@ -141,7 +141,6 @@
                     { <div class="studio-field"><label for="test-user">Username</label><input id="test-user" name="username" required maxlength="1024" autocomplete="off" /></div><div class="studio-field"><label for="test-password">Password or token</label><input id="test-password" name="password" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
                     else if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
                     { <div class="studio-field"><label for="test-header">Header name</label><input id="test-header" name="apiKeyHeader" required maxlength="128" placeholder="X-API-Key" /></div><div class="studio-field"><label for="test-key">API key</label><input id="test-key" name="apiKey" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
-                    <p class="studio-profile-description">Credentials are used for this test only and are not saved.</p>
                     <input type="hidden" name="temporary" value="true" />
                         <div class="studio-card-actions" style="justify-content: flex-end">
                             <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Test connection</span></button>
