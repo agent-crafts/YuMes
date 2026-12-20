@@ -4,7 +4,6 @@
     var projectId = ViewData["ProjectId"] as Guid?;
     var statuses = ViewData["IntegrationStatuses"] as IReadOnlyDictionary<Guid, bool> ?? new Dictionary<Guid, bool>();
     var credentials = ViewData["IntegrationCredentials"] as IReadOnlyDictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem> ?? new Dictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem>();
-    var now = DateTimeOffset.UtcNow;
     var enabled = ViewData["EnabledFilter"] as bool?;
 }
 <section class="agent-studio" aria-labelledby="integrations-heading">
@@ -48,14 +47,8 @@
                                 <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
                                 @if (projectId.HasValue && server.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
                                 {
-                                    var credential = credentials.GetValueOrDefault(server.Id);
-                                    var expiry = credential?.ExpiresAtUtc;
-                                    var configured = credential?.HasCredential == true;
-                                    var days = expiry.HasValue ? (int)Math.Ceiling((expiry.Value - now).TotalDays) : 0;
-                                    var state = !configured || !expiry.HasValue ? "neutral" : expiry.Value <= now ? "expired" : days <= 7 ? "warning" : "valid";
-                                    var label = !configured ? "Not configured" : !expiry.HasValue ? "No expiration" : expiry.Value <= now ? "Expired" : $"Expires in {days} {(days == 1 ? "day" : "days")}";
-                                    var tooltip = configured && expiry.HasValue ? $"Credential expires {expiry.Value.UtcDateTime:yyyy-MM-dd HH:mm} UTC" : label;
-                                    <span class="studio-model-badge mcp-expiration-badge" data-expiration="@state" title="@tooltip">@label</span>
+                                    var credential = credentials.GetValueOrDefault(server.Id) ?? new YuMes.Domain.Repositories.ProjectMcpServerItem(server.Id, server.Name, server.Icon, false, "", server.AuthenticationType, false, null);
+                                    @await Html.PartialAsync("_McpCredentialExpirationBadge", credential)
                                 }
                             </div>
                             <div class="studio-card-actions">
