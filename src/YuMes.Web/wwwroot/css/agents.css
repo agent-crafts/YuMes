@@ -794,4 +794,4 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-expiration-badge[data-expiration="warning"] { background: #fff3d6; color: #855500; }
 .mcp-expiration-badge[data-expiration="expired"] { background: #fce9e7; color: #9b3028; }
 
-.project-mcp-server-grid .studio-agent-card { min-height: 100px; }
+.project-mcp-server-grid .studio-agent-card { min-height: 110px; }
