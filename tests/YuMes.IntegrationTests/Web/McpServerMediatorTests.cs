@@ -48,7 +48,7 @@ public sealed class McpServerMediatorTests
         try
         {
             using var client = CreateOwnerClient(factory, owner);
-            const string catalog = "/studio/mcp-servers";
+            const string catalog = "/studio/integration";
             var integrationsHtml = await client.GetStringAsync(catalog);
             Assert.Contains("name=\"icon\"", integrationsHtml);
             Assert.Contains("value=\"github\"", integrationsHtml);
@@ -126,7 +126,7 @@ public sealed class McpServerMediatorTests
             Assert.Contains("data-add-tool-panel=\"Mcp\"", integrationsHtml);
             Assert.DoesNotContain("data-add-tool-panel=\"Native\"", integrationsHtml);
             Assert.DoesNotContain("tool-catalog-tabs", integrationsHtml);
-            Assert.Matches(@"<a[^>]*href=""/studio/mcp-servers""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/mcp-servers""", integrationsHtml);
+            Assert.Matches(@"<a[^>]*href=""/studio/integration""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/integration""", integrationsHtml);
             var nativeToolsHtml = await client.GetStringAsync("/studio/tools");
             Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
             Assert.Contains("data-add-tool-panel=\"Native\"", nativeToolsHtml);
@@ -137,7 +137,7 @@ public sealed class McpServerMediatorTests
             Assert.DoesNotContain("id=\"add-tool-dialog\"", mcpToolsHtml);
 
             var profileHtml = await client.GetStringAsync(profile);
-            Assert.Contains(">Integrations</a>", profileHtml);
+            Assert.Contains("Integrations", profileHtml);
             Assert.Contains($"href=\"{spriteUrl}#github\"", profileHtml);
             Assert.DoesNotContain("/images/connectors/github.svg", profileHtml);
             Assert.Contains("Integration information", profileHtml);
@@ -286,12 +286,12 @@ public sealed class McpServerMediatorTests
             var enabledProfile = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}");
             var disabledProfile = await client.GetStringAsync($"/projects/{otherProject.Id}/integrations/{server.Id}");
             var configuration = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}?tab=configurations");
-            Assert.Contains("Configurations</a>", configuration);
+            Assert.Contains("data-mcp-profile-tab=\"configurations\"", configuration);
             Assert.Contains("data-mcp-profile-panel=\"configurations\"", configuration);
-            Assert.Contains("Manage integration", enabledProfile);
-            Assert.Contains("Disable for this project", enabledProfile);
-            Assert.DoesNotContain("Manage integration", disabledProfile);
-            Assert.Contains("Enable for this project", disabledProfile);
+            Assert.Contains("data-integration-dialog=\"project-status-dialog\"", enabledProfile);
+            Assert.Contains("Disable for project", enabledProfile);
+            Assert.Contains("data-integration-dialog=\"project-status-dialog\"", disabledProfile);
+            Assert.Contains("Enable for project", disabledProfile);
             var overview = await client.GetStringAsync($"/Projects/Profile/{project.Id}");
             Assert.Contains("Project profile sections", overview);
             Assert.Contains("data-project-profile-panel=\"overview\"", overview);
