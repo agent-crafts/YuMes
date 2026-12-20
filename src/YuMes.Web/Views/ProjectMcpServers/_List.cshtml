@@ -23,6 +23,7 @@
                         {
                             @await Html.PartialAsync("_McpCredentialExpirationBadge", item)
                         }
+                        @await Html.PartialAsync("_McpToolCountBadge", item.ToolCount)
                     </div>
                 </div>
             </li>
