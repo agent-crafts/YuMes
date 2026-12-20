@@ -60,6 +60,32 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
         TempData["ProjectMcpServerCredentialNotice"] = ViewData["Error"]?.ToString();
         return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
     }
+    [HttpPost("{serverId:guid}/test")]
+    public async Task<IActionResult> Test(Guid projectId, Guid serverId,
+        [FromServices] Mediator.ISender sender, [FromServices] ILogger<ProjectMcpServersController> logger, CancellationToken token)
+    {
+        if (!await CanManageAsync(projectId, token)) return NotFound();
+        bool success;
+        string message;
+        try
+        {
+            var count = await credentials.TestAsync(projectId, serverId, sender, token);
+            success = true;
+            message = $"{count} tools discovered.";
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            logger.LogWarning("Project MCP connection test failed: {ErrorType}", ex.GetType().Name);
+            success = false;
+            message = ex is UnauthorizedAccessException
+                ? "The project credential is unavailable, expired or unauthorized."
+                : "Check the integration endpoint, project credentials and connectivity, then try again.";
+        }
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest") return Ok(new { success, message });
+        TempData["ProjectMcpServerCredentialNotice"] = message;
+        return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
+    }
+
     [HttpPost("{serverId:guid}/credential")]
     public async Task<IActionResult> Credential(Guid projectId, Guid serverId, string? bearerToken,
         string? username, string? password, string? apiKeyHeader, string? apiKey,
