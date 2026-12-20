@@ -1,14 +1,14 @@
-using YuMes.Agentic.Tools;
-using YuMes.Domain.Entities;
+using Mediator;
 using YuMes.Domain.Enums;
-using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools.Native.Queries;
 
-public sealed class DiscoverNativeToolsHandler(NativeToolDefinitions definitions, IToolRepository tools)
+public sealed record DiscoverNativeToolsQuery : IQuery<IReadOnlyList<NativeCatalogEntry>>;
+
+public sealed class DiscoverNativeToolsHandler(NativeToolDefinitions definitions, IToolRepository tools) : IQueryHandler<DiscoverNativeToolsQuery, IReadOnlyList<NativeCatalogEntry>>
 {
-    public async Task<IReadOnlyList<NativeCatalogEntry>> HandleAsync(CancellationToken token)
+    public async ValueTask<IReadOnlyList<NativeCatalogEntry>> Handle(DiscoverNativeToolsQuery query, CancellationToken token)
     {
         var available = new List<NativeCatalogEntry>();
         foreach (var definition in definitions.List())

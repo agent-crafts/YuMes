@@ -1,16 +1,20 @@
-using YuMes.Domain.Enums;
+using Mediator;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
+
 namespace YuMes.Application.Tools.Commands;
 
 public enum SetToolPermissionsResult { Saved, NotFound, Invalid, Conflict }
 
-public sealed class SetToolPermissionsHandler(IToolRepository repository, IAgentRepository agents, IUnitOfWork work)
+public sealed record SetToolPermissionsCommand(Guid Id, IReadOnlyCollection<Guid> AgentIds) : ICommand<SetToolPermissionsResult>;
+
+public sealed class SetToolPermissionsHandler(IToolRepository repository, IAgentRepository agents, IUnitOfWork work) : ICommandHandler<SetToolPermissionsCommand, SetToolPermissionsResult>
 {
-    public Task<SetToolPermissionsResult> HandleAsync(Guid id, IReadOnlyCollection<Guid> agentIds, CancellationToken token = default)
+    public async ValueTask<SetToolPermissionsResult> Handle(SetToolPermissionsCommand command, CancellationToken token)
     {
-        if (agentIds.Any(id => id == Guid.Empty)) return Task.FromResult(SetToolPermissionsResult.Invalid);
-        return work.ExecuteAsync(async ct =>
+        var (id, agentIds) = command;
+        if (agentIds.Any(id => id == Guid.Empty)) return SetToolPermissionsResult.Invalid;
+        return await work.ExecuteAsync(async ct =>
         {
             var tool = await repository.GetByIdAsync(id, ct);
             if (tool is null) return SetToolPermissionsResult.NotFound;

@@ -9,6 +9,8 @@ using YuMes.Domain.Enums;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using YuMes.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -312,6 +314,112 @@ public sealed class McpServerMediatorTests
             await db.SaveChangesAsync();
             db.McpServers.Remove(server);
             db.Projects.RemoveRange(project, otherProject);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    [PostgreSqlFact]
+    public async Task Tools_controller_dispatches_catalog_profile_and_mutations_through_mediator()
+    {
+        var owner = User.CreateOwner("tools-mediator-owner", "tools-mediator-owner@example.org");
+        var suffix = Guid.NewGuid().ToString("N");
+        var tool = Tool.Create($"tool_{suffix}", $"Tool {suffix}", "Synthetic test tool", ToolType.Native, """{"type":"object"}""");
+        var agent = Agent.Create($"Engineer {suffix}", AgentRole.SoftwareEngineer, "Synthetic test agent");
+        var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
+
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:YuMes"] = connectionString }));
+            builder.ConfigureServices(services => services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(owner)));
+        });
+
+        await using (var setup = factory.Services.CreateAsyncScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<YuMesDbContext>();
+            db.AddRange(tool, agent);
+            await db.SaveChangesAsync();
+        }
+
+        try
+        {
+            using var client = CreateOwnerClient(factory, owner);
+            const string catalog = "/studio/tools";
+            var profile = $"{catalog}/{tool.Id}";
+            Assert.Contains(tool.DisplayName, await client.GetStringAsync(catalog));
+            var profileHtml = await client.GetStringAsync(profile);
+            Assert.Contains(tool.DisplayName, profileHtml);
+            Assert.Contains(agent.Name, await client.GetStringAsync($"{profile}/agents/search?query={suffix}"));
+            Assert.Contains("Available native tools", await client.GetStringAsync($"{catalog}/native/available"));
+
+            var token = Regex.Match(profileHtml, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            Assert.NotEmpty(token);
+
+            async Task<HttpResponseMessage> Post(string path, params (string Name, string Value)[] fields)
+            {
+                using var content = new FormUrlEncodedContent(fields
+                    .Append(("__RequestVerificationToken", token))
+                    .Select(field => new KeyValuePair<string, string>(field.Item1, field.Item2)));
+                return await client.PostAsync(path, content);
+            }
+
+            using var rejectedRegistration = await Post($"{catalog}/native/register", ("selected", $"unknown_{suffix}"));
+            Assert.Equal(HttpStatusCode.Conflict, rejectedRegistration.StatusCode);
+
+            using var invalidAssignment = await Post($"{profile}/permissions", ("agentIds", Guid.Empty.ToString()));
+            Assert.Equal(HttpStatusCode.BadRequest, invalidAssignment.StatusCode);
+            using var assignment = await Post($"{profile}/permissions", ("agentIds", agent.Id.ToString()));
+            Assert.Equal(HttpStatusCode.Redirect, assignment.StatusCode);
+            using var userPermissions = await Post($"{profile}/user-permissions", ("roles", UserRole.Owner.ToString()));
+            Assert.Equal(HttpStatusCode.Redirect, userPermissions.StatusCode);
+
+            var renamed = $"Renamed {suffix}";
+            using var rename = await Post($"{profile}/rename", ("displayName", renamed));
+            Assert.Equal(HttpStatusCode.Redirect, rename.StatusCode);
+            Assert.Contains(renamed, await client.GetStringAsync(profile));
+
+            using var mismatch = await Post($"{profile}/manage", ("operation", "Enable"), ("confirmationName", tool.DisplayName));
+            Assert.Equal(HttpStatusCode.Redirect, mismatch.StatusCode);
+            await using (var check = factory.Services.CreateAsyncScope())
+            {
+                var saved = await check.ServiceProvider.GetRequiredService<IToolRepository>().GetByIdAsync(tool.Id);
+                Assert.NotNull(saved);
+                Assert.Equal(ToolStatus.Disabled, saved.Status);
+                Assert.Equal(renamed, saved.DisplayName);
+                Assert.Equal(agent.Id, Assert.Single(saved.Permissions).AgentId);
+                Assert.Equal(UserRole.Owner, Assert.Single(saved.UserPermissions).Role);
+            }
+
+            using var enable = await Post($"{profile}/manage", ("operation", "Enable"), ("confirmationName", renamed));
+            Assert.Equal(HttpStatusCode.Redirect, enable.StatusCode);
+            await using (var check = factory.Services.CreateAsyncScope())
+            {
+                var saved = await check.ServiceProvider.GetRequiredService<IToolRepository>().GetByIdAsync(tool.Id);
+                Assert.Equal(ToolStatus.Active, saved!.Status);
+            }
+
+            using var disable = await Post($"{profile}/manage", ("operation", "Disable"), ("confirmationName", renamed));
+            Assert.Equal(HttpStatusCode.Redirect, disable.StatusCode);
+            await using (var check = factory.Services.CreateAsyncScope())
+            {
+                var saved = await check.ServiceProvider.GetRequiredService<IToolRepository>().GetByIdAsync(tool.Id);
+                Assert.Equal(ToolStatus.Disabled, saved!.Status);
+            }
+
+            using var remove = await Post($"{profile}/manage", ("operation", "Delete"), ("confirmationName", renamed));
+            Assert.Equal(HttpStatusCode.Redirect, remove.StatusCode);
+            using var missingProfile = await client.GetAsync(profile);
+            Assert.Equal(HttpStatusCode.NotFound, missingProfile.StatusCode);
+            using var missingSearch = await client.GetAsync($"{profile}/agents/search?query={suffix}");
+            Assert.Equal(HttpStatusCode.NotFound, missingSearch.StatusCode);
+        }
+        finally
+        {
+            await using var cleanup = factory.Services.CreateAsyncScope();
+            var db = cleanup.ServiceProvider.GetRequiredService<YuMesDbContext>();
+            db.Tools.RemoveRange(await db.Tools.IgnoreQueryFilters().Where(item => item.Id == tool.Id).ToListAsync());
+            await db.SaveChangesAsync();
+            db.Agents.RemoveRange(await db.Agents.Where(item => item.Id == agent.Id).ToListAsync());
             await db.SaveChangesAsync();
         }
     }

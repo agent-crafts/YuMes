@@ -1,9 +1,9 @@
-@model IReadOnlyList<YuMes.Application.Tools.Queries.ToolSummary>
+@model YuMes.Application.Tools.Queries.ToolCatalogResult
 @{
     ViewData["Title"] = "Tools";
-    var type = (YuMes.Domain.Enums.ToolType)ViewData["ToolType"]!;
-    var servers = (IReadOnlyList<YuMes.Domain.Entities.McpServer>)ViewData["McpServers"]!;
-    var selected = ViewData["SelectedServer"] as YuMes.Domain.Entities.McpServer;
+    var type = Model.Type;
+    var servers = Model.Servers;
+    var selected = Model.SelectedServer;
 }
 <section class="agent-studio" aria-labelledby="tools-heading">
     @await Html.PartialAsync("_StudioCatalogHeader", "Tools")
@@ -19,7 +19,7 @@
             <div class="studio-group-heading">
                 <h2 id="tool-roster-heading">Workspace Tools</h2>
                 <form class="studio-roster-controls" asp-action="Index" method="get" data-tool-filter-form>
-                    <span role="status">@Model.Count registered</span>
+                    <span role="status">@Model.Tools.Count registered</span>
                     <select name="type" class="studio-role-filter" aria-label="Filter tools by type" data-tool-type-filter>
                         @foreach (var option in Enum.GetValues<YuMes.Domain.Enums.ToolType>())
                         {
@@ -43,7 +43,7 @@
                 <a class="btn" asp-controller="McpServers" asp-action="CatalogTools" asp-route-id="@selected.Id">Sync / Add tools</a>
             }
             <ul id="tool-card-grid" class="studio-card-grid" role="list">
-                @foreach (var tool in Model)
+                @foreach (var tool in Model.Tools)
                 {
                     <li class="panel studio-agent-card">
                         <div class="studio-person">
@@ -61,7 +61,7 @@
                     </li>
                 }
             </ul>
-            @if (Model.Count == 0)
+            @if (Model.Tools.Count == 0)
             {
                 <div class="panel studio-empty"><p>@(type == YuMes.Domain.Enums.ToolType.Mcp && selected is null ? "No integrations registered." : "No tools registered for this selection.")</p></div>
             }

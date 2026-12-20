@@ -9,6 +9,16 @@ namespace YuMes.IntegrationTests.Repositories;
 public class FreshMigrationTests
 {
     [Fact]
+    public void Model_matches_the_migration_snapshot()
+    {
+        var options = new DbContextOptionsBuilder<YuMesDbContext>()
+            .UseNpgsql("Host=localhost;Database=yumes_test;Username=yumes_test;Password=yumes_test")
+            .Options;
+        using var db = new YuMesDbContext(options);
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
     public void Fresh_database_baseline_migrations_have_the_requested_order_and_create_schema()
     {
         var options = new DbContextOptionsBuilder<YuMesDbContext>()

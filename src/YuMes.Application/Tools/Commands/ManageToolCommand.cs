@@ -1,14 +1,18 @@
+using Mediator;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools.Commands;
 
-public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork work)
+public sealed record ManageToolCommand(Guid Id, ToolManagementAction Action, string? ConfirmationName) : ICommand<ToolManagementResult>;
+
+public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork work) : ICommandHandler<ManageToolCommand, ToolManagementResult>
 {
-    public Task<ToolManagementResult> HandleAsync(Guid id, ToolManagementAction action, string? confirmationName, CancellationToken token = default)
+    public async ValueTask<ToolManagementResult> Handle(ManageToolCommand command, CancellationToken token)
     {
-        if (!Enum.IsDefined(action)) return Task.FromResult(ToolManagementResult.Invalid);
-        return work.ExecuteAsync(async ct =>
+        var (id, action, confirmationName) = command;
+        if (!Enum.IsDefined(action)) return ToolManagementResult.Invalid;
+        return await work.ExecuteAsync(async ct =>
         {
             var tool = await repository.GetByIdAsync(id, ct);
             if (tool is null) return ToolManagementResult.NotFound;

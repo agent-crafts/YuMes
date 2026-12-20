@@ -15,6 +15,8 @@ Last reviewed: 2026-12-17 | Baseline v0.2
 - Next milestone: a context-aware, instrumented MAF agent run with authorized tools, explicit context budget and repeatable evaluation.
 - Assessment boundary: repository README, engineering instructions, learning tracker and recent commit metadata reviewed. Full source, runtime versions, builds and tests not independently verified. No mastery gate certified.
 
+- Engineering update (2026-12-21): Refactored the Tools controller to dispatch application commands and queries through Mediator. Moved catalog selection, profile assembly and agent search into application queries; preserved native registration, tool lifecycle and permission transaction behavior. Typed Razor models replace tool-specific ViewData. Added query, MVC/PostgreSQL and migration snapshot regression coverage; build and test verification pending CI. No domain or database schema changes. Knowledge and Demonstrated Mastery unchanged.
+
 - Engineering update (2026-12-15): YuMes rebranding in PR #42 spans SDK, application, infrastructure, web, tests, documentation, Learning Hub and handbook; All three PR workflows passed and PR #42 was squash merged; repository renamed to YuMes. Five raster branding assets and release verification remain pending. Knowledge position unchanged; mastery remains unassessed.
 
 - Engineering update (2026-12-16): Handbook relocated into `learning-hub/handbook` as the sole authored curriculum source; Learning Hub preparation, static assets, links and CI paths aligned. Validation pending. Knowledge position and mastery status unchanged.
