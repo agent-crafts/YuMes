@@ -150,7 +150,9 @@
             if (cancel) cancel.disabled = true;
             if (!inline) return;
 
-            const output = document.querySelector('[data-mcp-test-output]');
+            const output = form.dataset.mcpTestTarget
+                ? document.getElementById(form.dataset.mcpTestTarget)
+                : document.querySelector('[data-mcp-test-output]');
             const error = form.querySelector('[data-mcp-status-error]') || form.closest('[data-mcp-tools-panel]')?.querySelector('[data-mcp-tools-error]');
             if (error) error.hidden = true;
             const showTest = (success, message) => {
