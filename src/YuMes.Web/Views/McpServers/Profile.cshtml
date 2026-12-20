@@ -86,6 +86,7 @@
             <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="connection-heading">
                 <h2 id="connection-heading">Integration information</h2>
+                <p class="studio-profile-description">View the integration's connection details, transport protocol, and authentication method. These settings are shared across the workspace.</p>
                 <dl class="studio-metadata">
                     <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
                     <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
@@ -125,6 +126,7 @@
             <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-connection-heading">
                 <h2 id="configuration-connection-heading">Integration information</h2>
+                <p class="studio-profile-description">View the integration's connection details, transport protocol, and authentication method. These settings are shared across the workspace.</p>
                 <dl class="studio-metadata">
                     <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
                     <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
@@ -133,6 +135,7 @@
             </section>
                 <section class="panel studio-profile-panel mcp-project-credentials" aria-labelledby="credential-heading">
                     <h2 id="credential-heading">Project credentials</h2>
+                    <p class="studio-profile-description">Configure and manage authentication credentials for this integration within the selected project. Credentials are stored securely and isolated from other projects.</p>
                     @if (TempData["ProjectMcpServerCredentialNotice"] is string credentialNotice)
                     {
                         <p role="status">@credentialNotice</p>
