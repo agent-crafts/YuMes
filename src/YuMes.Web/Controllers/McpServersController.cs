@@ -164,8 +164,7 @@ public sealed class McpServersController(
         await PopulateToolCatalogAsync(id, token);
         var loaderTarget = TempData[ButtonLoadingReturn] as string;
         ViewData["SkipInitialPageLoader"] = loaderTarget == id.ToString("D");
-        Response.Headers["X-Loader-Diagnostic"] = loaderTarget is null ? "missing" :
-            loaderTarget == id.ToString("D") ? "match" : "mismatch";
+        Response.Headers["X-Loader-Diagnostic"] = $"{(loaderTarget is null ? "missing" : loaderTarget == id.ToString("D") ? "match" : "mismatch")}; cookies={string.Join(",", Request.Cookies.Keys)}; keys={string.Join(",", TempData.Keys)}";
 
         return View(server);
     }
