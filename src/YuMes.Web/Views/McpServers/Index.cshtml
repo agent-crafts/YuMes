@@ -6,6 +6,10 @@
     var credentials = ViewData["IntegrationCredentials"] as IReadOnlyDictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem> ?? new Dictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem>();
     var enabled = ViewData["EnabledFilter"] as bool?;
 }
+@if (TempData["McpToolsNotice"] is string notice)
+{
+    <partial name="_Toast" model='(notice, TempData["McpToolsNoticeError"] is true)' />
+}
 <section class="agent-studio" aria-labelledby="integrations-heading">
     @await Html.PartialAsync("_StudioCatalogHeader", "Integrations")
     @await Html.PartialAsync("_AddToolDialog", true)
