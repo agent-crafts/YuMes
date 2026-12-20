@@ -1,7 +1,7 @@
 @using YuMes.Domain.Enums
 @{
     var authenticationType = ViewData["AuthenticationType"] is McpAuthenticationType selectedType ? selectedType : McpAuthenticationType.None;
-    var fields = new YuMes.Web.ViewModels.McpIntegrationFieldsModel("add-mcp", ViewData["Name"] as string,
+    var fields = new YuMes.Web.ViewModels.Integrations.McpIntegrationFieldsModel("add-mcp", ViewData["Name"] as string,
         ViewData["Endpoint"] as string, authenticationType, ViewData["Icon"] as string);
 }
 @if (ViewData["Error"] is string error) { <p class="studio-error-message" role="alert">@error</p> }

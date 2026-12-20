@@ -3,7 +3,7 @@ using YuMes.Domain.Entities;
 using YuMes.Domain.Repositories;
 using YuMes.Application.Users.Queries;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Projects;
 
 public sealed class ProjectForm
 {

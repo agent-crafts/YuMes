@@ -1,5 +1,5 @@
 @using YuMes.Domain.Enums
-@model YuMes.Web.ViewModels.ProjectProfileViewModel
+@model YuMes.Web.ViewModels.Projects.ProjectProfileViewModel
 @{
     var project = Model.Project;
 
@@ -19,7 +19,7 @@
         <div class="panelhead studio-profile-hero flex-wrap border-0">
             <div class="studio-person">
                 <span class="studio-icon">
-                    @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.ProjectForm.IsSafeLogo(project.LogoUrl))
+                    @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.Projects.ProjectForm.IsSafeLogo(project.LogoUrl))
                     { <img src="@project.LogoUrl" alt="" width="32" height="32" referrerpolicy="no-referrer" /> }
                     else { @await Html.PartialAsync("_SidebarIcon", "overview") }
                 </span>
@@ -72,7 +72,7 @@
             @foreach (var member in Model.Members)
             {
                 <li class="project-member-row">
-                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email · @(member.Role == UserRole.ProjectManager ? "Project Manager" : "User")</small></div></div>
+                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email · @(member.Role == UserRole.ProjectManager ? "Project Manager" : "User")</small></div></div>
                     @if (User.IsInRole("Owner") && member.Role != UserRole.ProjectManager)
                     {
                         <form asp-action="ChangeRole" asp-route-id="@project.Id" method="post" data-agent-save>
@@ -94,7 +94,7 @@
                 <section class="panel studio-profile-panel" aria-labelledby="project-integrations-heading">
                     <h2 id="project-integrations-heading">Integrations</h2>
                     <p class="studio-profile-description">Manage integrations available to this project, configure their credentials, and review their availability, expiration status, and tools.</p>
-                    <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
+                    <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.Integrations.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
                 </section>
             </div>
         </div>
@@ -142,7 +142,7 @@
                 @foreach (var user in results.Results.Items)
                 {
                     <li class="project-member-row">
-                        <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email</small></div></div>
+                        <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email</small></div></div>
                         @if (!user.IsActive) { <span class="studio-pill">Inactive</span> }
                         else
                         {

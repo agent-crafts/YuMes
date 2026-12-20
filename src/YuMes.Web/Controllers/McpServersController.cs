@@ -9,7 +9,6 @@ using YuMes.Domain.Catalogs;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Web.Authentication;
-using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 

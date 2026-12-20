@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using YuMes.Web.Authentication;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Shared;
 
 public sealed record AvatarViewModel(string? Name, string? PictureUrl)
 {

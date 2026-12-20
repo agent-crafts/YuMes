@@ -1,4 +1,4 @@
-@model YuMes.Web.ViewModels.ActionButtonModel
+@model YuMes.Web.ViewModels.Shared.ActionButtonModel
 <button type="@Model.Type" class="btn @Model.Variant" disabled="@Model.Disabled" data-action-button data-action-loading-label="@Model.LoadingLabel" data-mcp-credential-confirm="@(Model.CredentialConfirm ? "true" : null)">
     <span data-action-icon aria-hidden="true">
         @if (Model.Icon == "save")

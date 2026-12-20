@@ -1,4 +1,4 @@
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Shared;
 
 public sealed record ActionButtonModel(string Label, string Icon, string LoadingLabel, string Variant = "primary", string Type = "submit", bool Disabled = false, bool CredentialConfirm = false)
 {

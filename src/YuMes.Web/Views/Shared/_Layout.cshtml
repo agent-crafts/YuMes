@@ -138,7 +138,7 @@
         </div>
         <div class="sidefoot">
             <div class="identity">
-                <partial name="_UserAvatar" model="@YuMes.Web.ViewModels.AvatarViewModel.FromSession(User)" />
+                <partial name="_UserAvatar" model="@YuMes.Web.ViewModels.Shared.AvatarViewModel.FromSession(User)" />
                 <div>
                     <strong>@sidebarName</strong>
                     @if (role is not null) { <small>@role</small> }

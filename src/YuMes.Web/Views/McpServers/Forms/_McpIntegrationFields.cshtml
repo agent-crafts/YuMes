@@ -1,10 +1,10 @@
 @using YuMes.Domain.Entities
 @using YuMes.Domain.Enums
-@model YuMes.Web.ViewModels.McpIntegrationFieldsModel
+@model YuMes.Web.ViewModels.Integrations.McpIntegrationFieldsModel
 <div class="mcp-integration-fields">
     <div class="icon-picker-row">
         <div class="studio-field icon-picker-name"><label for="@(Model.IdPrefix)-name">Integration name</label><input id="@(Model.IdPrefix)-name" name="name" required maxlength="@McpServer.NameLimit" value="@Model.Name" /></div>
-        @await Html.PartialAsync("_IconPicker", YuMes.Web.ViewModels.IconPickerModel.ForMcpServer(Model.Icon))
+        @await Html.PartialAsync("_IconPicker", YuMes.Web.ViewModels.Shared.IconPickerModel.ForMcpServer(Model.Icon))
     </div>
     <div class="studio-field"><label for="@(Model.IdPrefix)-endpoint">Endpoint</label><input id="@(Model.IdPrefix)-endpoint" name="endpoint" type="url" required maxlength="@McpServer.EndpointLimit" placeholder="https://example.com/mcp" value="@Model.Endpoint" /></div>
     <div class="studio-field">

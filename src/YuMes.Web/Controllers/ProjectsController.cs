@@ -8,7 +8,6 @@ using YuMes.Domain.Repositories;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Services;
 using YuMes.Web.Authentication;
-using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 

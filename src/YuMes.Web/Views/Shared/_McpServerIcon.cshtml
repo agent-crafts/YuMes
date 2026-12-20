@@ -1,6 +1,6 @@
 @model string
 @{
-    var icon = YuMes.Web.ViewModels.IconPickerModel.ForMcpServerIcon(Model);
+    var icon = YuMes.Web.ViewModels.Shared.IconPickerModel.ForMcpServerIcon(Model);
 }
 @if (icon.BrandSymbol is string symbol)
 {

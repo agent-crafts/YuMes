@@ -6,7 +6,6 @@ using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Services;
 using YuMes.Domain.Enums;
 using YuMes.Web.Authentication;
-using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 

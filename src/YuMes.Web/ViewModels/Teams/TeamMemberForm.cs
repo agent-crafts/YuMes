@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using YuMes.Domain.Entities;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Teams;
 
 public sealed class TeamMemberForm
 {

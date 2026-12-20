@@ -1,7 +1,7 @@
 using YuMes.Application.Agents.Queries;
 using YuMes.Domain.Enums;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Agents;
 
 public enum AgentConfirmationAction { Enable, Disable, Delete, Activate }
 

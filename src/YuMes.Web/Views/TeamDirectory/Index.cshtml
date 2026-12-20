@@ -1,6 +1,12 @@
-@model YuMes.Web.ViewModels.TeamDirectoryPage
+@model YuMes.Web.ViewModels.Teams.TeamDirectoryPage
 @using YuMes.Domain.Repositories
-@using YuMes.Web.ViewModels
+@using YuMes.Web.ViewModels.Shared
+@using YuMes.Web.ViewModels.Agents
+@using YuMes.Web.ViewModels.Authentication
+@using YuMes.Web.ViewModels.Departments
+@using YuMes.Web.ViewModels.Integrations
+@using YuMes.Web.ViewModels.Projects
+@using YuMes.Web.ViewModels.Teams
 @{
     ViewData["Title"] = "Team directory";
     var byId = Model.Directory.Members.ToDictionary(m => m.Id);
@@ -78,7 +84,7 @@
     @if (Model.CanManage)
     {
         <dialog id="member-profile-dialog" class="studio-profile-dialog" aria-labelledby="member-profile-title"></dialog>
-        @if (ViewData["OpenMemberForm"] is YuMes.Web.ViewModels.TeamMemberEditPage editPage)
+        @if (ViewData["OpenMemberForm"] is YuMes.Web.ViewModels.Teams.TeamMemberEditPage editPage)
         {
             <div class="panel studio-profile-fallback" data-member-profile-fallback>
                 <partial name="_MemberForm" model="editPage" />

@@ -1,5 +1,5 @@
 @using System.Globalization
-@model YuMes.Web.ViewModels.AvatarViewModel
+@model YuMes.Web.ViewModels.Shared.AvatarViewModel
 @{
     var words = (Model.Name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
     var initials = words.Length == 0 ? "U" : StringInfo.GetNextTextElement(words[0]) + (words.Length > 1 ? StringInfo.GetNextTextElement(words[^1]) : "");

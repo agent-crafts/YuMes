@@ -46,7 +46,7 @@
                     <li class="panel studio-agent-card">
                         <div class="studio-person">
                             <span class="studio-icon">
-                            @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.ProjectForm.IsSafeLogo(project.LogoUrl))
+                            @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.Projects.ProjectForm.IsSafeLogo(project.LogoUrl))
                             { <img src="@project.LogoUrl" alt="" width="32" height="32" referrerpolicy="no-referrer" /> }
                             else { @await Html.PartialAsync("_SidebarIcon", "overview") }
                             </span>

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Agents;
 
 public sealed class AgentForm
 {

@@ -1,4 +1,4 @@
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Shared;
 
 public sealed class GridRequest
 {

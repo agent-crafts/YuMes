@@ -1,6 +1,6 @@
 using YuMes.Domain.Queries;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Shared;
 
 public sealed record GridColumn(string Label, string? SortKey = null);
 public sealed record GridViewModel(string Url, string HeadingId, string Search, string SearchPlaceholder,

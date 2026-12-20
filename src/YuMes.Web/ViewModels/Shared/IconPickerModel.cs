@@ -1,6 +1,6 @@
 using YuMes.Domain.Catalogs;
 
-namespace YuMes.Web.ViewModels;
+namespace YuMes.Web.ViewModels.Shared;
 
 public sealed record IconPickerOption(string Id, string Label, string? ImagePath = null, string? SvgIcon = null, string? BrandSymbol = null);
 
