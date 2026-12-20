@@ -15,7 +15,10 @@
         </div>
         @if (isIntegrations)
         {
+            @if (User.IsInRole("Owner"))
+            {
             <button type="button" class="btn primary studio-add-agent studio-icon-button" aria-label="Add integration" title="Add integration" aria-haspopup="dialog" aria-controls="add-tool-dialog" data-add-tool>@await Html.PartialAsync("_SidebarIcon", "plus")</button>
+            }
         }
         else if (isMcpTools)
         {
