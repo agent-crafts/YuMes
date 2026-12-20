@@ -389,24 +389,12 @@ public sealed class McpServersController(
 
     private async Task<IActionResult> TestProjectConnectionAsync(Guid id, Guid projectId, CancellationToken token)
     {
-        var credentials = HttpContext.RequestServices.GetRequiredService<YuMes.Application.ProjectMcpServers.ProjectMcpServerCredentialHandler>();
-        bool success;
-        string message;
-        try
-        {
-            var count = await credentials.TestAsync(projectId, id, sender, token);
-            success = true;
-            message = $"{count} tools discovered.";
-        }
-        catch (Exception ex) when (!token.IsCancellationRequested)
-        {
-            logger.LogWarning("Project integration test failed: {ErrorType}", ex.GetType().Name);
-            success = false;
-            message = "Check the project integration availability, credentials and connectivity.";
-        }
-        if (IsInlineAction) return Ok(new { success, message });
-        TempData["McpNotice"] = message;
-        TempData["McpNoticeSuccess"] = success;
+        var result = await sender.Send(new YuMes.Application.ProjectMcpServers.Commands.TestProjectMcpConnectionCommand(
+            projectId, id, User.IsInRole("Owner")), token);
+        if (result.NotFound) return NotFound();
+        if (IsInlineAction) return Ok(new { success = result.Success, message = result.Message });
+        TempData["McpNotice"] = result.Message;
+        TempData["McpNoticeSuccess"] = result.Success;
         return RedirectToAction(nameof(Profile), new { id, projectId, tab = "playground" });
     }
 

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using YuMes.Agentic.Mcp;
 using YuMes.Application;
-using YuMes.Application.ProjectMcpServers;
+using YuMes.Application.ProjectMcpServers.Commands;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
@@ -48,16 +48,16 @@ public sealed class StoredMcpCredentialProviderTests
             Assert.Equal("initial", Assert.IsType<BearerCredential>(await credentials.GetCredentialAsync(connection)).Token);
             await using (var update = provider.CreateAsyncScope())
             {
-                var handler = update.ServiceProvider.GetRequiredService<ProjectMcpServerCredentialHandler>();
-                Assert.False(await handler.SaveAsync(project.Id, server.Id, new BearerCredential("expired"),
-                    DateTimeOffset.UtcNow.AddDays(-1), default));
-                Assert.True(await handler.SaveAsync(project.Id, server.Id, new BearerCredential("rotated"), null, default));
+                var handler = ActivatorUtilities.CreateInstance<SaveProjectMcpCredentialHandler>(update.ServiceProvider);
+                Assert.False((await handler.Handle(new(project.Id, server.Id, true, "expired", null, null, null, null,
+                    DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)), true), default)).Success);
+                Assert.True((await handler.Handle(new(project.Id, server.Id, true, "rotated", null, null, null, null, null, true), default)).Success);
             }
             Assert.Equal("rotated", Assert.IsType<BearerCredential>(await credentials.GetCredentialAsync(connection)).Token);
             await using (var update = provider.CreateAsyncScope())
             {
-                var handler = update.ServiceProvider.GetRequiredService<ProjectMcpServerCredentialHandler>();
-                Assert.True(await handler.RemoveAsync(project.Id, server.Id, default));
+                var handler = ActivatorUtilities.CreateInstance<RemoveProjectMcpCredentialHandler>(update.ServiceProvider);
+                Assert.True((await handler.Handle(new(project.Id, server.Id, true, true), default)).Success);
             }
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => credentials.GetCredentialAsync(connection));
             await using var read = provider.CreateAsyncScope();

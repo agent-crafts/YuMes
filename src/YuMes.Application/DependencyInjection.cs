@@ -55,6 +55,6 @@ public static class DependencyInjection
             .AddScoped<CreateTeamMemberHandler>().AddScoped<UpdateTeamMemberHandler>().AddScoped<DeleteTeamMemberHandler>()
             .AddScoped<ListDepartmentsHandler>().AddScoped<CreateDepartmentHandler>().AddScoped<UpdateDepartmentHandler>().AddScoped<DeleteDepartmentHandler>()
             .AddScoped<YuMes.Application.ProjectMcpServers.Helpers.ProjectMcpAccess>()
-            .AddScoped<ProjectMcpServerHandler>().AddScoped<ProjectMcpServerCredentialHandler>()
+            .AddScoped<ProjectMcpServerHandler>()
             .AddScoped<CreateProjectHandler>().AddScoped<UpdateProjectHandler>().AddScoped<DeleteProjectHandler>().AddScoped<AssignProjectMemberHandler>().AddScoped<RemoveProjectMemberHandler>().AddScoped<ListProjectsHandler>().AddScoped<ListAssignedProjectsHandler>().AddScoped<GetProjectHandler>().AddScoped<ListProjectMembersHandler>().AddScoped<CheckProjectManagementHandler>();
 }
