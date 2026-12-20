@@ -9,7 +9,7 @@
         <div class="studio-dialog-heading"><h2 id="mcp-edit-title">Edit integration</h2></div>
         @if (error is not null) { <p class="studio-error-message" role="alert">@error</p> }
         <partial name="~/Views/McpServers/Forms/_McpIntegrationFields.cshtml" model="fields" />
-        <p class="studio-profile-description">Changing the endpoint or authentication type removes saved credentials and disables the integration. Remove imported tools before changing the endpoint.</p>
+        <p class="studio-profile-description">Changing the endpoint or authentication type removes saved credentials and disables project connections. Remove imported tools before changing the endpoint.</p>
         <div class="studio-footer">
             <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
             <button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" /> Save</button>

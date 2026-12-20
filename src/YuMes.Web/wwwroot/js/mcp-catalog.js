@@ -1,4 +1,10 @@
 (() => {
+    document.querySelectorAll('[data-integration-dialog]').forEach(button => {
+        button.addEventListener('click', () => document.getElementById(button.dataset.integrationDialog)?.showModal());
+    });
+    document.querySelectorAll('[data-integration-dialog-close]').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog')?.close());
+    });
     const profileTabs = [...document.querySelectorAll('[data-mcp-profile-tab]')];
     const profilePanels = [...document.querySelectorAll('[data-mcp-profile-panel]')];
     if (profileTabs.length && profilePanels.length) {

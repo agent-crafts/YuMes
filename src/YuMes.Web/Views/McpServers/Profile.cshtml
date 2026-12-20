@@ -3,7 +3,9 @@
     ViewData["Title"] = Model.Name;
     ViewData["ShowIntegrationsBreadcrumb"] = true;
     var statusAction = "Delete";
-    var tabs = new[] { "Overview", "Playground" };
+    var tabs = new[] { "Overview", "Configurations", "Playground" };
+    var projectItem = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
+    var projectId = ViewData["SelectedProjectId"] as Guid?;
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="server-heading">
@@ -21,15 +23,12 @@
                     <div class="studio-profile-labels"><span>Integration</span></div>
                 </div>
             </div>
-            <div class="studio-card-actions">
-                <button type="button" class="btn" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">Delete integration</button>
-                <button type="button" class="btn studio-icon-button" data-mcp-dialog-open aria-controls="mcp-edit-dialog" aria-haspopup="dialog" aria-label="Edit integration" title="Edit integration">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
-            </div>
+
         </div>
     </div>
     <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" />
         <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
-            <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="@(Model.IsActive ? "Disabling…" : "Enabling…")">
+            <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Deleting…">
 
                 <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
                 <div data-mcp-confirmation-message class="studio-delete-message">
@@ -50,11 +49,30 @@
                 </div>
             </form>
         </dialog>
+    @if (projectItem is not null && projectId.HasValue)
+    {
+        var enable = !projectItem.IsEnabled;
+        <dialog id="project-status-dialog" class="studio-profile-dialog" aria-labelledby="project-status-title">
+            <form class="studio-form" asp-action="ProjectStatus" asp-route-id="@Model.Id" method="post">
+                <input type="hidden" name="projectId" value="@projectId" />
+                <input type="hidden" name="enabled" value="@enable.ToString().ToLowerInvariant()" />
+                <h2 id="project-status-title">@(enable ? "Enable" : "Disable") integration for project</h2>
+                <div class="studio-field">
+                    <label for="project-status-name">Type the integration’s exact name to confirm</label>
+                    <input id="project-status-name" name="confirmationName" required data-expected-name="@Model.Name" autocomplete="off" />
+                </div>
+                <div class="studio-footer">
+                    <button type="button" class="btn" data-integration-dialog-close>Cancel</button>
+                    <button type="submit" class="btn primary" disabled>Confirm</button>
+                </div>
+            </form>
+        </dialog>
+    }
     <div class="integration-settings-layout">
         <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
             @foreach (var tab in tabs)
             {
-                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : "flask-conical")<span>@(tab == "Overview" ? "Overview" : "Connection Test")</span></a>
+                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : "flask-conical")<span>@(tab == "Playground" ? "Connection Test" : tab)</span></a>
             }
         </nav>
         <div>
@@ -67,6 +85,35 @@
                     <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
                 </dl>
             </section>
+            <section class="panel studio-profile-panel">
+                <h2>Manage Integration</h2>
+                <div class="studio-card-actions">
+                    @if (projectItem is not null && projectId.HasValue)
+                    {
+                        <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
+                    }
+                    <button type="button" class="btn studio-danger" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">Delete integration</button>
+                </div>
+                @if (projectItem is null) { <p>Select a project to change its integration status.</p> }
+            </section>
+            </div>
+            <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
+                <section class="panel studio-profile-panel">
+                    <h2>Connection configuration</h2>
+                    <dl class="studio-metadata">
+                        <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
+                        <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
+                    </dl>
+                    <button type="button" class="btn" data-mcp-dialog-open aria-controls="mcp-edit-dialog" aria-haspopup="dialog">Edit connection</button>
+                </section>
+                <section class="panel studio-profile-panel">
+                    <h2>Authentication</h2>
+                    <p>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</p>
+                    @if (projectItem is not null && projectId.HasValue && Model.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
+                    {
+                        <a class="btn" asp-controller="ProjectMcpServers" asp-action="Profile" asp-route-projectId="@projectId" asp-route-serverId="@Model.Id" asp-route-tab="configurations">Configure project credentials</a>
+                    }
+                </section>
             </div>
             <div class="studio-profile-stack" data-mcp-profile-panel="playground" hidden="@(selected != "Playground")">
                 <section class="panel studio-profile-panel">

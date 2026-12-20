@@ -173,6 +173,12 @@ public sealed class McpServersController(
         ViewData["SkipInitialPageLoader"] = Guid.TryParse(TempData[ButtonLoadingReturn]?.ToString(), out var target) &&
             target == id;
 
+        if (application.ProjectId is Guid projectId)
+        {
+            var item = await projectIntegrations.GetAsync(projectId, id, token);
+            ViewData["SelectedProjectIntegration"] = item;
+            ViewData["SelectedProjectId"] = projectId;
+        }
         return View(server);
     }
 
@@ -281,6 +287,18 @@ public sealed class McpServersController(
         SetToolNotice(deleted, deleted ? "Tool deleted." : "Unable to delete tool. Check the exact name and try again.");
 
         return RedirectToAction(nameof(CatalogTools), new { id });
+    }
+
+    [HttpPost("{id:guid}/project-status"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProjectStatus(Guid id, Guid projectId, bool enabled, string confirmationName, CancellationToken token)
+    {
+        if (application.ProjectId != projectId) return NotFound();
+        var item = await projectIntegrations.GetAsync(projectId, id, token);
+        if (item is null) return NotFound();
+        if (!string.Equals(item.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
+        var result = await projectIntegrations.HandleAsync(new(projectId, id, enabled, item.Settings), token);
+        if (result != YuMes.Application.ProjectMcpServers.ProjectMcpServerResult.Saved) return BadRequest();
+        return RedirectToAction(nameof(Profile), new { id });
     }
 
     [HttpPost("{id:guid}/delete"), ValidateAntiForgeryToken]
