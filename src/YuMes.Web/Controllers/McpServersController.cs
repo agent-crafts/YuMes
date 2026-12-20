@@ -24,7 +24,6 @@ public sealed class McpServersController(
     private const string ToolForm = "~/Views/McpServers/Forms/_McpToolForm.cshtml";
     private const string ButtonLoadingReturn = "McpButtonLoadingReturn";
 
-    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet]
     public async Task<IActionResult> Index([FromServices] YuMes.Application.McpServers.Queries.ListMcpServersHandler handler, CancellationToken token, bool? enabled = null)
     {
@@ -33,6 +32,7 @@ public sealed class McpServersController(
 
         var servers = await handler.HandleAsync(token);
         var projectId = application.ProjectId;
+        if (projectId.HasValue && !await CanManageProjectAsync(projectId.Value, token)) projectId = null;
         var configurations = projectId is Guid id
             ? (await projectIntegrations.ListAsync(id, token)).ToDictionary(x => x.ServerId)
             : new Dictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem>();
@@ -194,7 +194,7 @@ public sealed class McpServersController(
             ViewData["SelectedProjectIntegration"] = await projectIntegrations.GetAsync(projectId.Value, id, token);
             ViewData["SelectedProjectId"] = projectId;
         }
-        else if (!User.IsInRole("Owner")) return NotFound();
+        else if (projectId.HasValue && !User.IsInRole("Owner") && Request.Query.ContainsKey("projectId")) return NotFound();
         return View(server);
     }
 
@@ -343,13 +343,20 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/test"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Test(Guid id, CancellationToken token, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
+    public async Task<IActionResult> Test(Guid id, CancellationToken token, Guid? projectId = null, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null)
             return NotFound();
+
+        if (!User.IsInRole("Owner"))
+        {
+            projectId ??= application.ProjectId;
+            if (!projectId.HasValue || !await CanManageProjectAsync(projectId.Value, token)) return NotFound();
+            if (temporary) return Forbid();
+            return await TestProjectConnectionAsync(id, projectId.Value, token);
+        }
 
         try
         {
@@ -377,6 +384,29 @@ public sealed class McpServersController(
 
         TempData[ButtonLoadingReturn] = id.ToString("D");
         return RedirectToAction(nameof(Profile), new { id, tab = "playground" });
+    }
+
+    private async Task<IActionResult> TestProjectConnectionAsync(Guid id, Guid projectId, CancellationToken token)
+    {
+        var credentials = HttpContext.RequestServices.GetRequiredService<YuMes.Application.ProjectMcpServers.ProjectMcpServerCredentialHandler>();
+        bool success;
+        string message;
+        try
+        {
+            var count = await credentials.TestAsync(projectId, id, sender, token);
+            success = true;
+            message = $"{count} tools discovered.";
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            logger.LogWarning("Project integration test failed: {ErrorType}", ex.GetType().Name);
+            success = false;
+            message = "Check the project integration availability, credentials and connectivity.";
+        }
+        if (IsInlineAction) return Ok(new { success, message });
+        TempData["McpNotice"] = message;
+        TempData["McpNoticeSuccess"] = success;
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "playground" });
     }
 
     private bool IsInlineAction => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
