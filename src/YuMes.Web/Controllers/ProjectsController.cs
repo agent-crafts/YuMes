@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Projects.Commands;
-using YuMes.Application.ProjectMcpServers;
+using Mediator;
+using YuMes.Application.ProjectMcpServers.Queries;
 using YuMes.Application.Projects.Queries;
 using YuMes.Application.Users.Queries;
 using YuMes.Domain.Repositories;
@@ -29,7 +30,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     [HttpGet]
     public async Task<IActionResult> Profile(Guid id, [FromServices] GetProjectHandler project,
         [FromServices] ListProjectMembersHandler members, [FromServices] ListUsersHandler users,
-        [FromServices] ProjectMcpServerHandler integrations, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
+        [FromServices] ISender sender, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
     {
         if (id == Guid.Empty || page < 1) return BadRequest();
         if (!await CanManageAsync(id, token)) return NotFound();
@@ -40,7 +41,9 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
             ? await users.HandleAsync(search.Trim(), UserSort.Account, false, page, token, unassignedToProjectId: id)
             : null;
         ViewData["OpenAssignMembers"] = assignMembers;
-        return View(new ProjectProfileViewModel(item, assigned, candidates, await integrations.ListAsync(id, token)));
+        var integrations = await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token);
+        if (integrations is null) return NotFound();
+        return View(new ProjectProfileViewModel(item, assigned, candidates, integrations.Items));
     }
 
     [HttpPost]

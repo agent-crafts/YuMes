@@ -1,3 +1,5 @@
+using YuMes.Application.ProjectMcpServers.Queries;
+using YuMes.Application.ProjectMcpServers.Commands;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +19,7 @@ namespace YuMes.Web.Controllers;
 public sealed class McpServersController(
     ISender sender,
     McpRegistrationTicketProtector registrationTickets,
-    ILogger<McpServersController> logger, YuMes.Domain.Services.IApplicationContext application, YuMes.Application.ProjectMcpServers.ProjectMcpServerHandler projectIntegrations) : Controller
+    ILogger<McpServersController> logger, YuMes.Domain.Services.IApplicationContext application) : Controller
 {
     private const string DiscoveryForm = "~/Views/McpServers/Forms/_McpDiscoveryForm.cshtml";
     private const string ToolForm = "~/Views/McpServers/Forms/_McpToolForm.cshtml";
@@ -33,7 +35,7 @@ public sealed class McpServersController(
         var projectId = application.ProjectId;
         if (projectId.HasValue && !await CanManageProjectAsync(projectId.Value, token)) projectId = null;
         var configurations = projectId is Guid id
-            ? (await projectIntegrations.ListAsync(id, token)).ToDictionary(x => x.ServerId)
+            ? ((await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token))?.Items ?? []).ToDictionary(x => x.ServerId)
             : new Dictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem>();
         ViewData["ProjectId"] = projectId;
         ViewData["IntegrationStatuses"] = configurations.ToDictionary(x => x.Key, x => x.Value.IsEnabled);
@@ -193,7 +195,7 @@ public sealed class McpServersController(
         projectId ??= application.ProjectId;
         if (projectId.HasValue && await CanManageProjectAsync(projectId.Value, token))
         {
-            ViewData["SelectedProjectIntegration"] = await projectIntegrations.GetAsync(projectId.Value, id, token);
+            ViewData["SelectedProjectIntegration"] = await sender.Send(new GetProjectMcpServerQuery(projectId.Value, id, User.IsInRole("Owner")), token);
             ViewData["SelectedProjectId"] = projectId;
         }
         else if (projectId.HasValue && !User.IsInRole("Owner") && Request.Query.ContainsKey("projectId")) return NotFound();
@@ -316,11 +318,11 @@ public sealed class McpServersController(
     public async Task<IActionResult> ProjectStatus(Guid id, Guid projectId, bool enabled, string confirmationName, CancellationToken token)
     {
         if (!await CanManageProjectAsync(projectId, token)) return NotFound();
-        var item = await projectIntegrations.GetAsync(projectId, id, token);
+        var item = await sender.Send(new GetProjectMcpServerQuery(projectId, id, User.IsInRole("Owner")), token);
         if (item is null) return NotFound();
         if (!string.Equals(item.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
-        var result = await projectIntegrations.HandleAsync(new(projectId, id, enabled, item.Settings), token);
-        if (result != YuMes.Application.ProjectMcpServers.ProjectMcpServerResult.Saved)
+        var result = await sender.Send(new SaveProjectMcpServerCommand(projectId, id, User.IsInRole("Owner"), enabled, item.Settings, ModelState.IsValid), token);
+        if (!result.Success)
         {
             SetToolNotice(false, "Unable to update integration availability.");
             return RedirectToAction(nameof(Profile), new { id, projectId });
