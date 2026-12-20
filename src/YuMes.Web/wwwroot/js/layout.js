@@ -86,12 +86,7 @@ window.addEventListener('pageshow', () => {
     });
 });
 
-document.querySelectorAll('[data-toast], [data-access-toast], [data-agent-toast]').forEach(toast => {
-    toast.querySelector('[data-dismiss-toast]').addEventListener('click', () => toast.remove());
-    if (!toast.classList.contains('toast-error')) window.setTimeout(() => {
-        if (!toast.contains(document.activeElement)) toast.remove();
-    }, 5000);
-});
+
 
 const projectSelector = document.getElementById('sidebar-project');
 projectSelector?.addEventListener('change', () => {

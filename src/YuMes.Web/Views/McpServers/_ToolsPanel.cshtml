@@ -11,8 +11,8 @@
                 </form>
             </div>
             <p data-mcp-tools-error role="alert" hidden></p>
-            @if (ViewData["ImportNotice"] is string importNotice) { <p role="status">@importNotice</p> }
-            @if (ViewData["DiscoveryError"] is string error) { <p role="alert">@error</p> }
+            @if (ViewData["ImportNotice"] is string importNotice) { <p role="status" data-mcp-import-notice>@importNotice</p> }
+            @if (ViewData["DiscoveryError"] is string error) { <p role="alert" data-mcp-discovery-error>@error</p> }
             @if (ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
             {
                 <shared-modal id="mcp-discovered-tools" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>

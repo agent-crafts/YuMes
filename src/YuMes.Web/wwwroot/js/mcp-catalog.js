@@ -258,6 +258,10 @@
                     initializeForms(panel);
                     document.dispatchEvent(new CustomEvent('mcp-tools-updated', { detail: panel }));
                     initializeDiscovery();
+                    const notice = panel.querySelector('[data-mcp-import-notice]');
+                    const discoveryError = panel.querySelector('[data-mcp-discovery-error]');
+                    if (notice) { window.YuMesToast.show(notice.textContent); notice.remove(); }
+                    if (discoveryError) window.YuMesToast.show(discoveryError.textContent, true);
                     if (!panel.querySelector('dialog[open]')) panel.querySelector('[data-mcp-discover-trigger] button').focus();
                     return;
                 }
@@ -289,7 +293,7 @@
             } catch {
                 const message = 'Unable to confirm the result. Check your connection and try again.';
                 if (inline === 'test') showTest(false, message);
-                else { error.textContent = message; error.hidden = false; }
+                else { if (error) { error.textContent = message; error.hidden = false; } window.YuMesToast.show(message, true); }
             } finally {
                 form.removeAttribute('aria-busy');
                 window.YuMesActionButton.stop(button, originalLabel);

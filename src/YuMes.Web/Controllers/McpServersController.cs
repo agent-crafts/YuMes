@@ -65,7 +65,10 @@ public sealed class McpServersController(
         {
             var id = await sender.Send(new RegisterMcpServerCommand(name, endpoint, authenticationType, icon), token);
             if (id is { } serverId)
+            {
+                SetToolNotice(true, "Integration added.");
                 return Ok(new { redirect = Url.Action(nameof(Profile), new { id = serverId }) });
+            }
         }
 
         ViewData["Error"] = "Unable to add integration. Check the name, HTTPS endpoint on port 443, authentication type and choose a brand icon. The endpoint may already be registered.";
