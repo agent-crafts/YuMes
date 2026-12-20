@@ -96,6 +96,15 @@
                 </nav>
             </div>
         }
+        @if (canManageProjects && !User.IsInRole("Owner"))
+        {
+            <div class="pt-[12px]">
+                <div id="integration-studio-heading" class="navlabel">AGENT STUDIO</div>
+                <nav aria-labelledby="integration-studio-heading">
+                    <a asp-controller="McpServers" asp-action="Index" class="@navLink" aria-current="@(isIntegrations ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")<span>Integrations</span></a>
+                </nav>
+            </div>
+        }
         @if (User.IsInRole("Owner"))
         {
             <div class="pt-[12px]">
