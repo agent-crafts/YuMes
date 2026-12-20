@@ -164,8 +164,9 @@ public sealed class McpServerMediatorTests
 
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.Equal(profile, response.Headers.Location?.OriginalString);
-            var enabledProfile = await client.GetStringAsync(profile);
-            Assert.Contains("data-skip-initial-loader=\"true\"", enabledProfile);
+            using var enabledResponse = await client.GetAsync(profile);
+            var enabledProfile = await enabledResponse.Content.ReadAsStringAsync();
+            Assert.True(enabledProfile.Contains("data-skip-initial-loader=\"true\""), $"Loader state: {string.Join(",", enabledResponse.Headers.GetValues("X-Loader-Diagnostic"))}; layout: {Regex.Match(enabledProfile, @"<html[^>]*>").Value}");
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
             Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
             Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=false"));
