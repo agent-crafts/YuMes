@@ -318,7 +318,12 @@ public sealed class McpServersController(
         if (item is null) return NotFound();
         if (!string.Equals(item.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
         var result = await projectIntegrations.HandleAsync(new(projectId, id, enabled, item.Settings), token);
-        if (result != YuMes.Application.ProjectMcpServers.ProjectMcpServerResult.Saved) return BadRequest();
+        if (result != YuMes.Application.ProjectMcpServers.ProjectMcpServerResult.Saved)
+        {
+            SetToolNotice(false, "Unable to update integration availability.");
+            return RedirectToAction(nameof(Profile), new { id, projectId });
+        }
+        SetToolNotice(true, enabled ? "Integration enabled." : "Integration disabled.");
         return RedirectToAction(nameof(Profile), new { id, projectId });
     }
 
@@ -329,7 +334,12 @@ public sealed class McpServersController(
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null) return NotFound();
         if (!string.Equals(server.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
-        if (!await sender.Send(new DeleteMcpServerCommand(id), token)) return BadRequest();
+        if (!await sender.Send(new DeleteMcpServerCommand(id), token))
+        {
+            SetToolNotice(false, "Unable to delete integration.");
+            return RedirectToAction(nameof(Profile), new { id });
+        }
+        SetToolNotice(true, "Integration deleted.");
         return RedirectToAction(nameof(Index));
     }
 
