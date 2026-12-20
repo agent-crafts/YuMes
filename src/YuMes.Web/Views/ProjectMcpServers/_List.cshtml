@@ -11,7 +11,13 @@
             <li class="panel studio-agent-card mcp-server-card">
                 <div class="studio-person">
                     <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", item.Icon)</span>
-                    <h2><a asp-controller="McpServers" asp-action="Profile" asp-route-projectId="@Model.ProjectId" asp-route-id="@item.ServerId">@item.Name</a></h2>
+                    <div class="mcp-server-identity">
+                        <h2><a asp-controller="McpServers" asp-action="Profile" asp-route-projectId="@Model.ProjectId" asp-route-id="@item.ServerId">@item.Name</a></h2>
+                        @if (Uri.TryCreate(item.Endpoint, UriKind.Absolute, out var endpoint))
+                        {
+                            <p class="studio-card-role">@endpoint.Host</p>
+                        }
+                    </div>
                 </div>
                 <span class="studio-pill" data-status="@(item.IsEnabled ? "Active" : "Disabled")">
                     @(item.IsEnabled ? "Enabled" : "Disabled")
