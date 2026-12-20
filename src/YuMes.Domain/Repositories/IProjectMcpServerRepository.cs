@@ -6,6 +6,7 @@ namespace YuMes.Domain.Repositories;
 public sealed record ProjectMcpServerItem(Guid ServerId, string Name, string Icon,
     bool IsEnabled, string Settings, McpAuthenticationType AuthenticationType, bool HasCredential, DateTimeOffset? ExpiresAtUtc)
 {
+    public string Endpoint { get; init; } = string.Empty;
     public int ToolCount { get; init; }
 }
 
