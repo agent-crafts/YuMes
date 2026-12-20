@@ -18,4 +18,5 @@ public sealed class ProjectForm
         (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps);
 }
 
-public sealed record ProjectProfileViewModel(Project Project, IReadOnlyList<ProjectMemberSummary> Members, UserPage? Users);
+public sealed record ProjectProfileViewModel(Project Project, IReadOnlyList<ProjectMemberSummary> Members,
+    UserPage? Users, IReadOnlyList<ProjectMcpServerItem> Integrations);

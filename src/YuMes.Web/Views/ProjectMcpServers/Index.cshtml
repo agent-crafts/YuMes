@@ -1,29 +1,9 @@
 @model YuMes.Web.ViewModels.ProjectMcpServerListModel
 @{ ViewData["Title"] = "Project integrations"; }
 <section class="agent-studio" aria-labelledby="project-integrations-heading">
-    <a class="btn" asp-controller="Projects" asp-action="Profile" asp-route-id="@Model.ProjectId">Back to project</a>
+    <a class="btn" asp-controller="Projects" asp-action="Profile" asp-route-id="@Model.ProjectId" asp-route-tab="integrations">Back to project</a>
     <div class="studio-group-heading">
         <div><h1 id="project-integrations-heading">Integrations</h1><p>@Model.ProjectName</p></div>
     </div>
-    @if (Model.Items.Count == 0)
-    {
-        <div class="panel studio-empty"><strong>No integrations registered</strong><p>Ask the workspace owner to register an integration.</p></div>
-    }
-    else
-    {
-        <ul class="studio-card-grid mcp-server-grid" role="list">
-        @foreach (var item in Model.Items)
-        {
-            <li class="panel studio-agent-card mcp-server-card">
-                <div class="studio-person">
-                    <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", item.Icon)</span>
-                    <h2><a asp-action="Profile" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId">@item.Name</a></h2>
-                </div>
-                <span class="studio-pill" data-status="@(item.IsEnabled && item.ServerEnabled ? "Active" : "Disabled")">
-                    @(!item.ServerEnabled ? "Unavailable" : item.IsEnabled ? "Enabled for project" : "Disabled for project")
-                </span>
-            </li>
-        }
-        </ul>
-    }
+    <partial name="_List" model="Model" />
 </section>

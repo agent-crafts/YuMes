@@ -119,3 +119,5 @@
     .project-assigned-list .project-member-row:has(.user-avatar) .btn { min-height: 44px; }
     .project-assigned-list .project-member-row:has(.user-avatar) .btn.studio-icon-button { width: 44px; }
 }
+
+[data-project-profile-panel][hidden] { display: none; }

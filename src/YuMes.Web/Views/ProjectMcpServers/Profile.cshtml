@@ -4,7 +4,7 @@
     var item = Model.Integration;
 }
 <section class="agent-studio studio-profile" aria-labelledby="integration-heading">
-    <a class="btn" asp-action="Index" asp-route-projectId="@Model.ProjectId">Back to integrations</a>
+    <a class="btn" asp-controller="Projects" asp-action="Profile" asp-route-id="@Model.ProjectId" asp-route-tab="integrations">Back to project integrations</a>
     @if (TempData["ProjectMcpServerSaved"] is true)
     { <p role="status">Project integration saved.</p> }
     <div class="panel">

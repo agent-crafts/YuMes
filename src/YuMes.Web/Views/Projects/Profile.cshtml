@@ -4,6 +4,9 @@
 
     ViewData["Title"] = project.Name;
     ViewData["ShowProjectsBreadcrumb"] = true;
+    var tabs = new[] { "Overview", "Members", "Integrations" };
+    var selected = ViewData["OpenAssignMembers"] is true ? "Members" :
+        tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile" aria-labelledby="project-heading">
     @if (TempData["ProjectNotice"] is string notice)
@@ -22,31 +25,23 @@
                 <div><h1 id="project-heading">@project.Name</h1><span class="studio-pill" data-status="Active">Active</span></div>
             </div>
             <div class="studio-row-actions">
-                <a class="btn" asp-controller="ProjectMcpServers" asp-action="Index" asp-route-projectId="@project.Id">Integrations</a>
                 <button class="btn studio-icon-button" type="button" data-project-dialog="project-edit-@project.Id" aria-label="Edit project" title="Edit project" aria-haspopup="dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
             </div>
         </div>
     </div>
-    <div class="studio-profile-grid">
-        <div class="studio-profile-stack">
-    <section class="panel studio-profile-panel" aria-labelledby="assigned-heading">
-        <div class="studio-profile-panel-heading"><h2 id="assigned-heading">Assigned members</h2><div class="studio-row-actions"><span class="project-member-count">@Model.Members.Count members</span><button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button></div></div>
-        @if (Model.Members.Count == 0) { <p>No members assigned yet.</p> }
-        <ul class="project-member-list project-assigned-list" role="list" tabindex="0" aria-label="Assigned members list">
-            @foreach (var member in Model.Members)
+    <div class="integration-settings-layout">
+        <nav class="panel integration-settings-nav" aria-label="Project profile sections">
+            @foreach (var tab in tabs)
             {
-                <li class="project-member-row">
-                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email</small></div></div>
-                    <button class="btn studio-icon-button studio-danger-link" type="button" data-project-dialog="project-remove-@member.UserId" aria-label="Remove @member.DisplayName" aria-haspopup="dialog" aria-controls="project-remove-@member.UserId" title="Remove member">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
-                </li>
+                var icon = tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp";
+                <a asp-action="Profile" asp-route-id="@project.Id" asp-route-tab="@tab.ToLowerInvariant()"
+                   data-project-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">
+                    @await Html.PartialAsync("_SidebarIcon", icon)<span>@tab</span>
+                </a>
             }
-        </ul>
-    </section>
-
-
-
-        </div>
-        <div class="studio-profile-stack">
+        </nav>
+        <div>
+            <div class="studio-profile-stack" data-project-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
                 <h2 id="about-heading">About</h2>
                 <p class="studio-profile-description">@(project.Description ?? "No description added.")</p>
@@ -66,6 +61,28 @@
                 </div></div>
             </section>
             }
+            </div>
+            <div class="studio-profile-stack" data-project-profile-panel="members" hidden="@(selected != "Members")">
+    <section class="panel studio-profile-panel" aria-labelledby="assigned-heading">
+        <div class="studio-profile-panel-heading"><h2 id="assigned-heading">Assigned members</h2><div class="studio-row-actions"><span class="project-member-count">@Model.Members.Count members</span><button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button></div></div>
+        @if (Model.Members.Count == 0) { <p>No members assigned yet.</p> }
+        <ul class="project-member-list project-assigned-list" role="list" tabindex="0" aria-label="Assigned members list">
+            @foreach (var member in Model.Members)
+            {
+                <li class="project-member-row">
+                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email</small></div></div>
+                    <button class="btn studio-icon-button studio-danger-link" type="button" data-project-dialog="project-remove-@member.UserId" aria-label="Remove @member.DisplayName" aria-haspopup="dialog" aria-controls="project-remove-@member.UserId" title="Remove member">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
+                </li>
+            }
+        </ul>
+    </section>
+            </div>
+            <div class="studio-profile-stack" data-project-profile-panel="integrations" hidden="@(selected != "Integrations")">
+                <section class="panel studio-profile-panel" aria-labelledby="project-integrations-heading">
+                    <h2 id="project-integrations-heading">Integrations</h2>
+                    <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
+                </section>
+            </div>
         </div>
     </div>
     @foreach (var member in Model.Members)
@@ -94,6 +111,7 @@
         <div class="studio-dialog-heading"><h2 id="available-heading">Assign members</h2><p class="studio-help">Choose accounts to add to @project.Name.</p></div>
         <form method="get" asp-action="Profile" asp-route-id="@Model.Project.Id" class="project-member-search">
             <input type="hidden" name="assignMembers" value="true" />
+            <input type="hidden" name="tab" value="members" />
             <input type="hidden" name="id" value="@Model.Project.Id" />
             <div class="studio-field"><label for="member-search">Search accounts</label><input id="member-search" name="search" value="@Model.Users?.Search" placeholder="Enter name or email" required /></div>
             <button class="btn primary studio-icon-button" type="submit" aria-label="Search" title="Search" data-member-search-button>
@@ -125,9 +143,9 @@
                 }
             </ul>
             <div class="project-member-pagination">
-                @if (pagination.Page > 1) { <a class="btn" asp-action="Profile" asp-route-id="@Model.Project.Id" asp-route-assignMembers="true" asp-route-search="@results.Search" asp-route-page="@(pagination.Page - 1)">Previous</a> }
+                @if (pagination.Page > 1) { <a class="btn" asp-action="Profile" asp-route-id="@Model.Project.Id" asp-route-assignMembers="true" asp-route-tab="members" asp-route-search="@results.Search" asp-route-page="@(pagination.Page - 1)">Previous</a> }
                 <span>Page @pagination.Page of @pagination.LastPage</span>
-                @if (pagination.Page < pagination.LastPage) { <a class="btn" asp-action="Profile" asp-route-id="@Model.Project.Id" asp-route-assignMembers="true" asp-route-search="@results.Search" asp-route-page="@(pagination.Page + 1)">Next</a> }
+                @if (pagination.Page < pagination.LastPage) { <a class="btn" asp-action="Profile" asp-route-id="@Model.Project.Id" asp-route-assignMembers="true" asp-route-tab="members" asp-route-search="@results.Search" asp-route-page="@(pagination.Page + 1)">Next</a> }
             </div>
     
         }

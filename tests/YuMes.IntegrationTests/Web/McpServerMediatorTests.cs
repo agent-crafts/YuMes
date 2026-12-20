@@ -288,6 +288,52 @@ public sealed class McpServerMediatorTests
         }
     }
 
+    [PostgreSqlFact]
+    public async Task Project_profile_sections_show_project_integrations_beside_navigation()
+    {
+        var owner = User.CreateOwner("project-profile-owner", "project-profile-owner@example.org");
+        var project = Project.Create($"Profile {Guid.NewGuid():N}");
+        var server = McpServer.Create($"Integration {Guid.NewGuid():N}", "https://example.org/mcp");
+        server.Enable();
+        var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:YuMes"] = connectionString }));
+            builder.ConfigureServices(services => services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(owner)));
+        });
+        await using (var setup = factory.Services.CreateAsyncScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<YuMes.Infrastructure.Persistence.YuMesDbContext>();
+            db.AddRange(project, server, ProjectMcpServer.Create(project.Id, server.Id, true, "{}"));
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            using var client = CreateOwnerClient(factory, owner);
+            var overview = await client.GetStringAsync($"/Projects/Profile/{project.Id}");
+            Assert.Contains("Project profile sections", overview);
+            Assert.Contains("data-project-profile-panel=\"overview\"", overview);
+            var integrations = await client.GetStringAsync($"/Projects/Profile/{project.Id}?tab=integrations");
+            Assert.Matches(@"data-project-profile-tab=""integrations""[^>]*aria-current=""page""|aria-current=""page""[^>]*data-project-profile-tab=""integrations""", integrations);
+            Assert.Contains(server.Name, integrations);
+            Assert.Contains($"/projects/{project.Id}/integrations/{server.Id}", integrations, StringComparison.OrdinalIgnoreCase);
+            var members = await client.GetStringAsync($"/Projects/Profile/{project.Id}?tab=members");
+            Assert.Matches(@"data-project-profile-tab=""members""[^>]*aria-current=""page""|aria-current=""page""[^>]*data-project-profile-tab=""members""", members);
+            Assert.Contains("Assigned members", members);
+        }
+        finally
+        {
+            await using var cleanup = factory.Services.CreateAsyncScope();
+            var db = cleanup.ServiceProvider.GetRequiredService<YuMes.Infrastructure.Persistence.YuMesDbContext>();
+            db.ProjectMcpServers.RemoveRange(db.ProjectMcpServers.Where(x => x.ProjectId == project.Id));
+            await db.SaveChangesAsync();
+            db.McpServers.Remove(server);
+            db.Projects.Remove(project);
+            await db.SaveChangesAsync();
+        }
+    }
+
     private static FormUrlEncodedContent EditForm(string token, string name, string endpoint, string authenticationType, string icon) =>
         new(new Dictionary<string, string>
         {

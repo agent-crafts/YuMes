@@ -8,7 +8,7 @@ namespace YuMes.Infrastructure.Repositories;
 internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbContextFactory<YuMesDbContext> factory) : IProjectMcpServerRepository
 {
     private IQueryable<ProjectMcpServerItem> Items(Guid projectId, Guid? serverId = null) =>
-        from server in context.McpServers.AsNoTracking().Where(s => !serverId.HasValue || s.Id == serverId.Value)
+        from server in context.McpServers.AsNoTracking().Where(s => !serverId.HasValue || s.Id == serverId.Value).OrderBy(s => s.Name).ThenBy(s => s.Id)
         join config in context.ProjectMcpServers.AsNoTracking().Where(x => x.ProjectId == projectId)
             on server.Id equals config.McpServerId into configs
         from config in configs.DefaultIfEmpty()
@@ -18,7 +18,7 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
             config == null ? null : config.ExpiresAtUtc);
 
     public async Task<IReadOnlyList<ProjectMcpServerItem>> ListAsync(Guid projectId, CancellationToken token) =>
-        await Items(projectId).OrderBy(x => x.Name).ThenBy(x => x.ServerId).ToListAsync(token);
+        await Items(projectId).ToListAsync(token);
 
     public Task<ProjectMcpServerItem?> GetAsync(Guid projectId, Guid serverId, CancellationToken token) =>
         Items(projectId, serverId).SingleOrDefaultAsync(token);

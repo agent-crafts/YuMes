@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Projects.Commands;
+using YuMes.Application.ProjectMcpServers;
 using YuMes.Application.Projects.Queries;
 using YuMes.Application.Users.Queries;
 using YuMes.Domain.Repositories;
@@ -24,7 +25,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     [HttpGet]
     public async Task<IActionResult> Profile(Guid id, [FromServices] GetProjectHandler project,
         [FromServices] ListProjectMembersHandler members, [FromServices] ListUsersHandler users,
-        CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
+        [FromServices] ProjectMcpServerHandler integrations, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
     {
         if (id == Guid.Empty || page < 1) return BadRequest();
         if (!await CanManageAsync(id, token)) return NotFound();
@@ -35,7 +36,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
             ? await users.HandleAsync(search.Trim(), UserSort.Account, false, page, token, unassignedToProjectId: id)
             : null;
         ViewData["OpenAssignMembers"] = assignMembers;
-        return View(new ProjectProfileViewModel(item, assigned, candidates));
+        return View(new ProjectProfileViewModel(item, assigned, candidates, await integrations.ListAsync(id, token)));
     }
 
     [HttpPost]
@@ -63,9 +64,9 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         if (id == Guid.Empty || userId == Guid.Empty || page < 1) return BadRequest();
         if (!await CanManageAsync(id, token)) return NotFound();
         var result = await handler.HandleAsync(new(id, userId), token);
-        var response = Notice(result, "Member assigned.", id);
+        var response = Notice(result, "Member assigned.", id, "members");
         return result is ProjectSaveResult.Saved or ProjectSaveResult.NotFound ? response :
-            RedirectToAction(nameof(Profile), new { id, search, page, assignMembers = true });
+            RedirectToAction(nameof(Profile), new { id, search, page, assignMembers = true, tab = "members" });
     }
 
     [HttpPost]
@@ -73,7 +74,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     {
         if (id == Guid.Empty || userId == Guid.Empty) return BadRequest();
         if (!await CanManageAsync(id, token)) return NotFound();
-        return Notice(await handler.HandleAsync(new(id, userId, confirmationName), token), "Member removed.", id);
+        return Notice(await handler.HandleAsync(new(id, userId, confirmationName), token), "Member removed.", id, "members");
     }
 
     private async Task<IActionResult> EditProfileAsync(Guid id, ProjectForm form, UpdateProjectHandler handler, CancellationToken token)
@@ -90,7 +91,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         catch (ArgumentException) { return Message("Invalid project details.", true); }
     }
 
-    private IActionResult Notice(ProjectSaveResult result, string success, Guid? id = null) =>
+    private IActionResult Notice(ProjectSaveResult result, string success, Guid? id = null, string? tab = null) =>
         Message(result switch
         {
             ProjectSaveResult.Saved => success,
@@ -102,12 +103,12 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
             ProjectSaveResult.NotAssigned => "User is not assigned.",
             ProjectSaveResult.DuplicateName => "Project name already exists.",
             _ => "The project changed. Reload and try again."
-        }, result != ProjectSaveResult.Saved, result == ProjectSaveResult.NotFound ? null : id);
+        }, result != ProjectSaveResult.Saved, result == ProjectSaveResult.NotFound ? null : id, tab);
 
-    private IActionResult Message(string message, bool error, Guid? id = null)
+    private IActionResult Message(string message, bool error, Guid? id = null, string? tab = null)
     {
         TempData["ProjectNotice"] = message;
         TempData["ProjectNoticeError"] = error;
-        return id.HasValue ? RedirectToAction(nameof(Profile), new { id }) : RedirectToAction(nameof(Index));
+        return id.HasValue ? RedirectToAction(nameof(Profile), new { id, tab }) : RedirectToAction(nameof(Index));
     }
 }
