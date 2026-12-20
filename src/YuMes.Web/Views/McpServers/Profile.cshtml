@@ -131,7 +131,7 @@
                     <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
                 </dl>
             </section>
-                <section class="panel studio-profile-panel" aria-labelledby="credential-heading">
+                <section class="panel studio-profile-panel mcp-project-credentials" aria-labelledby="credential-heading">
                     <h2 id="credential-heading">Project credentials</h2>
                     @if (TempData["ProjectMcpServerCredentialNotice"] is string credentialNotice)
                     {
