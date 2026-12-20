@@ -1,4 +1,21 @@
 (() => {
+    const credentialForm = document.querySelector('[data-mcp-credential-form]');
+    const credentialSummary = document.querySelector('[data-mcp-credential-summary]');
+    const updateCredential = document.querySelector('[data-mcp-credential-update]');
+    const cancelCredential = document.querySelector('[data-mcp-credential-cancel]');
+    if (credentialForm && credentialSummary && updateCredential && cancelCredential) {
+        updateCredential.addEventListener('click', () => {
+            credentialSummary.hidden = true;
+            credentialForm.hidden = false;
+            credentialForm.querySelector('input:not([type="hidden"])')?.focus();
+        });
+        cancelCredential.addEventListener('click', () => {
+            credentialForm.reset();
+            credentialForm.hidden = true;
+            credentialSummary.hidden = false;
+            updateCredential.focus();
+        });
+    }
     document.querySelectorAll('[data-integration-dialog]').forEach(button => {
         button.addEventListener('click', () => document.getElementById(button.dataset.integrationDialog)?.showModal());
     });

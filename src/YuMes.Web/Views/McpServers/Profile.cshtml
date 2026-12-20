@@ -151,6 +151,7 @@
                     }
                     else
                     {
+                        <div data-mcp-credential-summary>
                         <dl class="studio-metadata mcp-credential-summary">
                             <div><dt>Type</dt><dd>@(projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken ? "Bearer token" : projectItem.AuthenticationType.ToString())</dd></div>
                             <div><dt>Credential</dt><dd>@(projectItem.HasCredential ? projectItem.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured" : "Not configured")</dd></div>
@@ -159,6 +160,7 @@
                         @if (projectItem.HasCredential)
                         {
                             <div class="studio-footer">
+                                <button class="btn primary" type="button" data-mcp-credential-update aria-controls="project-credential-form">Update</button>
                                 <button class="btn studio-danger" type="button" data-integration-dialog="project-remove-credential-dialog" aria-haspopup="dialog" aria-controls="project-remove-credential-dialog">Remove credential</button>
                             </div>
                             <dialog id="project-remove-credential-dialog" class="studio-profile-dialog" aria-labelledby="project-remove-credential-title" aria-describedby="project-remove-credential-description">
@@ -175,29 +177,31 @@
                                 </form>
                             </dialog>
                         }
-                        else
-                        {
-                            <form class="studio-form mcp-project-credential-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
-                                @if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
+                        </div>
+                        <form id="project-credential-form" data-mcp-credential-form hidden="@projectItem.HasCredential" class="studio-form mcp-project-credential-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
+                            @if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
+                            {
+                                <div class="studio-field"><label for="project-token">Bearer token</label><input id="project-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                            }
+                            else if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.Basic)
+                            {
+                                <div class="studio-field"><label for="project-user">Username</label><input id="project-user" name="username" autocomplete="off" maxlength="1024" /></div>
+                                <div class="studio-field"><label for="project-password">Password</label><input id="project-password" name="password" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                            }
+                            else if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
+                            {
+                                <div class="studio-field"><label for="project-header">Header name</label><input id="project-header" name="apiKeyHeader" maxlength="128" /></div>
+                                <div class="studio-field"><label for="project-key">API key</label><input id="project-key" name="apiKey" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                            }
+                            <div class="studio-field"><label for="project-expiry">Expiration date (UTC, optional)</label><input id="project-expiry" type="date" name="expirationDate" value="@(projectItem.ExpiresAtUtc?.ToString("yyyy-MM-dd"))" /></div>
+                            <div class="studio-footer">
+                                <button class="btn primary" type="submit">Save credential</button>
+                                @if (projectItem.HasCredential)
                                 {
-                                    <div class="studio-field"><label for="project-token">Bearer token</label><input id="project-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                                    <button class="btn" type="button" data-mcp-credential-cancel>Cancel</button>
                                 }
-                                else if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.Basic)
-                                {
-                                    <div class="studio-field"><label for="project-user">Username</label><input id="project-user" name="username" autocomplete="off" maxlength="1024" /></div>
-                                    <div class="studio-field"><label for="project-password">Password</label><input id="project-password" name="password" type="password" autocomplete="new-password" maxlength="8192" /></div>
-                                }
-                                else if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
-                                {
-                                    <div class="studio-field"><label for="project-header">Header name</label><input id="project-header" name="apiKeyHeader" maxlength="128" /></div>
-                                    <div class="studio-field"><label for="project-key">API key</label><input id="project-key" name="apiKey" type="password" autocomplete="new-password" maxlength="8192" /></div>
-                                }
-                                <div class="studio-field"><label for="project-expiry">Expiration date (UTC, optional)</label><input id="project-expiry" type="date" name="expirationDate" /></div>
-                                <div class="studio-footer">
-                                    <button class="btn primary" type="submit">Save credential</button>
-                                </div>
-                            </form>
-                        }
+                            </div>
+                        </form>
                     }
                 </section>
             </div>
