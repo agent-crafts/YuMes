@@ -12,8 +12,8 @@ using YuMes.Infrastructure.Persistence;
 namespace YuMes.Infrastructure.Migrations
 {
     [DbContext(typeof(YuMesDbContext))]
-    [Migration("20261221010000_ProjectToolAvailability")]
-    partial class ProjectToolAvailability
+    [Migration("20261221010000_initProjectTools")]
+    partial class InitProjectTools
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

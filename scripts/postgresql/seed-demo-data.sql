@@ -1,7 +1,7 @@
 -- Fictional operating-workspace fixtures for an isolated, migrated development database.
 -- Project delivery narratives and duty states are illustrative, not execution or deployment evidence.
 -- No real identities, owner changes, or execution history. Do not run against production.
--- Requires ProjectToolAvailability. Existing fixture records are not overwritten.
+-- Requires initProjectTools. Existing fixture records are not overwritten.
 BEGIN;
 
 INSERT INTO users (id, google_subject, display_name, email, role, is_active, created_at_utc)

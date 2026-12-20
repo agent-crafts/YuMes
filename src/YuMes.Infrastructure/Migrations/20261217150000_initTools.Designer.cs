@@ -331,10 +331,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("name");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
                     b.Property<int>("Type")
                         .HasColumnType("integer")
                         .HasColumnName("type");
@@ -359,8 +355,6 @@ namespace YuMes.Infrastructure.Migrations
                     b.ToTable("tools", null, t =>
                         {
                             t.HasCheckConstraint("ck_tools_mcp_schema", "type <> 1 OR input_schema IS NOT NULL");
-
-                            t.HasCheckConstraint("ck_tools_status", "status IN (0,1)");
 
                             t.HasCheckConstraint("ck_tools_type", "type IN (0,1)");
                         });

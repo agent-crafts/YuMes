@@ -15,7 +15,7 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-The six initial migrations remain unchanged: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, and `initMigrations`. The subsequent `ProjectToolAvailability` migration moves tool status to project scope.
+The seven fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initMigrations`, and `initProjectTools`. Each creates its final schema directly; no data backfill or legacy conversion is required.
 
 `initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
@@ -23,7 +23,7 @@ The six initial migrations remain unchanged: `initUsers`, `initMcpServers`, `ini
 
 `initProject` creates projects and project membership, including the designated manager reference and project role constraint (User = 1, Project Manager = 2). `initProjectMcpServer` creates the project-to-server configuration with project-specific credentials and expiration.
 
-`initTools` creates the shared `tools` catalog and the MCP tool association table. The `tools` table has native and MCP schema constraints; it starts empty.
+`initTools` creates the shared `tools` catalog and the MCP tool association table. The `tools` table has native and MCP schema constraints but no status column; it starts empty.
 
 `initMigrations` creates agents, versions, departments, team members and tool permissions for **Agent Studio** and the rest of the application. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
 
@@ -33,9 +33,9 @@ For local Users page fixtures, run `scripts/postgresql/seed-users-view.sql` in p
 
 For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying all migrations. It adds nine demo agents across all six roles, including one visible disabled agent, one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and skips existing fixture records on reruns.
 
-The initial six migrations are the fresh-database baseline. The subsequent `ProjectToolAvailability` migration creates `project_tools` with unique `(project_id, tool_id)`, UUID foreign keys and status (Active = 0, Disabled = 1). It copies the old status of each live native tool to existing active projects, and each live MCP tool only to existing active projects with a configuration for its server. It then removes `tools.status`. Missing project assignments are disabled, new imports and registrations grant no access, and agent/user permissions and enabled MCP integration checks still apply. Native re-registration clears old project assignments. The downgrade cannot represent differing project status and deliberately disables all catalog tools rather than widening access.
+`initProjectTools` creates the empty `project_tools` table with unique `(project_id, tool_id)`, UUID foreign keys and status (Active = 0, Disabled = 1). Missing project assignments are disabled, new imports and registrations grant no access, and agent/user permissions and enabled MCP integration checks still apply. Native re-registration clears old project assignments. Its downgrade drops only the association table.
 
-Apply the upgrade only to a database with the existing baseline migration history or to an empty database. Applying the baseline to a database with unrelated existing objects is unsupported.
+This baseline is intended for an empty database. Databases created using the superseded migration chain are not compatible with this baseline; recreate only disposable development databases. Do not apply it over an existing shared or production database.
 
 The team directory uses the linked agent name; the schema does not include the retired `team_members.job_title` column.
 
