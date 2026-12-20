@@ -768,3 +768,15 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 /* Integration profile sections switch locally without navigation. */
 [data-mcp-profile-panel][hidden] { display: none; }
+
+.mcp-management-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--studio-card-gap);
+    padding: var(--studio-card-padding);
+}
+.mcp-management-grid > .studio-profile-panel { padding: 0; }
+.mcp-management-actions { display: flex; margin-block-start: 12px; }
+@media (max-width: 720px) {
+    .mcp-management-grid { grid-template-columns: minmax(0, 1fr); }
+}

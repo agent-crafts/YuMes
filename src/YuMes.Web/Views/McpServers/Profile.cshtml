@@ -92,29 +92,34 @@
                     <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
                 </dl>
             </section>
-            @if (projectItem is not null && projectId.HasValue)
+            @if ((projectItem is not null && projectId.HasValue) || User.IsInRole("Owner"))
             {
-                <section class="panel studio-profile-panel">
-                    <h2>Project availability</h2>
-                    <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
-                    <div class="studio-footer">
-                    <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
-                    </div>
-                </section>
+                <div class="panel mcp-management-grid">
+                    @if (projectItem is not null && projectId.HasValue)
+                    {
+                        <section class="studio-profile-panel">
+                            <h2>Project availability</h2>
+                            <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
+                            <div class="mcp-management-actions">
+                                <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
+                            </div>
+                        </section>
+                    }
+                    @if (User.IsInRole("Owner"))
+                    {
+                        <section class="studio-profile-panel">
+                            <h2>Delete integration</h2>
+                            <p>Remove this integration from the workspace catalog. Its tools will become unavailable in every project.</p>
+                            <div class="mcp-management-actions">
+                                <button type="button" class="btn studio-danger" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">Delete integration</button>
+                            </div>
+                        </section>
+                    }
+                </div>
             }
-            else
+            @if (projectItem is null || !projectId.HasValue)
             {
                 <p>Select a project to change this integration’s availability.</p>
-            }
-            @if (User.IsInRole("Owner"))
-            {
-                <section class="panel studio-profile-panel">
-                    <h2>Delete integration</h2>
-                    <p>Remove this integration from the workspace catalog. Its tools will become unavailable in every project.</p>
-                    <div class="studio-footer">
-                    <button type="button" class="btn studio-danger" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">Delete integration</button>
-                    </div>
-                </section>
             }
             </div>
             <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
