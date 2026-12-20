@@ -22,7 +22,8 @@ public class FreshMigrationTests
             "20261217130000_initUsers",
             "20261217140000_initMcpServers",
             "20261217150000_initTools",
-            "20261217160000_initMigrations"
+            "20261217160000_initMigrations",
+            "20261220081832_AddProjectIntegrations"
         };
         Assert.Equal(
             expectedMigrationIds,

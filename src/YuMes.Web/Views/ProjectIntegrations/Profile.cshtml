@@ -1,0 +1,37 @@
+@model YuMes.Web.ViewModels.ProjectIntegrationProfileModel
+@{
+    ViewData["Title"] = Model.Integration.Name;
+    var item = Model.Integration;
+}
+<section class="agent-studio studio-profile" aria-labelledby="integration-heading">
+    <a class="btn" asp-action="Index" asp-route-projectId="@Model.ProjectId">Back to integrations</a>
+    @if (TempData["ProjectIntegrationSaved"] is true)
+    { <p role="status">Project integration saved.</p> }
+    <div class="panel">
+        <div class="panelhead studio-profile-hero flex-wrap border-0">
+            <div class="studio-profile-identity">
+                <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", item.Icon)</span>
+                <div><h1 id="integration-heading">@item.Name</h1><span>Project · @Model.ProjectName</span></div>
+            </div>
+        </div>
+    </div>
+    <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
+        <h2 id="configuration-heading">Project configuration</h2>
+        @if (!string.IsNullOrEmpty(ViewData["Error"] as string))
+        { <p role="alert">@ViewData["Error"]</p> }
+        @if (!item.ServerEnabled)
+        { <p role="status">This integration is disabled globally. It cannot be enabled for this project.</p> }
+        <form class="studio-form" asp-action="Save" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId" method="post">
+            <div class="studio-field">
+                <label for="project-integration-enabled">Enable for this project</label>
+                <input id="project-integration-enabled" type="checkbox" name="enabled" value="true" checked="@Model.Enabled" disabled="@(!item.ServerEnabled)" />
+            </div>
+            <div class="studio-field">
+                <label for="project-integration-settings">Project settings (JSON)</label>
+                <p id="settings-help">Enter non-secret settings as names and string values, for example repository and defaultBranch. Do not enter credentials.</p>
+                <textarea id="project-integration-settings" name="settings" rows="8" maxlength="8000" aria-describedby="settings-help" required>@Model.Settings</textarea>
+            </div>
+            <div class="studio-footer"><button class="btn primary" type="submit">Save configuration</button></div>
+        </form>
+    </section>
+</section>

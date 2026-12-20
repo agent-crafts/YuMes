@@ -22,6 +22,7 @@
                 <div><h1 id="project-heading">@project.Name</h1><span class="studio-pill" data-status="Active">Active</span></div>
             </div>
             <div class="studio-row-actions">
+                <a class="btn" asp-controller="ProjectIntegrations" asp-action="Index" asp-route-projectId="@project.Id">Integrations</a>
                 <button class="btn studio-icon-button" type="button" data-project-dialog="project-edit-@project.Id" aria-label="Edit project" title="Edit project" aria-haspopup="dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
             </div>
         </div>

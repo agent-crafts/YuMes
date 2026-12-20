@@ -23,6 +23,7 @@ using YuMes.Application.Departments.Queries;
 using YuMes.Application.Users.Commands;
 using YuMes.Application.Users.Queries;
 
+using YuMes.Application.ProjectIntegrations;
 using YuMes.Application.Projects.Commands;
 using YuMes.Application.Projects.Queries;
 
@@ -53,5 +54,6 @@ public static class DependencyInjection
             .AddScoped<ListTeamDirectoryHandler>()
             .AddScoped<CreateTeamMemberHandler>().AddScoped<UpdateTeamMemberHandler>().AddScoped<DeleteTeamMemberHandler>()
             .AddScoped<ListDepartmentsHandler>().AddScoped<CreateDepartmentHandler>().AddScoped<UpdateDepartmentHandler>().AddScoped<DeleteDepartmentHandler>()
+            .AddScoped<ProjectIntegrationHandler>()
             .AddScoped<CreateProjectHandler>().AddScoped<UpdateProjectHandler>().AddScoped<DeleteProjectHandler>().AddScoped<AssignProjectMemberHandler>().AddScoped<RemoveProjectMemberHandler>().AddScoped<ListProjectsHandler>().AddScoped<ListAssignedProjectsHandler>().AddScoped<GetProjectHandler>().AddScoped<ListProjectMembersHandler>().AddScoped<CheckProjectAssignmentHandler>();
 }
