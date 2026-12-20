@@ -175,9 +175,10 @@
         let loadingLabel = form.dataset.mcpButtonLoading;
         const label = button.querySelector('[data-mcp-button-label]');
         const spinner = button.querySelector('.save-spinner');
+        const saveIcon = button.querySelector('[data-save-icon]');
         let originalLabel = label?.textContent;
         const confirmation = form.querySelector('input[data-expected-name]');
-        const cancel = form.querySelector('[data-mcp-manage-close], [data-mcp-discovery-close]');
+        const cancel = form.querySelector('[data-mcp-manage-close], [data-mcp-discovery-close], [data-mcp-dialog-close]');
 
         form.addEventListener('submit', async event => {
             if (event.defaultPrevented) return;
@@ -196,6 +197,7 @@
             }
 
             label.textContent = loadingLabel;
+            if (saveIcon) saveIcon.style.display = 'none';
             spinner.hidden = false;
             if (confirmation) confirmation.readOnly = true;
             if (cancel) cancel.disabled = true;
@@ -285,6 +287,7 @@
             } finally {
                 form.removeAttribute('aria-busy');
                 label.textContent = originalLabel;
+                if (saveIcon) saveIcon.style.removeProperty('display');
                 spinner.hidden = true;
                 button.disabled = inline === 'import' && !form.querySelector('input[name="selected"]:checked:not(:disabled)');
                 if (confirmation) {
@@ -305,6 +308,7 @@
                 if (!event.persisted || form.getAttribute('aria-busy') !== 'true') return;
                 form.removeAttribute('aria-busy');
                 label.textContent = originalLabel;
+                if (saveIcon) saveIcon.style.removeProperty('display');
                 spinner.hidden = true;
                 button.disabled = false;
                 if (confirmation) {
