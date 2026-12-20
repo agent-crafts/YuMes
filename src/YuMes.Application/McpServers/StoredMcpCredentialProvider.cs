@@ -24,8 +24,14 @@ internal sealed class StoredMcpCredentialProvider(
 
         if (application.ProjectId is not Guid projectId)
             throw new UnauthorizedAccessException(UnavailableCredential);
+        return await ReadAsync(servers, protector, projectId, serverId, connection.Endpoint, cancellationToken);
+    }
+
+    internal static async Task<McpCredential> ReadAsync(IProjectMcpServerRepository servers, ISecretProtector protector,
+        Guid projectId, Guid serverId, Uri expectedEndpoint, CancellationToken cancellationToken)
+    {
         var server = await servers.GetCredentialAsync(projectId, serverId, cancellationToken);
-        var endpoint = connection.Endpoint.AbsoluteUri;
+        var endpoint = expectedEndpoint.AbsoluteUri;
 
         if (server is null ||
             server.AuthenticationType is not (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) ||
