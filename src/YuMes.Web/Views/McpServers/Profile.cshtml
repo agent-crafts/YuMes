@@ -11,8 +11,15 @@
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="server-heading">
     @if (TempData["McpToolsNotice"] is string toolsNotice)
     {
-        var error = TempData["McpToolsNoticeError"] is true;
-        <partial name="_Toast" model="(toolsNotice, error)" />
+        <partial name="_Toast" model='(toolsNotice, TempData["McpToolsNoticeError"] is true)' />
+    }
+    else if (TempData["ProjectMcpServerCredentialNotice"] is string credentialNotice)
+    {
+        <partial name="_Toast" model='(credentialNotice, TempData["ProjectMcpServerCredentialNoticeError"] is true)' />
+    }
+    else if (TempData["ProjectMcpServerSaved"] is true)
+    {
+        <partial name="_Toast" model='("Integration configuration saved.", false)' />
     }
     <div class="panel">
         <div class="panelhead studio-profile-hero flex-wrap border-0">
@@ -147,10 +154,6 @@
                 <section class="panel studio-profile-panel mcp-project-credentials" aria-labelledby="credential-heading">
                     <h2 id="credential-heading">Project credentials</h2>
                     <p class="studio-profile-description">Configure and manage authentication credentials for this integration within the selected project. Credentials are stored securely and isolated from other projects.</p>
-                    @if (TempData["ProjectMcpServerCredentialNotice"] is string credentialNotice)
-                    {
-                        <p role="status">@credentialNotice</p>
-                    }
                     @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None)
                     {
                         <p>This integration uses anonymous authentication. No credentials are required.</p>
