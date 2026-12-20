@@ -164,7 +164,7 @@ public sealed class McpServerMediatorTests
 
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.Equal(profile, response.Headers.Location?.OriginalString);
-            var enabledProfile = await GetRedirectedProfileAsync(client, response, profile);
+            var enabledProfile = await client.GetStringAsync(profile);
             Assert.Contains("data-skip-initial-loader=\"true\"", enabledProfile);
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
             Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
@@ -189,7 +189,7 @@ public sealed class McpServerMediatorTests
             using var testResponse = await client.PostAsync($"{profile}/test", testForm);
 
             Assert.Equal(HttpStatusCode.Redirect, testResponse.StatusCode);
-            var testedProfile = await GetRedirectedProfileAsync(client, testResponse, profile);
+            var testedProfile = await client.GetStringAsync(testResponse.Headers.Location!);
             Assert.Contains("1 tools discovered.", testedProfile);
             Assert.Contains("data-skip-initial-loader=\"true\"", testedProfile);
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
@@ -298,20 +298,6 @@ public sealed class McpServerMediatorTests
                 await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
             }
         }
-    }
-
-    private static async Task<string> GetRedirectedProfileAsync(HttpClient client, HttpResponseMessage previousResponse, string path)
-    {
-        var authCookie = client.DefaultRequestHeaders.GetValues("Cookie").Single();
-        var responseCookies = previousResponse.Headers.TryGetValues("Set-Cookie", out var setCookies)
-            ? setCookies.Select(cookie => cookie.Split(';', 2)[0]).ToArray()
-            : [];
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("Cookie", responseCookies.Length == 0
-            ? authCookie
-            : $"{authCookie}; {string.Join("; ", responseCookies)}");
-        using var profileResponse = await client.SendAsync(request);
-        return await profileResponse.Content.ReadAsStringAsync();
     }
 
     private static FormUrlEncodedContent EditForm(string token, string name, string endpoint, string authenticationType, string icon) =>
