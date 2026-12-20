@@ -14,7 +14,7 @@
                     <h2><a asp-controller="ProjectMcpServers" asp-action="Profile" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId">@item.Name</a></h2>
                 </div>
                 <span class="studio-pill" data-status="@(item.IsEnabled ? "Active" : "Disabled")">
-                    @(item.IsEnabled ? "Enabled for project" : "Disabled for project")
+                    @(item.IsEnabled ? "Enabled" : "Disabled")
                 </span>
             </li>
         }

@@ -21,7 +21,6 @@
                                 <p class="studio-card-role">@(new Uri(server.Endpoint).Host)</p>
                             </div>
                         </div>
-                        <span class="studio-pill" data-status="@(server.IsActive ? "Active" : "Disabled")">Registered</span>
                         <div class="studio-card-footer">
                             <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
                             <div class="studio-card-actions">
@@ -38,7 +37,7 @@
                 <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")</span>
                 <strong>No integrations registered</strong>
                 <p>Add an integration, then configure its connection and tools.</p>
-                <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">Add integration</button>
+                <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">@await Html.PartialAsync("_SidebarIcon", "tool-mcp") Add integration</button>
             </div>
         }
     </section>
