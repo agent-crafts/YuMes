@@ -13,7 +13,7 @@ public sealed record UpdateMcpServerCommand(Guid ServerId, string Name, string E
 
 public enum UpdateMcpServerResult { Success, ServerNotFound, InvalidSettings, DuplicateEndpoint, EndpointInUse, PersistenceConflict }
 
-public sealed class UpdateMcpServerHandler(IMcpServerRepository servers, IMcpToolRepository tools, IUnitOfWork unitOfWork)
+public sealed class UpdateMcpServerHandler(IMcpServerRepository servers, IMcpToolRepository tools, IProjectMcpServerRepository projectServers, IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateMcpServerCommand, UpdateMcpServerResult>
 {
     public async ValueTask<UpdateMcpServerResult> Handle(UpdateMcpServerCommand command, CancellationToken token)
@@ -50,6 +50,8 @@ public sealed class UpdateMcpServerHandler(IMcpServerRepository servers, IMcpToo
                     return UpdateMcpServerResult.DuplicateEndpoint;
             }
 
+            var connectionChanged = new Uri(server.Endpoint).AbsoluteUri != normalizedEndpoint ||
+                server.AuthenticationType != command.AuthenticationType;
             try
             {
                 server.UpdateSettings(command.Name, normalizedEndpoint, command.AuthenticationType, command.Icon);
@@ -58,6 +60,9 @@ public sealed class UpdateMcpServerHandler(IMcpServerRepository servers, IMcpToo
             {
                 return UpdateMcpServerResult.InvalidSettings;
             }
+
+            if (connectionChanged)
+                await projectServers.ClearCredentialsAsync(server.Id, ct);
 
             return UpdateMcpServerResult.Success;
         }, UpdateMcpServerResult.Success, _ => UpdateMcpServerResult.PersistenceConflict, token);

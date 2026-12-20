@@ -5,22 +5,8 @@ using YuMes.Infrastructure.Persistence;
 
 namespace YuMes.Infrastructure.Repositories;
 
-internal sealed class McpServerRepository(YuMesDbContext context, IDbContextFactory<YuMesDbContext> factory) : GenericRepository<McpServer>(context), IMcpServerRepository
+internal sealed class McpServerRepository(YuMesDbContext context) : GenericRepository<McpServer>(context), IMcpServerRepository
 {
-    public async Task<McpServerCredential?> GetCredentialAsync(Guid id, CancellationToken token)
-    {
-        await using var readContext = await factory.CreateDbContextAsync(token);
-        return await readContext.Set<McpServer>()
-            .AsNoTracking()
-            .Where(server => server.Id == id)
-            .Select(server => new McpServerCredential(
-                server.Endpoint,
-                server.AuthenticationType,
-                server.ProtectedCredential,
-                server.ExpiresAtUtc))
-            .SingleOrDefaultAsync(token);
-    }
-
     public Task<string?> GetEndpointAsync(Guid id, CancellationToken token) =>
         context.Set<McpServer>()
             .Where(server => server.Id == id)
@@ -30,7 +16,7 @@ internal sealed class McpServerRepository(YuMesDbContext context, IDbContextFact
     public async Task<IReadOnlyList<McpServer>> ListByStatusAsync(bool? enabled, CancellationToken token)
     {
         var query = context.Set<McpServer>().AsNoTracking();
-        if (enabled.HasValue) query = query.Where(server => server.IsEnabled == enabled.Value);
+        if (enabled.HasValue) query = query.Where(server => server.IsActive == enabled.Value);
         return await query.OrderBy(server => server.Id).Take(100).ToListAsync(token);
     }
 }

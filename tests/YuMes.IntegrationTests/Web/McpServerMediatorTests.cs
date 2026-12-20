@@ -114,8 +114,7 @@ public sealed class McpServerMediatorTests
                 Assert.NotNull(saved);
                 Assert.Equal(McpAuthenticationType.BearerToken, saved.AuthenticationType);
                 Assert.Equal("github", saved.Icon);
-                Assert.Null(saved.ProtectedCredential);
-                Assert.False(saved.IsEnabled);
+                Assert.False(saved.IsActive);
             }
 
             Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=false"));
@@ -170,21 +169,11 @@ public sealed class McpServerMediatorTests
             Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
             Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=false"));
 
-            using var authenticationForm = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["__RequestVerificationToken"] = antiforgeryToken,
-                ["authenticationType"] = "BearerToken",
-                ["bearerToken"] = TestToken
-            });
-            using var authenticationResponse = await client.PostAsync($"{profile}/authentication", authenticationForm);
-
-            Assert.Equal(HttpStatusCode.Redirect, authenticationResponse.StatusCode);
-            Assert.Contains("Authentication updated.", await client.GetStringAsync(authenticationResponse.Headers.Location));
-            Assert.Equal(0, discovery.Calls);
-
             using var testForm = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["__RequestVerificationToken"] = antiforgeryToken
+                ["__RequestVerificationToken"] = antiforgeryToken,
+                ["temporary"] = "true",
+                ["bearerToken"] = TestToken
             });
             using var testResponse = await client.PostAsync($"{profile}/test", testForm);
 
@@ -198,7 +187,9 @@ public sealed class McpServerMediatorTests
             client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
             using var inlineTest = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["__RequestVerificationToken"] = antiforgeryToken
+                ["__RequestVerificationToken"] = antiforgeryToken,
+                ["temporary"] = "true",
+                ["bearerToken"] = TestToken
             });
             using var inlineTestResponse = await client.PostAsync($"{profile}/test", inlineTest);
             Assert.Equal(HttpStatusCode.OK, inlineTestResponse.StatusCode);
@@ -230,8 +221,7 @@ public sealed class McpServerMediatorTests
                 var saved = await scope.ServiceProvider.GetRequiredService<IMcpServerRepository>().GetByIdAsync(serverId.Value);
                 Assert.NotNull(saved);
                 Assert.Equal(editedName, saved.Name);
-                Assert.NotNull(saved.ProtectedCredential);
-                Assert.True(saved.IsEnabled);
+                Assert.True(saved.IsActive);
             }
 
             using var invalidForm = EditForm(antiforgeryToken, editedName, "http://example.org/mcp", "BearerToken", "github");
@@ -252,9 +242,7 @@ public sealed class McpServerMediatorTests
                 Assert.NotNull(saved);
                 Assert.Equal(newEndpoint, saved.Endpoint);
                 Assert.Equal(McpAuthenticationType.Basic, saved.AuthenticationType);
-                Assert.Null(saved.ProtectedCredential);
-                Assert.Null(saved.ExpiresAtUtc);
-                Assert.False(saved.IsEnabled);
+                Assert.False(saved.IsActive);
             }
             Assert.Equal(2, discovery.Calls);
 

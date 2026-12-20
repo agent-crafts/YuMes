@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = Model.Name;
     ViewData["ShowIntegrationsBreadcrumb"] = true;
-    var statusAction = Model.IsEnabled ? "Disable" : "Enable";
+    var statusAction = Model.IsActive ? "Disable" : "Enable";
     var tabs = new[] { "Overview", "Playground" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
@@ -18,7 +18,7 @@
                 <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", Model.Icon)</span>
                 <div>
                     <h1 id="server-heading">@Model.Name</h1>
-                    <div class="studio-profile-labels"><span>Integration</span><span data-mcp-status-pill class="studio-pill" data-status="@(Model.IsEnabled ? "Active" : "Disabled")">@(Model.IsEnabled ? "Enabled" : "Disabled")</span></div>
+                    <div class="studio-profile-labels"><span>Integration</span><span data-mcp-status-pill class="studio-pill" data-status="@(Model.IsActive ? "Active" : "Disabled")">@(Model.IsActive ? "Enabled" : "Disabled")</span></div>
                 </div>
             </div>
             <div class="studio-card-actions">
@@ -41,28 +41,13 @@
                 <dl class="studio-metadata">
                     <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
                     <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
-                    @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None)
-                    {
-                        <div><dt>Authentication</dt><dd>Anonymous</dd></div>
-                    }
+                    <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
                 </dl>
             </section>
-            @if (Model.AuthenticationType is YuMes.Domain.Enums.McpAuthenticationType.BearerToken or YuMes.Domain.Enums.McpAuthenticationType.Basic or YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
-            {
-                <section class="panel studio-profile-panel" aria-labelledby="authentication-heading">
-                    <h2 id="authentication-heading">Authentication</h2>
-                    <dl class="studio-metadata">
-                        <div><dt>Type</dt><dd>@(Model.AuthenticationType switch { YuMes.Domain.Enums.McpAuthenticationType.Basic => "Basic authentication", YuMes.Domain.Enums.McpAuthenticationType.ApiKey => "API key", _ => "Bearer token" })</dd></div>
-                        <div><dt>Credential</dt><dd>@(Model.ProtectedCredential is null ? "Not configured" : Model.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured")</dd></div>
-                        <div><dt>Expiration (UTC)</dt><dd>@(Model.ExpiresAtUtc?.ToString("u") ?? "Not specified")</dd></div>
-                    </dl>
-                </section>
-            }
-
                 <section class="panel studio-profile-panel">
                     <h2>Manage integration</h2>
                     <div class="studio-profile-management"><div>
-                        <p data-mcp-management-description>@(Model.IsEnabled ? "Disabling this integration prevents its tools from being available to agents. Assignments and permissions are retained." : "Allow authorized agents to access this integration's enabled tools again.")</p>
+                        <p data-mcp-management-description>@(Model.IsActive ? "Disabling this integration prevents its tools from being available to agents. Assignments and permissions are retained." : "Allow authorized agents to access this integration's enabled tools again.")</p>
                         <div class="studio-footer">
                             <button type="button" class="btn" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">@statusAction integration</button>
                         </div>
@@ -70,11 +55,11 @@
                 </section>
 
         <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
-            <form data-mcp-inline="status" class="studio-form" asp-action="Status" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="@(Model.IsEnabled ? "Disabling…" : "Enabling…")">
-                <input type="hidden" name="enabled" value="@((!Model.IsEnabled).ToString().ToLowerInvariant())" />
+            <form data-mcp-inline="status" class="studio-form" asp-action="Status" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="@(Model.IsActive ? "Disabling…" : "Enabling…")">
+                <input type="hidden" name="enabled" value="@((!Model.IsActive).ToString().ToLowerInvariant())" />
                 <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
-                <div data-mcp-confirmation-message class="@(Model.IsEnabled ? "studio-delete-message" : "studio-enable-message")">
-                    <p data-mcp-confirmation-description>@(Model.IsEnabled ? "This integration's tools will no longer be available to agents. Assignments and permissions are retained." : "Existing assignments and permissions will apply again to enabled tools.")</p>
+                <div data-mcp-confirmation-message class="@(Model.IsActive ? "studio-delete-message" : "studio-enable-message")">
+                    <p data-mcp-confirmation-description>@(Model.IsActive ? "This integration's tools will no longer be available to agents. Assignments and permissions are retained." : "Existing assignments and permissions will apply again to enabled tools.")</p>
                     <dl class="studio-metadata studio-confirmation-details">
                         <div><dt>Name</dt><dd>@Model.Name</dd></div>
                         <div><dt>Host</dt><dd>@(new Uri(Model.Endpoint).Host)</dd></div>
@@ -87,7 +72,7 @@
                 <p data-mcp-status-error role="alert" hidden></p>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-mcp-manage-close>Cancel</button>
-                    <button type="submit" class="btn @(Model.IsEnabled ? "studio-danger" : "primary")" disabled><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Confirm @statusAction.ToLowerInvariant()</span></button>
+                    <button type="submit" class="btn @(Model.IsActive ? "studio-danger" : "primary")" disabled><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Confirm @statusAction.ToLowerInvariant()</span></button>
                 </div>
             </form>
         </dialog>

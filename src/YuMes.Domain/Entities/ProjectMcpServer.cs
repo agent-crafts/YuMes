@@ -18,6 +18,25 @@ public sealed class ProjectMcpServer : Base
     public Guid McpServerId { get; private set; }
     public bool IsEnabled { get; private set; }
     public string Settings { get; private set; } = "{}";
+    public string? ProtectedCredential { get; private set; }
+    public DateTimeOffset? ExpiresAtUtc { get; private set; }
+
+    public void ConfigureCredential(string protectedCredential, DateTimeOffset? expiresAtUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(protectedCredential);
+        if (expiresAtUtc <= DateTimeOffset.UtcNow)
+            throw new ArgumentException("Credential has expired.", nameof(expiresAtUtc));
+        ProtectedCredential = protectedCredential;
+        ExpiresAtUtc = expiresAtUtc?.ToUniversalTime();
+        MarkUpdated();
+    }
+
+    public void RemoveCredential()
+    {
+        ProtectedCredential = null;
+        ExpiresAtUtc = null;
+        MarkUpdated();
+    }
 
     public static ProjectMcpServer Create(Guid projectId, Guid mcpServerId, bool isEnabled, string settings) =>
         new(projectId, mcpServerId, isEnabled, settings);

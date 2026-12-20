@@ -11,11 +11,11 @@ public class McpToolTests
     public void Server_starts_disabled_and_supports_enable_disable()
     {
         var server = McpServer.Create("Demo", "https://example.com/mcp");
-        Assert.False(server.IsEnabled);
+        Assert.False(server.IsActive);
         server.Enable();
-        Assert.True(server.IsEnabled);
+        Assert.True(server.IsActive);
         server.Disable();
-        Assert.False(server.IsEnabled);
+        Assert.False(server.IsActive);
     }
 
     [Theory]
@@ -28,9 +28,7 @@ public class McpToolTests
         var server = McpServer.Create("Demo", "https://example.com/mcp", type, "server-cog");
         Assert.Equal(type, server.AuthenticationType);
         Assert.Equal("server-cog", server.Icon);
-        Assert.Null(server.ProtectedCredential);
-        Assert.Null(server.ExpiresAtUtc);
-        Assert.False(server.IsEnabled);
+        Assert.False(server.IsActive);
     }
 
     [Fact]
@@ -50,38 +48,31 @@ public class McpToolTests
         Assert.Throws<ArgumentException>(() => McpServer.Create("Demo", endpoint));
 
     [Fact]
-    public void Updating_name_and_icon_preserves_connection_and_credentials()
+    public void Updating_name_and_icon_preserves_connection()
     {
         var server = McpServer.Create("Demo", "https://example.com/mcp", McpAuthenticationType.BearerToken);
-        var expiry = DateTimeOffset.UtcNow.AddDays(1);
-        server.ConfigureBearerAuthentication("protected-token", expiry);
         server.Enable();
 
         server.UpdateSettings("Renamed", server.Endpoint, server.AuthenticationType, "github");
 
         Assert.Equal("Renamed", server.Name);
         Assert.Equal("github", server.Icon);
-        Assert.Equal("protected-token", server.ProtectedCredential);
-        Assert.Equal(expiry, server.ExpiresAtUtc);
-        Assert.True(server.IsEnabled);
+        Assert.True(server.IsActive);
     }
 
     [Theory]
     [InlineData("https://example.com/other", McpAuthenticationType.BearerToken)]
     [InlineData("https://example.com/mcp", McpAuthenticationType.Basic)]
-    public void Updating_connection_settings_clears_credentials_and_disables_server(string endpoint, McpAuthenticationType type)
+    public void Updating_connection_settings_deactivates_server(string endpoint, McpAuthenticationType type)
     {
         var server = McpServer.Create("Demo", "https://example.com/mcp", McpAuthenticationType.BearerToken);
-        server.ConfigureBearerAuthentication("protected-token", DateTimeOffset.UtcNow.AddDays(1));
         server.Enable();
 
         server.UpdateSettings("Demo", endpoint, type, "github");
 
         Assert.Equal(endpoint, server.Endpoint);
         Assert.Equal(type, server.AuthenticationType);
-        Assert.Null(server.ProtectedCredential);
-        Assert.Null(server.ExpiresAtUtc);
-        Assert.False(server.IsEnabled);
+        Assert.False(server.IsActive);
     }
 
     [Fact]

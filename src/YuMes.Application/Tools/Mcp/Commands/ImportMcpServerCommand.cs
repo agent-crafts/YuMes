@@ -29,8 +29,7 @@ public sealed class ImportMcpServerHandler(
     IMcpServerRepository servers,
     IMcpToolRepository remoteTools,
     IToolRepository tools,
-    IUnitOfWork unitOfWork,
-    ISecretProtector? protector = null) : ICommandHandler<ImportMcpServerCommand, bool>
+    IUnitOfWork unitOfWork) : ICommandHandler<ImportMcpServerCommand, bool>
 {
     public async ValueTask<bool> Handle(ImportMcpServerCommand command, CancellationToken token)
     {
@@ -39,22 +38,9 @@ public sealed class ImportMcpServerHandler(
         if (!McpToolImport.IsValidSelection(selected))
             return false;
 
-        var server = McpServer.Create(name, new Uri(endpoint, UriKind.Absolute).AbsoluteUri);
+        var server = McpServer.Create(name, new Uri(endpoint, UriKind.Absolute).AbsoluteUri, authenticationType);
         var discovered = await discovery.Handle(
             new DiscoverMcpToolsQuery(server.Endpoint, authenticationType, bearerToken, expiresAtUtc) { Credential = command.Credential }, token);
-
-        if (authenticationType != McpAuthenticationType.None)
-        {
-            if (protector is null)
-                return false;
-
-            var credential = command.Credential ?? (bearerToken is null ? null : new BearerCredential(bearerToken));
-            if (!McpCredentialValidation.IsValid(authenticationType, credential, expiresAtUtc))
-                return false;
-
-            var protectedCredential = McpCredentialProtection.Protect(protector, server.Id, server.Endpoint, authenticationType, credential!);
-            server.ConfigureAuthentication(authenticationType, protectedCredential, expiresAtUtc);
-        }
 
         var entries = new List<(Tool Tool, McpTool Remote)>();
 

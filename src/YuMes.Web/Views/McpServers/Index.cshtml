@@ -29,7 +29,7 @@
                                 <p class="studio-card-role">@(new Uri(server.Endpoint).Host)</p>
                             </div>
                         </div>
-                        <span class="studio-pill" data-status="@(server.IsEnabled ? "Active" : "Disabled")">@(server.IsEnabled ? "Enabled" : "Disabled")</span>
+                        <span class="studio-pill" data-status="@(server.IsActive ? "Active" : "Disabled")">@(server.IsActive ? "Enabled" : "Disabled")</span>
                         <div class="studio-card-footer">
                             <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
                             <div class="studio-card-actions">

@@ -38,4 +38,19 @@ public sealed class ProjectMcpServerTests
         Assert.Throws<ArgumentException>(() => ProjectMcpServer.Create(Guid.Empty, Guid.NewGuid(), false, "{}"));
         Assert.Throws<ArgumentException>(() => ProjectMcpServer.Create(Guid.NewGuid(), Guid.Empty, false, "{}"));
     }
+    [Fact]
+    public void Credentials_belong_to_the_project_configuration_and_can_be_removed()
+    {
+        var config = ProjectMcpServer.Create(Guid.NewGuid(), Guid.NewGuid(), true, "{}");
+        var expiry = DateTimeOffset.UtcNow.AddDays(1);
+        config.ConfigureCredential("protected", expiry);
+        Assert.Equal("protected", config.ProtectedCredential);
+        Assert.Equal(expiry, config.ExpiresAtUtc);
+        Assert.Throws<ArgumentException>(() => config.ConfigureCredential("expired", DateTimeOffset.UtcNow.AddDays(-1)));
+        Assert.Equal("protected", config.ProtectedCredential);
+        config.RemoveCredential();
+        Assert.Null(config.ProtectedCredential);
+        Assert.Null(config.ExpiresAtUtc);
+    }
+
 }

@@ -271,10 +271,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("endpoint");
 
-                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at_utc");
-
                     b.Property<string>("Icon")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -283,19 +279,15 @@ namespace YuMes.Infrastructure.Migrations
                         .HasDefaultValue("tool-mcp")
                         .HasColumnName("icon");
 
-                    b.Property<bool>("IsEnabled")
+                    b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
-                        .HasColumnName("is_enabled");
+                        .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
-
-                    b.Property<string>("ProtectedCredential")
-                        .HasColumnType("text")
-                        .HasColumnName("protected_credential");
 
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .IsConcurrencyToken()
@@ -426,6 +418,10 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("is_enabled");
@@ -437,6 +433,10 @@ namespace YuMes.Infrastructure.Migrations
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
+
+                    b.Property<string>("ProtectedCredential")
+                        .HasColumnType("text")
+                        .HasColumnName("protected_credential");
 
                     b.Property<string>("Settings")
                         .IsRequired()

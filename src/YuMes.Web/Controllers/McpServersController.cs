@@ -295,56 +295,6 @@ public sealed class McpServersController(
         return RedirectAfterButtonAction(id);
     }
 
-    [HttpPost("{id:guid}/authentication"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Authentication(
-        Guid id,
-        McpAuthenticationType authenticationType,
-        string? bearerToken,
-        DateOnly? expirationDate,
-        bool removeCredential,
-        CancellationToken token,
-        string? username = null, string? password = null,
-        string? apiKeyHeader = null, string? apiKey = null)
-    {
-        if (!ModelState.IsValid)
-            return BadRequest();
-
-        try
-        {
-            var pending = new PendingMcpConnection("", "", authenticationType, bearerToken, ToExpirationUtc(expirationDate))
-            { Username = username, Password = password, ApiKeyHeader = apiKeyHeader, ApiKey = apiKey };
-            var credential = pending.CreateCredential();
-            var result = (authenticationType, removeCredential) switch
-            {
-                (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey, true) => await sender.Send(new RemoveMcpCredentialCommand(id), token),
-                (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey, false) when credential is not null => await sender.Send(
-                    new SaveMcpCredentialCommand(id, authenticationType, credential, pending.ExpiresAtUtc), token),
-                (McpAuthenticationType.None, false) => await sender.Send(new ConfigureMcpAnonymousCommand(id), token),
-                _ => McpAuthenticationResult.InvalidSettings
-            };
-
-            if (result == McpAuthenticationResult.ServerNotFound)
-                return NotFound();
-
-            var message = result switch
-            {
-                McpAuthenticationResult.Success => "Authentication updated.",
-                McpAuthenticationResult.ConnectionFailed => "Connection with the new credential failed. Existing authentication was not changed.",
-                McpAuthenticationResult.PersistenceConflict => "Authentication could not be saved. Try again.",
-                _ => "Invalid authentication settings."
-            };
-
-            SetToolNotice(result == McpAuthenticationResult.Success, message);
-        }
-        catch (Exception ex) when (!token.IsCancellationRequested)
-        {
-            logger.LogWarning("MCP authentication update failed: {ErrorType}", ex.GetType().Name);
-            SetToolNotice(false, "Unable to update authentication.");
-        }
-
-        return RedirectToAction(nameof(Profile), new { id });
-    }
-
     [HttpPost("{id:guid}/test"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Test(Guid id, CancellationToken token, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
     {

@@ -15,6 +15,8 @@
             </div>
         </div>
     </div>
+    @if (TempData["ProjectMcpServerCredentialNotice"] is string notice)
+    { <p role="status">@notice</p> }
     <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
         <h2 id="configuration-heading">Project configuration</h2>
         @if (!string.IsNullOrEmpty(ViewData["Error"] as string))
@@ -34,4 +36,32 @@
             <div class="studio-footer"><button class="btn primary" type="submit">Save configuration</button></div>
         </form>
     </section>
+    @if (item.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
+    {
+        <section class="panel studio-profile-panel" aria-labelledby="credential-heading">
+            <h2 id="credential-heading">Project credentials</h2>
+            <p>Save the project configuration before adding credentials.</p>
+            <p>Credential: @(item.HasCredential ? item.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured" : "Not configured")</p>
+            <p>Expiration (UTC): @(item.ExpiresAtUtc?.ToString("u") ?? "Not specified")</p>
+            <form class="studio-form" asp-action="Credential" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId" method="post">
+                @if (item.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
+                { <div class="studio-field"><label for="project-token">Bearer token</label><input id="project-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" /></div> }
+                else if (item.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.Basic)
+                {
+                    <div class="studio-field"><label for="project-user">Username</label><input id="project-user" name="username" autocomplete="off" maxlength="1024" /></div>
+                    <div class="studio-field"><label for="project-password">Password</label><input id="project-password" name="password" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                }
+                else if (item.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
+                {
+                    <div class="studio-field"><label for="project-header">Header name</label><input id="project-header" name="apiKeyHeader" maxlength="128" /></div>
+                    <div class="studio-field"><label for="project-key">API key</label><input id="project-key" name="apiKey" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                }
+                <div class="studio-field"><label for="project-expiry">Expiration date (UTC, optional)</label><input id="project-expiry" type="date" name="expirationDate" /></div>
+                <div class="studio-footer">
+                    <button class="btn primary" type="submit">Save credential</button>
+                    @if (item.HasCredential) { <button class="btn" type="submit" name="remove" value="true">Remove credential</button> }
+                </div>
+            </form>
+        </section>
+    }
 </section>
