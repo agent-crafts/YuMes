@@ -96,22 +96,6 @@ public partial class InitMigrations : Migration
             constraints: table => table.PrimaryKey("pk_departments", x => x.id));
 
         migrationBuilder.CreateTable(
-            name: "projects",
-            columns: table => new
-            {
-                id = table.Column<Guid>(type: "uuid", nullable: false),
-                created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                created_by = table.Column<Guid>(type: "uuid", nullable: true),
-                updated_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
-                logo_url = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: true),
-                is_active = table.Column<bool>(type: "boolean", nullable: false)
-            },
-            constraints: table => table.PrimaryKey("pk_projects", x => x.id));
-
-        migrationBuilder.CreateTable(
             name: "team_members",
             columns: table => new
             {
@@ -167,40 +151,6 @@ public partial class InitMigrations : Migration
         migrationBuilder.CreateIndex("IX_team_members_department_id", "team_members", "department_id");
         migrationBuilder.CreateIndex("IX_team_members_reports_to_id", "team_members", "reports_to_id");
         migrationBuilder.CreateIndex("IX_team_members_project_id", "team_members", "project_id");
-
-        migrationBuilder.CreateTable(
-            name: "project_members",
-            columns: table => new
-            {
-                id = table.Column<Guid>(type: "uuid", nullable: false),
-                created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                created_by = table.Column<Guid>(type: "uuid", nullable: true),
-                project_id = table.Column<Guid>(type: "uuid", nullable: false),
-                user_id = table.Column<Guid>(type: "uuid", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("pk_project_members", x => x.id);
-                table.ForeignKey(
-                    name: "FK_project_members_projects_project_id",
-                    column: x => x.project_id,
-                    principalTable: "projects",
-                    principalColumn: "id",
-                    onDelete: ReferentialAction.Restrict);
-                table.ForeignKey(
-                    name: "FK_project_members_users_user_id",
-                    column: x => x.user_id,
-                    principalTable: "users",
-                    principalColumn: "id",
-                    onDelete: ReferentialAction.Restrict);
-            });
-
-        migrationBuilder.CreateIndex("IX_project_members_user_id", "project_members", "user_id");
-        migrationBuilder.CreateIndex(
-            "ux_project_members_project_user",
-            "project_members",
-            new[] { "project_id", "user_id" },
-            unique: true);
 
         migrationBuilder.CreateTable(
             name: "agent_tools",
@@ -269,11 +219,9 @@ public partial class InitMigrations : Migration
     {
         migrationBuilder.DropTable("agent_tools");
         migrationBuilder.DropTable("tool_permissions");
-        migrationBuilder.DropTable("project_members");
         migrationBuilder.DropTable("team_members");
         migrationBuilder.DropTable("agent_versions");
         migrationBuilder.DropTable("agents");
-        migrationBuilder.DropTable("projects");
         migrationBuilder.DropTable("departments");
     }
 }
