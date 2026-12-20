@@ -37,7 +37,7 @@ function setSaving(form, button, saving) {
     button.disabled = saving;
     if (saving) {
         form.setAttribute('aria-busy', 'true');
-        button.setAttribute('aria-label', 'Saving changes');
+        button.setAttribute('aria-label', form.dataset.loadingLabel || 'Saving changes');
     } else {
         form.removeAttribute('aria-busy');
         const label = savingButtons.get(button);
@@ -49,7 +49,7 @@ function setSaving(form, button, saving) {
     button.querySelector('.save-spinner').hidden = !saving;
 }
 
-const saveFormSelector = '[data-access-save], [data-agent-save], [data-tool-save]';
+const saveFormSelector = '[data-access-save], [data-agent-save], [data-tool-save], [data-confirmation-save]';
 document.addEventListener('submit', event => {
     const form = event.target;
     if (event.defaultPrevented || !form.matches(saveFormSelector)) return;

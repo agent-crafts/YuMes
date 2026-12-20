@@ -28,7 +28,7 @@
     </div>
     @if (User.IsInRole("Owner")) { <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" /> }
         <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
-            <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Deleting…">
+            <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirmation-save data-loading-label="Deleting integration">
 
                 <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
                 <div data-mcp-confirmation-message class="studio-delete-message">
@@ -45,7 +45,7 @@
                 <p data-mcp-status-error role="alert" hidden></p>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-mcp-manage-close>Cancel</button>
-                    <button type="submit" class="btn studio-danger" disabled><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Confirm @statusAction.ToLowerInvariant()</span></button>
+                    <button type="submit" class="btn studio-danger" disabled><partial name="_SaveButtonIndicator" /> Confirm @statusAction.ToLowerInvariant()</button>
                 </div>
             </form>
         </dialog>
@@ -53,7 +53,7 @@
     {
         var enable = !projectItem.IsEnabled;
         <dialog id="project-status-dialog" class="studio-profile-dialog" aria-labelledby="project-status-title">
-            <form class="studio-form" asp-action="ProjectStatus" asp-route-id="@Model.Id" method="post">
+            <form class="studio-form" asp-action="ProjectStatus" asp-route-id="@Model.Id" method="post" data-confirmation-save data-loading-label="Updating integration">
                 <input type="hidden" name="projectId" value="@projectId" />
                 <input type="hidden" name="enabled" value="@enable.ToString().ToLowerInvariant()" />
                 <div class="studio-dialog-heading"><h2 id="project-status-title">@(enable ? "Enable" : "Disable") @Model.Name?</h2></div>
@@ -70,7 +70,7 @@
                 </div>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-integration-dialog-close>Cancel</button>
-                    <button type="submit" class="btn @(enable ? "primary" : "studio-danger")" disabled>@await Html.PartialAsync("_SidebarIcon", "check") Confirm @(enable ? "enable" : "disable")</button>
+                    <button type="submit" class="btn @(enable ? "primary" : "studio-danger")" disabled><partial name="_SaveButtonIndicator" /> Confirm @(enable ? "enable" : "disable")</button>
                 </div>
             </form>
         </dialog>
