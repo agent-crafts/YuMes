@@ -33,6 +33,7 @@
             }
             if (confirmed && !event.defaultPrevented) {
                 saving = true;
+                window.YuMesActionButton.start(confirmCredential);
                 confirmCredential.disabled = true;
                 if (cancel) cancel.disabled = true;
                 saveCredentialDialog.setAttribute('aria-busy', 'true');
@@ -61,6 +62,7 @@
             labelNodes.forEach((node, index) => { node.textContent = originalLabels[index]; });
             if (icon) icon.style.removeProperty('display');
             if (spinner) spinner.hidden = true;
+            window.YuMesActionButton.stop(confirmCredential);
             confirmCredential.disabled = false;
             if (cancel) cancel.disabled = false;
             saveCredentialDialog.removeAttribute('aria-busy');
@@ -189,6 +191,8 @@
 
             const inline = form.dataset.mcpInline;
             if (inline) event.preventDefault();
+            const sharedButton = button.matches('[data-action-button]');
+            if (sharedButton) window.YuMesActionButton.start(button);
             button.disabled = true;
             form.setAttribute('aria-busy', 'true');
             if (!loadingLabel || !label || !spinner) {
@@ -196,9 +200,11 @@
                 return;
             }
 
-            label.textContent = loadingLabel;
-            if (saveIcon) saveIcon.style.display = 'none';
-            spinner.hidden = false;
+            if (!sharedButton) {
+                label.textContent = loadingLabel;
+                if (saveIcon) saveIcon.style.display = 'none';
+                spinner.hidden = false;
+            }
             if (confirmation) confirmation.readOnly = true;
             if (cancel) cancel.disabled = true;
             if (!inline) return;
@@ -286,6 +292,7 @@
                 else { error.textContent = message; error.hidden = false; }
             } finally {
                 form.removeAttribute('aria-busy');
+                window.YuMesActionButton.stop(button, originalLabel);
                 label.textContent = originalLabel;
                 if (saveIcon) saveIcon.style.removeProperty('display');
                 spinner.hidden = true;
@@ -307,6 +314,7 @@
             window.addEventListener('pageshow', event => {
                 if (!event.persisted || form.getAttribute('aria-busy') !== 'true') return;
                 form.removeAttribute('aria-busy');
+                window.YuMesActionButton.stop(button, originalLabel);
                 label.textContent = originalLabel;
                 if (saveIcon) saveIcon.style.removeProperty('display');
                 spinner.hidden = true;
