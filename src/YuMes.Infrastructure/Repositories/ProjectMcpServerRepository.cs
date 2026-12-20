@@ -17,6 +17,7 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
             server.AuthenticationType, config != null && config.ProtectedCredential != null,
             config == null ? null : config.ExpiresAtUtc)
         {
+            Endpoint = server.Endpoint,
             ToolCount = context.McpTools.Count(m => m.McpServerId == server.Id &&
                 context.Tools.Any(t => t.Id == m.ToolId && t.DeletedAtUtc == null))
         };
