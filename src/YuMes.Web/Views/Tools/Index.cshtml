@@ -4,10 +4,12 @@
     var type = Model.Type;
     var servers = Model.Servers;
     var selected = Model.SelectedServer;
+    var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
+    var owner = User.IsInRole("Owner");
 }
 <section class="agent-studio" aria-labelledby="tools-heading">
     @await Html.PartialAsync("_StudioCatalogHeader", "Tools")
-    @if (type == YuMes.Domain.Enums.ToolType.Native)
+    @if (owner && type == YuMes.Domain.Enums.ToolType.Native)
     {
         @await Html.PartialAsync("_AddToolDialog", false)
     }
@@ -15,10 +17,12 @@
     {
         <partial name="_Toast" model="(notice, false)" />
     }
+    <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Tool availability for {project.Name}. Catalog registration is workspace-wide.")</p>
     <section class="studio-roster" aria-labelledby="tool-roster-heading">
             <div class="studio-group-heading">
                 <h2 id="tool-roster-heading">Workspace Tools</h2>
                 <form class="studio-roster-controls" asp-action="Index" method="get" data-tool-filter-form>
+                    <input type="hidden" name="projectId" value="@project?.Id" />
                     <span role="status">@Model.Tools.Count registered</span>
                     <select name="type" class="studio-role-filter" aria-label="Filter tools by type" data-tool-type-filter>
                         @foreach (var option in Enum.GetValues<YuMes.Domain.Enums.ToolType>())
@@ -38,9 +42,9 @@
                     <noscript><button class="btn" type="submit">Apply</button></noscript>
                 </form>
             </div>
-            @if (selected is not null)
+            @if (selected is not null && owner)
             {
-                <a class="btn" asp-controller="McpServers" asp-action="CatalogTools" asp-route-id="@selected.Id">Sync / Add tools</a>
+                <a class="btn" asp-controller="McpServers" asp-action="CatalogTools" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id">Sync / Add tools</a>
             }
             <ul id="tool-card-grid" class="studio-card-grid" role="list">
                 @foreach (var tool in Model.Tools)
@@ -49,14 +53,17 @@
                         <div class="studio-person">
                             <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
                             <div>
-                                <h3><a asp-action="Profile" asp-route-id="@tool.Id">@tool.DisplayName</a></h3>
+                                <h3><a asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id">@tool.DisplayName</a></h3>
                                 <p class="studio-card-role">@(tool.Type == YuMes.Domain.Enums.ToolType.Mcp ? "MCP" : "Native") Tool@(selected is null ? "" : $" · {selected.Name}")</p>
                             </div>
                         </div>
-                        <span class="studio-pill" data-status="@tool.Status">@tool.Status</span>
+                        @if (project is not null)
+                        {
+                            <span class="studio-pill" data-status="@tool.Status">@(tool.Status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
+                        }
                         <div class="studio-card-footer">
-                            <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentIds.Count</span>
-                            <div class="studio-card-actions"><a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@tool.Id" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a></div>
+                            @if (owner) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentIds.Count</span> }
+                            <div class="studio-card-actions"><a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a></div>
                         </div>
                     </li>
                 }

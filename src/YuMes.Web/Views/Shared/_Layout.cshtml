@@ -104,6 +104,7 @@
             <div class="pt-[12px]">
                 <div id="integration-studio-heading" class="navlabel">AGENT STUDIO</div>
                 <nav aria-labelledby="integration-studio-heading">
+                    <a asp-controller="Tools" asp-action="Index" class="@navLink" aria-current="@(isTools ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tools")<span>Tools</span></a>
                     <a asp-controller="McpServers" asp-action="Index" class="@navLink" aria-current="@(isIntegrations ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")<span>Integrations</span></a>
                 </nav>
             </div>

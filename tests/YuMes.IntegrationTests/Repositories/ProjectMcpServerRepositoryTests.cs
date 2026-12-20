@@ -68,10 +68,11 @@ public sealed class ProjectMcpServerRepositoryTests
         var server = McpServer.Create("Test integration", "https://example.com/mcp");
 
         var tool = Tool.Create($"test_{Guid.NewGuid():N}", "Test", "Test tool", ToolType.Mcp, """{"type":"object"}""");
-        tool.Enable();
+        var assignment = ProjectTool.Create(project.Id, tool.Id);
+        assignment.Enable();
         tool.GrantPermission(agent.Id);
         tool.SetUserPermissions([UserRole.Owner]);
-        db.AddRange(project, user, agent, server, tool, McpTool.Create(tool, server, "test"));
+        db.AddRange(project, user, agent, server, tool, assignment, McpTool.Create(tool, server, "test"));
         await db.SaveChangesAsync();
         Assert.DoesNotContain(await tools.ListAuthorizedAsync(agent.Id, user.Id), x => x.Id == tool.Id);
         Assert.True(await integrations.SetAsync(project.Id, server.Id, true, "{}", default));

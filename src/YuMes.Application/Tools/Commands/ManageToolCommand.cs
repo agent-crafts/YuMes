@@ -14,7 +14,7 @@ public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork wo
     public async ValueTask<ToolManagementResult> Handle(ManageToolCommand command, CancellationToken token)
     {
         var (id, action, confirmationName) = command;
-        if (!Enum.IsDefined(action)) return ToolManagementResult.Invalid;
+        if (action != ToolManagementAction.Delete) return ToolManagementResult.Invalid;
         return await work.ExecuteAsync(async ct =>
         {
             if (command.McpServerId is Guid serverId)
@@ -27,12 +27,7 @@ public sealed class ManageToolHandler(IToolRepository repository, IUnitOfWork wo
             if (tool is null) return ToolManagementResult.NotFound;
             if (!string.Equals(tool.DisplayName, confirmationName, StringComparison.Ordinal))
                 return ToolManagementResult.ConfirmationMismatch;
-            switch (action)
-            {
-                case ToolManagementAction.Enable: tool.Enable(); break;
-                case ToolManagementAction.Disable: tool.Disable(); break;
-                case ToolManagementAction.Delete: tool.SoftDelete(); break;
-            }
+            tool.SoftDelete();
             return ToolManagementResult.Saved;
         }, ToolManagementResult.Saved, _ => ToolManagementResult.Conflict, token);
     }

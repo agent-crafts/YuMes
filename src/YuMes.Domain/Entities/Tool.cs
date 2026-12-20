@@ -27,7 +27,6 @@ public sealed class Tool : Base
     public string Description { get; private set; }
     public string? InputSchema { get; private set; }
     public ToolType Type { get; private set; }
-    public ToolStatus Status { get; private set; } = ToolStatus.Disabled;
     public DateTimeOffset? DeletedAtUtc { get; private set; }
 
     public static Tool Create(string name, string displayName, string description, ToolType type, string? inputSchema = null)
@@ -100,18 +99,6 @@ public sealed class Tool : Base
         MarkUpdated();
     }
 
-    public void Enable() => SetStatus(ToolStatus.Active);
-    public void Disable() => SetStatus(ToolStatus.Disabled);
-
-    private void SetStatus(ToolStatus status)
-    {
-        if (DeletedAtUtc is not null)
-            throw new InvalidOperationException("A deleted tool cannot be updated.");
-        if (Status == status) return;
-        Status = status;
-        MarkUpdated();
-    }
-
     public void RestoreNativeRegistration(string displayName, string description, string inputSchema)
     {
         if (Type != ToolType.Native || DeletedAtUtc is null)
@@ -124,7 +111,6 @@ public sealed class Tool : Base
         DisplayName = validatedName;
         Description = validatedDescription;
         InputSchema = validatedSchema;
-        Status = ToolStatus.Disabled;
         _permissions.Clear();
         _userPermissions.Clear();
         DeletedAtUtc = null;

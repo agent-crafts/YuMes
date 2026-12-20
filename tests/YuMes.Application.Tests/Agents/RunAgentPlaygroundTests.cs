@@ -69,10 +69,9 @@ public class RunAgentPlaygroundTests
     private static IToolRepository Catalog(Guid agentId)
     {
         var tool = Tool.Create("list_engineering_agents", "List agents", "Description", ToolType.Native);
-        tool.Enable();
         tool.GrantPermission(agentId);
         tool.SetUserPermissions([UserRole.Owner]);
-        return new ListToolsTests.Repository(tool);
+        return new ListToolsTests.Repository(tool, enabled: true);
     }
 
     private sealed class TestContext : IApplicationContext { public Guid? UserId { get; } = Guid.NewGuid(); }

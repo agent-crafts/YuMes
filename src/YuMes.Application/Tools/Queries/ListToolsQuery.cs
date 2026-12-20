@@ -7,11 +7,11 @@ namespace YuMes.Application.Tools.Queries;
 
 public sealed record ToolSummary(Guid Id, string Name, string DisplayName, string Description, ToolType Type, ToolStatus Status, IReadOnlyList<Guid> AssignedAgentIds, IReadOnlyList<UserRole> AllowedUserRoles, DateTimeOffset CreatedAtUtc = default, DateTimeOffset? UpdatedAtUtc = null, string? InputSchema = null)
 {
-    internal static ToolSummary From(Tool tool, bool includeSchema = false) => new(tool.Id, tool.Name, tool.DisplayName, tool.Description, tool.Type, tool.Status,
-        tool.Permissions.Select(p => p.AgentId).OrderBy(id => id).ToArray(), tool.UserPermissions.Select(p => p.Role).OrderBy(role => role).ToArray(), tool.CreatedAtUtc, tool.UpdatedAtUtc, includeSchema ? tool.InputSchema : null);
+    internal static ToolSummary From(Tool tool, ToolStatus status, bool includeSchema = false, bool includeAssignments = true) => new(tool.Id, tool.Name, tool.DisplayName, tool.Description, tool.Type, status,
+        includeAssignments ? tool.Permissions.Select(p => p.AgentId).OrderBy(id => id).ToArray() : [], includeAssignments ? tool.UserPermissions.Select(p => p.Role).OrderBy(role => role).ToArray() : [], tool.CreatedAtUtc, tool.UpdatedAtUtc, includeSchema ? tool.InputSchema : null);
 }
 
-public sealed record ListToolsQuery(ToolType Type = ToolType.Native, Guid? ServerId = null) : IQuery<ToolCatalogResult>;
+public sealed record ListToolsQuery(ToolType Type = ToolType.Native, Guid? ServerId = null, Guid? ProjectId = null, bool IncludeAssignments = true) : IQuery<ToolCatalogResult>;
 
 public sealed record ToolCatalogResult(
     ToolType Type,
@@ -19,7 +19,7 @@ public sealed record ToolCatalogResult(
     IReadOnlyList<McpServer> Servers,
     McpServer? SelectedServer);
 
-public sealed class ListToolsHandler(IToolRepository tools, IMcpServerRepository servers)
+public sealed class ListToolsHandler(IToolRepository tools, IMcpServerRepository servers, IProjectToolRepository projectTools)
     : IQueryHandler<ListToolsQuery, ToolCatalogResult>
 {
     public async ValueTask<ToolCatalogResult> Handle(ListToolsQuery query, CancellationToken token)
@@ -34,7 +34,10 @@ public sealed class ListToolsHandler(IToolRepository tools, IMcpServerRepository
             ?? availableServers.FirstOrDefault();
         var catalog = await tools.ListFilteredAsync(query.Type, selectedServer?.Id, token);
 
-        return new ToolCatalogResult(query.Type, catalog.Select(tool => ToolSummary.From(tool)).ToArray(),
+        var statuses = query.ProjectId is Guid project
+            ? await projectTools.ListStatusesAsync(project, token) : new Dictionary<Guid, ToolStatus>();
+        return new ToolCatalogResult(query.Type, catalog.Select(tool => ToolSummary.From(tool,
+            statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled), includeAssignments: query.IncludeAssignments)).ToArray(),
             availableServers, selectedServer);
     }
 }

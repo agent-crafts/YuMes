@@ -3,11 +3,12 @@
     ViewData["Title"] = Model.Name;
     ViewData["ShowIntegrationsBreadcrumb"] = true;
     var statusAction = "Delete";
-    var tabs = User.IsInRole("Owner")
-        ? new[] { "Overview", "Tools", "Configurations", "Playground" }
-        : new[] { "Overview", "Configurations", "Playground" };
     var projectItem = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
     var projectId = ViewData["SelectedProjectId"] as Guid?;
+    var canViewTools = User.IsInRole("Owner") || projectId.HasValue;
+    var tabs = canViewTools
+        ? new[] { "Overview", "Tools", "Configurations", "Playground" }
+        : new[] { "Overview", "Configurations", "Playground" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, (ViewData["SelectedTab"] as string ?? Context.Request.Query["tab"].ToString()), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="server-heading">
@@ -146,7 +147,7 @@
                 <p>Select a project to change this integration’s availability.</p>
             }
             </div>
-            @if (User.IsInRole("Owner"))
+            @if (canViewTools)
             {
                 <div class="studio-profile-stack" data-mcp-profile-panel="tools" hidden="@(selected != "Tools")">
                     <partial name="~/Views/McpServers/_ToolsPanel.cshtml" model="Model" />

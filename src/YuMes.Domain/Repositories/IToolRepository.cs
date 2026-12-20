@@ -3,7 +3,7 @@ using YuMes.Domain.Enums;
 
 namespace YuMes.Domain.Repositories;
 
-public sealed record AuthorizedTool(Guid Id, string Name, string Description, ToolType Type, string? Endpoint = null, string? RemoteName = null, Guid? ServerId = null, McpAuthenticationType AuthenticationType = McpAuthenticationType.None);
+public sealed record AuthorizedTool(Guid Id, string Name, string Description, ToolType Type, string? Endpoint = null, string? RemoteName = null, Guid? ServerId = null, McpAuthenticationType AuthenticationType = McpAuthenticationType.None, Guid? ProjectId = null);
 
 public interface IToolRepository : IGenericRepository<Tool>
 {

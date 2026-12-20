@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.McpServers.Commands;
 using YuMes.Application.Tools.Mcp.Commands;
 using YuMes.Application.Tools.Commands;
+using YuMes.Application.ProjectTools.Commands;
+using YuMes.Application.ProjectTools.Queries;
 using YuMes.Application.McpServers.Queries;
 using YuMes.Application.Tools.Mcp.Queries;
 using YuMes.Domain.Catalogs;
@@ -189,23 +191,25 @@ public sealed class McpServersController(
         if (server is null)
             return NotFound();
 
-        if (User.IsInRole("Owner")) await PopulateToolCatalogAsync(id, token);
         ViewData["SkipInitialPageLoader"] = Guid.TryParse(TempData[ButtonLoadingReturn]?.ToString(), out var target) &&
             target == id;
 
         if (!await PopulateProfileProjectAsync(id, projectId, token)) return NotFound();
+        if (User.IsInRole("Owner") || ViewData["SelectedProjectId"] is Guid)
+            await PopulateToolCatalogAsync(id, token);
         return View(server);
     }
 
     private async Task<bool> PopulateProfileProjectAsync(Guid id, Guid? projectId, CancellationToken token)
     {
-        projectId ??= application.ProjectId;
-        if (projectId.HasValue && await CanManageProjectAsync(projectId.Value, token))
+        var project = await sender.Send(new GetProjectToolScopeQuery(projectId, User.IsInRole("Owner")), token);
+        if (project is not null)
         {
-            ViewData["SelectedProjectIntegration"] = await sender.Send(new GetProjectMcpServerQuery(projectId.Value, id, User.IsInRole("Owner")), token);
-            ViewData["SelectedProjectId"] = projectId;
+            ViewData["SelectedProjectIntegration"] = await sender.Send(new GetProjectMcpServerQuery(project.Id, id, User.IsInRole("Owner")), token);
+            ViewData["SelectedProjectId"] = project.Id;
+            ViewData["ToolProject"] = project;
         }
-        else if (projectId.HasValue && !User.IsInRole("Owner") && Request.Query.ContainsKey("projectId")) return false;
+        else if (projectId.HasValue && !User.IsInRole("Owner")) return false;
         return true;
     }
 
@@ -236,6 +240,7 @@ public sealed class McpServersController(
             UpdateMcpServerResult.PersistenceConflict => "Integration changed concurrently. Review the settings and try again.",
             _ => "Check the name, HTTPS endpoint on port 443, authentication type and brand icon."
         };
+        await PopulateProfileProjectAsync(id, null, token);
         await PopulateToolCatalogAsync(id, token);
         return View(nameof(Profile), server);
     }
@@ -257,8 +262,8 @@ public sealed class McpServersController(
         if (server is null)
             return NotFound();
 
-        await PopulateToolCatalogAsync(id, token);
         await PopulateProfileProjectAsync(id, projectId, token);
+        await PopulateToolCatalogAsync(id, token);
         ViewData["SelectedTab"] = "Tools";
 
         try
@@ -292,8 +297,8 @@ public sealed class McpServersController(
                 if (!imported) return BadRequest();
                 var server = await sender.Send(new GetMcpServerQuery(id), token);
                 if (server is null) return NotFound();
-                await PopulateToolCatalogAsync(id, token);
                 await PopulateProfileProjectAsync(id, projectId, token);
+                await PopulateToolCatalogAsync(id, token);
                 ViewData["ImportNotice"] = "Tools imported.";
                 return PartialView("~/Views/McpServers/_ToolsPanel.cshtml", server);
             }
@@ -322,7 +327,6 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
     }
 
-    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/tool-status"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ToolStatus(Guid id, Guid toolId, ToolManagementAction? operation,
         string confirmationName, CancellationToken token, Guid? projectId = null)
@@ -330,8 +334,9 @@ public sealed class McpServersController(
         if (!ModelState.IsValid || operation is not (ToolManagementAction.Enable or ToolManagementAction.Disable))
             return BadRequest();
 
-        var result = await sender.Send(new ManageToolCommand(toolId, operation.Value, confirmationName)
-            { McpServerId = id }, token);
+        if (projectId is not Guid project) return BadRequest();
+        var result = await sender.Send(new SetProjectToolStatusCommand(project, toolId, operation.Value,
+            confirmationName, User.IsInRole("Owner"), id), token);
         if (result == ToolManagementResult.NotFound) return NotFound();
         if (result == ToolManagementResult.Invalid) return BadRequest();
         if (result == ToolManagementResult.Conflict) return Conflict("Tool changed concurrently. Reload and retry.");
@@ -442,6 +447,9 @@ public sealed class McpServersController(
 
         ViewData["RemoteTools"] = catalog.Select(row => row.RemoteTool).ToArray();
         ViewData["ToolDetails"] = catalog.Select(row => row.Detail).ToArray();
+        ViewData["ProjectToolStatuses"] = ViewData["SelectedProjectId"] is Guid project
+            ? await sender.Send(new ListProjectToolStatusesQuery(project, User.IsInRole("Owner")), token)
+            : new Dictionary<Guid, ToolStatus>();
     }
 
     private void SetToolNotice(bool succeeded, string message)

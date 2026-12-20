@@ -90,7 +90,6 @@ public class McpToolTests
         Assert.Equal(tool.Id, metadata.ToolId);
         Assert.Equal(server.Id, metadata.McpServerId);
         Assert.Equal("read", metadata.RemoteName);
-        Assert.Equal(ToolStatus.Disabled, tool.Status);
         Assert.Empty(tool.UserPermissions);
     }
 

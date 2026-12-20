@@ -325,6 +325,7 @@ public sealed class McpServerMediatorTests
         var owner = User.CreateOwner("tools-mediator-owner", "tools-mediator-owner@example.org");
         var suffix = Guid.NewGuid().ToString("N");
         var tool = Tool.Create($"tool_{suffix}", $"Tool {suffix}", "Synthetic test tool", ToolType.Native, """{"type":"object"}""");
+        var project = Project.Create($"Native project {suffix}");
         var agent = Agent.Create($"Engineer {suffix}", AgentRole.SoftwareEngineer, "Synthetic test agent");
         var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
 
@@ -338,7 +339,7 @@ public sealed class McpServerMediatorTests
         await using (var setup = factory.Services.CreateAsyncScope())
         {
             var db = setup.ServiceProvider.GetRequiredService<YuMesDbContext>();
-            db.AddRange(tool, agent);
+            db.AddRange(tool, agent, project);
             await db.SaveChangesAsync();
         }
 
@@ -348,7 +349,7 @@ public sealed class McpServerMediatorTests
             const string catalog = "/studio/tools";
             var profile = $"{catalog}/{tool.Id}";
             Assert.Contains(tool.DisplayName, await client.GetStringAsync(catalog));
-            var profileHtml = await client.GetStringAsync(profile);
+            var profileHtml = await client.GetStringAsync($"{profile}?projectId={project.Id}");
             Assert.Contains(tool.DisplayName, profileHtml);
             Assert.Contains(agent.Name, await client.GetStringAsync($"{profile}/agents/search?query={suffix}"));
             Assert.Contains("Available native tools", await client.GetStringAsync($"{catalog}/native/available"));
@@ -379,35 +380,35 @@ public sealed class McpServerMediatorTests
             Assert.Equal(HttpStatusCode.Redirect, rename.StatusCode);
             Assert.Contains(renamed, await client.GetStringAsync(profile));
 
-            using var mismatch = await Post($"{profile}/manage", ("operation", "Enable"), ("confirmationName", tool.DisplayName));
+            using var mismatch = await Post($"{profile}/manage?projectId={project.Id}", ("operation", "Enable"), ("confirmationName", tool.DisplayName));
             Assert.Equal(HttpStatusCode.Redirect, mismatch.StatusCode);
             await using (var check = factory.Services.CreateAsyncScope())
             {
                 var saved = await check.ServiceProvider.GetRequiredService<IToolRepository>().GetByIdAsync(tool.Id);
                 Assert.NotNull(saved);
-                Assert.Equal(ToolStatus.Disabled, saved.Status);
+                Assert.Null(await check.ServiceProvider.GetRequiredService<YuMesDbContext>().ProjectTools.SingleOrDefaultAsync(x => x.ProjectId == project.Id && x.ToolId == tool.Id));
                 Assert.Equal(renamed, saved.DisplayName);
                 Assert.Equal(agent.Id, Assert.Single(saved.Permissions).AgentId);
                 Assert.Equal(UserRole.Owner, Assert.Single(saved.UserPermissions).Role);
             }
 
-            using var enable = await Post($"{profile}/manage", ("operation", "Enable"), ("confirmationName", renamed));
+            using var enable = await Post($"{profile}/manage?projectId={project.Id}", ("operation", "Enable"), ("confirmationName", renamed));
             Assert.Equal(HttpStatusCode.Redirect, enable.StatusCode);
             await using (var check = factory.Services.CreateAsyncScope())
             {
-                var saved = await check.ServiceProvider.GetRequiredService<IToolRepository>().GetByIdAsync(tool.Id);
-                Assert.Equal(ToolStatus.Active, saved!.Status);
+                var saved = await check.ServiceProvider.GetRequiredService<YuMesDbContext>().ProjectTools.SingleAsync(x => x.ProjectId == project.Id && x.ToolId == tool.Id);
+                Assert.Equal(ToolStatus.Active, saved.Status);
             }
 
-            using var disable = await Post($"{profile}/manage", ("operation", "Disable"), ("confirmationName", renamed));
+            using var disable = await Post($"{profile}/manage?projectId={project.Id}", ("operation", "Disable"), ("confirmationName", renamed));
             Assert.Equal(HttpStatusCode.Redirect, disable.StatusCode);
             await using (var check = factory.Services.CreateAsyncScope())
             {
-                var saved = await check.ServiceProvider.GetRequiredService<IToolRepository>().GetByIdAsync(tool.Id);
-                Assert.Equal(ToolStatus.Disabled, saved!.Status);
+                var saved = await check.ServiceProvider.GetRequiredService<YuMesDbContext>().ProjectTools.SingleAsync(x => x.ProjectId == project.Id && x.ToolId == tool.Id);
+                Assert.Equal(ToolStatus.Disabled, saved.Status);
             }
 
-            using var remove = await Post($"{profile}/manage", ("operation", "Delete"), ("confirmationName", renamed));
+            using var remove = await Post($"{profile}/manage?projectId={project.Id}", ("operation", "Delete"), ("confirmationName", renamed));
             Assert.Equal(HttpStatusCode.Redirect, remove.StatusCode);
             using var missingProfile = await client.GetAsync(profile);
             Assert.Equal(HttpStatusCode.NotFound, missingProfile.StatusCode);
@@ -421,6 +422,7 @@ public sealed class McpServerMediatorTests
             db.Tools.RemoveRange(await db.Tools.IgnoreQueryFilters().Where(item => item.Id == tool.Id).ToListAsync());
             await db.SaveChangesAsync();
             db.Agents.RemoveRange(await db.Agents.Where(item => item.Id == agent.Id).ToListAsync());
+            db.Projects.Remove(project);
             await db.SaveChangesAsync();
         }
     }
@@ -434,6 +436,11 @@ public sealed class McpServerMediatorTests
         var other = McpServer.Create($"Other {suffix}", $"https://example.org/mcp/other/{suffix}");
         var remoteName = $"remote_{suffix}";
         var project = Project.Create($"Tools project {suffix}");
+        var secondProject = Project.Create($"Other project {suffix}");
+        var manager = User.CreateMember($"manager-{suffix}", $"manager-{suffix}@example.org");
+        typeof(User).GetField("<Role>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(manager, UserRole.ProjectManager);
+        project.AssignProjectManager(manager.Id);
         var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -448,7 +455,10 @@ public sealed class McpServerMediatorTests
         await using (var setup = factory.Services.CreateAsyncScope())
         {
             var db = setup.ServiceProvider.GetRequiredService<YuMesDbContext>();
-            db.AddRange(server, other, project);
+            db.AddRange(server, other, project, secondProject, manager,
+                ProjectMember.Create(project.Id, manager.Id, UserRole.ProjectManager),
+                ProjectMcpServer.Create(project.Id, server.Id, true, "{}"),
+                ProjectMcpServer.Create(secondProject.Id, server.Id, true, "{}"));
             await db.SaveChangesAsync();
         }
 
@@ -500,7 +510,7 @@ public sealed class McpServerMediatorTests
                 var tool = await db.Tools.SingleAsync(t => t.Id == remote.ToolId);
                 toolId = tool.Id;
                 displayName = tool.DisplayName;
-                Assert.Equal(ToolStatus.Disabled, tool.Status);
+                Assert.False(await db.ProjectTools.AnyAsync(x => x.ToolId == toolId));
             }
             html = await client.GetStringAsync(toolsUrl);
             Assert.Contains($"/studio/tools/{toolId}", html);
@@ -517,7 +527,7 @@ public sealed class McpServerMediatorTests
                 ["toolId"] = toolId.ToString(), ["operation"] = "Enable", ["confirmationName"] = displayName
             }));
             Assert.Equal(HttpStatusCode.BadRequest, csrf.StatusCode);
-            using var wrongServer = await ChangeStatus($"/studio/integration/{other.Id}/tool-status", "Enable", displayName);
+            using var wrongServer = await ChangeStatus($"/studio/integration/{other.Id}/tool-status?projectId={project.Id}", "Enable", displayName);
             Assert.Equal(HttpStatusCode.NotFound, wrongServer.StatusCode);
             using var invalidOperation = await ChangeStatus(status, "Delete", displayName);
             Assert.Equal(HttpStatusCode.BadRequest, invalidOperation.StatusCode);
@@ -526,7 +536,7 @@ public sealed class McpServerMediatorTests
             await using (var scope = factory.Services.CreateAsyncScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-                Assert.Equal(ToolStatus.Disabled, (await db.Tools.SingleAsync(t => t.Id == toolId)).Status);
+                Assert.False(await db.ProjectTools.AnyAsync(t => t.ToolId == toolId));
             }
 
             using var enable = await ChangeStatus(status, "Enable", displayName);
@@ -537,7 +547,8 @@ public sealed class McpServerMediatorTests
             await using (var scope = factory.Services.CreateAsyncScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-                Assert.Equal(ToolStatus.Active, (await db.Tools.SingleAsync(t => t.Id == toolId)).Status);
+                Assert.Equal(ToolStatus.Active, (await db.ProjectTools.SingleAsync(t => t.ToolId == toolId && t.ProjectId == project.Id)).Status);
+                Assert.False(await db.ProjectTools.AnyAsync(t => t.ToolId == toolId && t.ProjectId == secondProject.Id));
             }
             using var disable = await ChangeStatus(status, "Disable", displayName);
             Assert.Equal(HttpStatusCode.Redirect, disable.StatusCode);
@@ -545,7 +556,7 @@ public sealed class McpServerMediatorTests
             await using (var scope = factory.Services.CreateAsyncScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-                Assert.Equal(ToolStatus.Disabled, (await db.Tools.SingleAsync(t => t.Id == toolId)).Status);
+                Assert.Equal(ToolStatus.Disabled, (await db.ProjectTools.SingleAsync(t => t.ToolId == toolId && t.ProjectId == project.Id)).Status);
             }
 
             client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
@@ -554,22 +565,28 @@ public sealed class McpServerMediatorTests
             Assert.Contains("Already imported", await sync.Content.ReadAsStringAsync());
             client.DefaultRequestHeaders.Remove("X-Requested-With");
 
-            var manager = User.CreateMember("integration-tools-manager", "integration-tools-manager@example.org");
-            typeof(User).GetField("<Role>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .SetValue(manager, UserRole.ProjectManager);
             await using var managerFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
                 services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(manager))));
             using var managerClient = CreateOwnerClient(managerFactory, manager);
-            var managerHtml = await managerClient.GetStringAsync($"{profile}?tab=tools");
-            Assert.DoesNotContain("data-mcp-profile-tab=\"tools\"", managerHtml);
-            Assert.DoesNotContain("data-mcp-tools-panel", managerHtml);
+            var managerHtml = await managerClient.GetStringAsync(toolsUrl);
+            Assert.Contains("data-mcp-profile-tab=\"tools\"", managerHtml);
+            Assert.Contains("data-mcp-tools-panel", managerHtml);
+            Assert.DoesNotContain("data-mcp-discover-trigger", managerHtml);
+            Assert.DoesNotContain("data-mcp-dialog-open aria-controls=\"remove-", managerHtml);
+            var managerToken = Regex.Match(managerHtml, @"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""").Groups[1].Value;
+            FormUrlEncodedContent ManagerStatus() => new(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = managerToken, ["toolId"] = toolId.ToString(),
+                ["operation"] = "Enable", ["confirmationName"] = displayName
+            });
             using var forbidden = await managerClient.GetAsync($"{profile}/tools");
             Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-            using var forbiddenPost = await managerClient.PostAsync(status, new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["toolId"] = toolId.ToString(), ["operation"] = "Enable", ["confirmationName"] = displayName
-            }));
-            Assert.Equal(HttpStatusCode.Forbidden, forbiddenPost.StatusCode);
+            using var unauthorizedProject = await managerClient.PostAsync($"{profile}/tool-status?projectId={secondProject.Id}", ManagerStatus());
+            Assert.Equal(HttpStatusCode.NotFound, unauthorizedProject.StatusCode);
+            using var allowedStatus = await managerClient.PostAsync(status, ManagerStatus());
+            Assert.Equal(HttpStatusCode.Redirect, allowedStatus.StatusCode);
+            using var forbiddenImport = await managerClient.PostAsync($"{profile}/add-tools", ManagerStatus());
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenImport.StatusCode);
 
             using var remove = await Post($"{profile}/remove-tool?projectId={project.Id}",
                 ("toolId", toolId.ToString()), ("confirmationName", displayName));
@@ -588,8 +605,13 @@ public sealed class McpServerMediatorTests
             db.McpTools.RemoveRange(remotes);
             await db.SaveChangesAsync();
             db.Tools.RemoveRange(await db.Tools.IgnoreQueryFilters().Where(t => toolIds.Contains(t.Id)).ToListAsync());
+            db.ProjectMcpServers.RemoveRange(await db.ProjectMcpServers.Where(x => x.McpServerId == server.Id).ToListAsync());
+            db.ProjectMembers.RemoveRange(await db.ProjectMembers.Where(x => x.ProjectId == project.Id).ToListAsync());
+            await db.SaveChangesAsync();
             db.McpServers.RemoveRange(server, other);
-            db.Projects.Remove(project);
+            db.Projects.RemoveRange(project, secondProject);
+            await db.SaveChangesAsync();
+            db.Users.Remove(manager);
             await db.SaveChangesAsync();
         }
     }
