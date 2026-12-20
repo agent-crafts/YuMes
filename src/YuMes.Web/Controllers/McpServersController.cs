@@ -18,19 +18,29 @@ namespace YuMes.Web.Controllers;
 public sealed class McpServersController(
     ISender sender,
     McpRegistrationTicketProtector registrationTickets,
-    ILogger<McpServersController> logger) : Controller
+    ILogger<McpServersController> logger, YuMes.Domain.Services.IApplicationContext application, YuMes.Application.ProjectMcpServers.ProjectMcpServerHandler projectIntegrations) : Controller
 {
     private const string DiscoveryForm = "~/Views/McpServers/Forms/_McpDiscoveryForm.cshtml";
     private const string ToolForm = "~/Views/McpServers/Forms/_McpToolForm.cshtml";
     private const string ButtonLoadingReturn = "McpButtonLoadingReturn";
 
     [HttpGet]
-    public async Task<IActionResult> Index([FromServices] YuMes.Application.McpServers.Queries.ListMcpServersHandler handler, CancellationToken token)
+    public async Task<IActionResult> Index([FromServices] YuMes.Application.McpServers.Queries.ListMcpServersHandler handler, CancellationToken token, bool? enabled = null)
     {
         if (!ModelState.IsValid)
             return BadRequest();
 
-        return View(await handler.HandleAsync(token));
+        var servers = await handler.HandleAsync(token);
+        var projectId = application.ProjectId;
+        var configurations = projectId is Guid id
+            ? (await projectIntegrations.ListAsync(id, token)).ToDictionary(x => x.ServerId, x => x.IsEnabled)
+            : new Dictionary<Guid, bool>();
+        ViewData["ProjectId"] = projectId;
+        ViewData["IntegrationStatuses"] = configurations;
+        ViewData["EnabledFilter"] = enabled;
+        return View(projectId.HasValue && enabled.HasValue
+            ? servers.Where(s => configurations.GetValueOrDefault(s.Id) == enabled.Value).ToArray()
+            : servers);
     }
 
     [HttpGet("connect")]
