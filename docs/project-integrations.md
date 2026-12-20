@@ -9,3 +9,5 @@ Project settings are currently stored as a string-valued JSON object. Integratio
 The `initProjectMcpServer` migration creates `project_mcp_servers` with project credentials and expiration columns. The initial MCP server migration creates the shared catalog with `is_active`. These migrations target a fresh database.
 
 Review and apply the migrations to the intended database through the documented deployment process.
+
+MCP server IsActive represents soft deletion. ProjectMcpServer.IsEnabled controls availability for each project. Deleting a shared integration removes it from the available catalog and prevents tool use across projects.

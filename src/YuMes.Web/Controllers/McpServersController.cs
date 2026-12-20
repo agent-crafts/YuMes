@@ -25,14 +25,12 @@ public sealed class McpServersController(
     private const string ButtonLoadingReturn = "McpButtonLoadingReturn";
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken token, bool? enabled = null)
+    public async Task<IActionResult> Index([FromServices] YuMes.Application.McpServers.Queries.ListMcpServersHandler handler, CancellationToken token)
     {
         if (!ModelState.IsValid)
             return BadRequest();
 
-        ViewData["EnabledFilter"] = enabled;
-
-        return View(await sender.Send(new ListMcpServersByStatusQuery(enabled), token));
+        return View(await handler.HandleAsync(token));
     }
 
     [HttpGet("connect")]
@@ -275,24 +273,14 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(CatalogTools), new { id });
     }
 
-    [HttpPost("{id:guid}/status"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Status(Guid id, bool enabled, string confirmationName, CancellationToken token)
+    [HttpPost("{id:guid}/delete"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id, string confirmationName, CancellationToken token)
     {
-        if (!ModelState.IsValid)
-            return BadRequest();
-
         var server = await sender.Send(new GetMcpServerQuery(id), token);
-        if (server is null)
-            return NotFound();
-
-        if (!string.Equals(server.Name, confirmationName, StringComparison.Ordinal))
-            return BadRequest();
-
-        var updated = await sender.Send(new SetMcpServerStatusCommand(id, enabled), token);
-
-        if (!updated) return BadRequest();
-        if (IsInlineAction) return Ok(new { enabled });
-        return RedirectAfterButtonAction(id);
+        if (server is null) return NotFound();
+        if (!string.Equals(server.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
+        if (!await sender.Send(new DeleteMcpServerCommand(id), token)) return BadRequest();
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("{id:guid}/test"), ValidateAntiForgeryToken]

@@ -13,8 +13,8 @@
                     <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", item.Icon)</span>
                     <h2><a asp-controller="ProjectMcpServers" asp-action="Profile" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId">@item.Name</a></h2>
                 </div>
-                <span class="studio-pill" data-status="@(item.IsEnabled && item.ServerEnabled ? "Active" : "Disabled")">
-                    @(!item.ServerEnabled ? "Unavailable" : item.IsEnabled ? "Enabled for project" : "Disabled for project")
+                <span class="studio-pill" data-status="@(item.IsEnabled ? "Active" : "Disabled")">
+                    @(item.IsEnabled ? "Enabled for project" : "Disabled for project")
                 </span>
             </li>
         }

@@ -26,7 +26,7 @@ public sealed class ProjectMcpServerRepositoryTests
         var first = Project.Create($"First {Guid.NewGuid():N}");
         var second = Project.Create($"Second {Guid.NewGuid():N}");
         var server = McpServer.Create("Test integration", "https://example.com/mcp");
-        server.Enable();
+
         db.AddRange(first, second, server);
         await db.SaveChangesAsync();
 
@@ -41,7 +41,7 @@ public sealed class ProjectMcpServerRepositoryTests
         await db.SaveChangesAsync();
         Assert.True((await repository.GetAsync(second.Id, server.Id, default))!.IsEnabled);
         Assert.False((await repository.GetAsync(first.Id, server.Id, default))!.IsEnabled);
-        server.Disable();
+        server.SoftDelete();
         await db.SaveChangesAsync();
         Assert.False(await repository.SetAsync(first.Id, server.Id, true, "{}", default));
         await transaction.RollbackAsync();
@@ -66,7 +66,7 @@ public sealed class ProjectMcpServerRepositoryTests
         var user = User.CreateOwner(Guid.NewGuid().ToString(), $"{Guid.NewGuid():N}@example.com");
         var agent = Agent.Create($"Agent {Guid.NewGuid():N}", AgentRole.ProductManager, null);
         var server = McpServer.Create("Test integration", "https://example.com/mcp");
-        server.Enable();
+
         var tool = Tool.Create($"test_{Guid.NewGuid():N}", "Test", "Test tool", ToolType.Mcp, """{"type":"object"}""");
         tool.Enable();
         tool.GrantPermission(agent.Id);

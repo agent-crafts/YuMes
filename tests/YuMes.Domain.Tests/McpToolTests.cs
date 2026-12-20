@@ -8,13 +8,11 @@ namespace YuMes.Domain.Tests;
 public class McpToolTests
 {
     [Fact]
-    public void Server_starts_disabled_and_supports_enable_disable()
+    public void Server_starts_active_and_supports_soft_delete()
     {
         var server = McpServer.Create("Demo", "https://example.com/mcp");
-        Assert.False(server.IsActive);
-        server.Enable();
         Assert.True(server.IsActive);
-        server.Disable();
+        server.SoftDelete();
         Assert.False(server.IsActive);
     }
 
@@ -28,7 +26,7 @@ public class McpToolTests
         var server = McpServer.Create("Demo", "https://example.com/mcp", type, "server-cog");
         Assert.Equal(type, server.AuthenticationType);
         Assert.Equal("server-cog", server.Icon);
-        Assert.False(server.IsActive);
+        Assert.True(server.IsActive);
     }
 
     [Fact]
@@ -51,7 +49,6 @@ public class McpToolTests
     public void Updating_name_and_icon_preserves_connection()
     {
         var server = McpServer.Create("Demo", "https://example.com/mcp", McpAuthenticationType.BearerToken);
-        server.Enable();
 
         server.UpdateSettings("Renamed", server.Endpoint, server.AuthenticationType, "github");
 
@@ -63,16 +60,15 @@ public class McpToolTests
     [Theory]
     [InlineData("https://example.com/other", McpAuthenticationType.BearerToken)]
     [InlineData("https://example.com/mcp", McpAuthenticationType.Basic)]
-    public void Updating_connection_settings_deactivates_server(string endpoint, McpAuthenticationType type)
+    public void Updating_connection_settings_keeps_server_active(string endpoint, McpAuthenticationType type)
     {
         var server = McpServer.Create("Demo", "https://example.com/mcp", McpAuthenticationType.BearerToken);
-        server.Enable();
 
         server.UpdateSettings("Demo", endpoint, type, "github");
 
         Assert.Equal(endpoint, server.Endpoint);
         Assert.Equal(type, server.AuthenticationType);
-        Assert.False(server.IsActive);
+        Assert.True(server.IsActive);
     }
 
     [Fact]

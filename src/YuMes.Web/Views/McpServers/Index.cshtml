@@ -1,20 +1,12 @@
 @model IReadOnlyList<YuMes.Domain.Entities.McpServer>
-@{ ViewData["Title"] = "Integrations"; var enabled = ViewData["EnabledFilter"] as bool?; }
+@{ ViewData["Title"] = "Integrations"; }
 <section class="agent-studio" aria-labelledby="integrations-heading">
     @await Html.PartialAsync("_StudioCatalogHeader", "Integrations")
     @await Html.PartialAsync("_AddToolDialog", true)
     <section class="studio-roster" aria-labelledby="server-list-heading">
         <div class="studio-group-heading">
             <h2 id="server-list-heading">Workspace Integrations</h2>
-            <form class="studio-roster-controls" asp-action="Index" method="get" data-mcp-filter-form>
-                <span role="status">@Model.Count @(enabled.HasValue ? "matching" : "registered")</span>
-                <select name="enabled" class="studio-role-filter" aria-label="Filter integrations by status" data-mcp-status-filter>
-                    <option value="" selected="@(!enabled.HasValue)">All statuses</option>
-                    <option value="true" selected="@(enabled == true)">Enabled</option>
-                    <option value="false" selected="@(enabled == false)">Disabled</option>
-                </select>
-                <noscript><button class="btn" type="submit">Apply</button></noscript>
-            </form>
+            <span role="status">@Model.Count registered</span>
         </div>
         @if (Model.Count > 0)
         {
@@ -29,7 +21,7 @@
                                 <p class="studio-card-role">@(new Uri(server.Endpoint).Host)</p>
                             </div>
                         </div>
-                        <span class="studio-pill" data-status="@(server.IsActive ? "Active" : "Disabled")">@(server.IsActive ? "Enabled" : "Disabled")</span>
+                        <span class="studio-pill" data-status="@(server.IsActive ? "Active" : "Disabled")">Registered</span>
                         <div class="studio-card-footer">
                             <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
                             <div class="studio-card-actions">
@@ -44,16 +36,9 @@
         {
             <div class="panel studio-empty mcp-server-empty">
                 <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")</span>
-                <strong>@(enabled.HasValue ? "No matching integrations" : "No integrations registered")</strong>
-                @if (enabled.HasValue)
-                {
-                    <a class="btn" asp-action="Index">Clear filter</a>
-                }
-                else
-                {
-                    <p>Add an integration, then configure its connection and tools.</p>
-                    <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">Add integration</button>
-                }
+                <strong>No integrations registered</strong>
+                <p>Add an integration, then configure its connection and tools.</p>
+                <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">Add integration</button>
             </div>
         }
     </section>

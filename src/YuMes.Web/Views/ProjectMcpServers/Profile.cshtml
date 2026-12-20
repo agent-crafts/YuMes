@@ -21,8 +21,6 @@
         <h2 id="configuration-heading">Project configuration</h2>
         @if (!string.IsNullOrEmpty(ViewData["Error"] as string))
         { <p role="alert">@ViewData["Error"]</p> }
-        @if (!item.ServerEnabled)
-        { <p role="status">This integration is disabled globally. It cannot be enabled for this project.</p> }
         <form class="studio-form" asp-action="Save" asp-route-projectId="@Model.ProjectId" asp-route-serverId="@item.ServerId" method="post">
             @if (item.IsEnabled)
             {
@@ -33,7 +31,7 @@
             {
                 <div class="studio-field">
                     <label for="project-integration-enabled">Enable for this project</label>
-                    <input id="project-integration-enabled" type="checkbox" name="enabled" value="true" disabled="@(!item.ServerEnabled)" />
+                    <input id="project-integration-enabled" type="checkbox" name="enabled" value="true" />
                 </div>
             }
             <div class="studio-field">

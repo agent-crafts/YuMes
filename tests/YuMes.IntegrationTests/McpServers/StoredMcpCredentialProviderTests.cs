@@ -23,7 +23,7 @@ public sealed class StoredMcpCredentialProviderTests
         var project = Project.Create($"Project {Guid.NewGuid():N}");
         var other = Project.Create($"Other {Guid.NewGuid():N}");
         var server = McpServer.Create("Credential test", "https://example.org/mcp", McpAuthenticationType.BearerToken);
-        server.Enable();
+
         var config = ProjectMcpServer.Create(project.Id, server.Id, true, "{}");
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         { ["ConnectionStrings:YuMes"] = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES") }).Build();

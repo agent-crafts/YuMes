@@ -114,11 +114,10 @@ public sealed class McpServerMediatorTests
                 Assert.NotNull(saved);
                 Assert.Equal(McpAuthenticationType.BearerToken, saved.AuthenticationType);
                 Assert.Equal("github", saved.Icon);
-                Assert.False(saved.IsActive);
+                Assert.True(saved.IsActive);
             }
 
-            Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=false"));
-            Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=true"));
+            Assert.Contains(name, await client.GetStringAsync(catalog));
             Assert.Contains("id=\"integrations-heading\"", integrationsHtml);
             Assert.Contains("Workspace Integrations", integrationsHtml);
             Assert.Contains("Integration name", integrationsHtml);
@@ -142,7 +141,7 @@ public sealed class McpServerMediatorTests
             Assert.Contains($"href=\"{spriteUrl}#github\"", profileHtml);
             Assert.DoesNotContain("/images/connectors/github.svg", profileHtml);
             Assert.Contains("Integration information", profileHtml);
-            Assert.Contains("for workspace", profileHtml);
+            Assert.Contains("Delete integration", profileHtml);
             Assert.DoesNotContain("<h2>Manage integration</h2>", profileHtml);
             Assert.Contains("data-mcp-button-loading=\"Testing…\"", profileHtml);
             Assert.Contains("data-mcp-button-label", profileHtml);
@@ -153,22 +152,6 @@ public sealed class McpServerMediatorTests
             Assert.DoesNotContain("MCP Server", profileHtml);
             var antiforgeryToken = Regex.Match(profileHtml, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
             Assert.NotEmpty(antiforgeryToken);
-
-            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["__RequestVerificationToken"] = antiforgeryToken,
-                ["confirmationName"] = name,
-                ["enabled"] = "true"
-            });
-            using var response = await client.PostAsync($"{profile}/status", form);
-
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            Assert.Equal(profile, response.Headers.Location?.OriginalString);
-            var enabledProfile = await client.GetStringAsync(profile);
-            Assert.Contains("data-skip-initial-loader=\"true\"", enabledProfile);
-            Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
-            Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
-            Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=false"));
 
             using var testForm = new FormUrlEncodedContent(new Dictionary<string, string>
             {
@@ -197,19 +180,6 @@ public sealed class McpServerMediatorTests
             using var inlineResult = JsonDocument.Parse(await inlineTestResponse.Content.ReadAsStringAsync());
             Assert.True(inlineResult.RootElement.GetProperty("success").GetBoolean());
             Assert.Equal(2, discovery.Calls);
-            foreach (var enabled in new[] { false, true })
-            {
-                using var inlineStatus = new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["__RequestVerificationToken"] = antiforgeryToken,
-                    ["confirmationName"] = name,
-                    ["enabled"] = enabled.ToString()
-                });
-                using var inlineStatusResponse = await client.PostAsync($"{profile}/status", inlineStatus);
-                Assert.Equal(HttpStatusCode.OK, inlineStatusResponse.StatusCode);
-                using var statusResult = JsonDocument.Parse(await inlineStatusResponse.Content.ReadAsStringAsync());
-                Assert.Equal(enabled, statusResult.RootElement.GetProperty("enabled").GetBoolean());
-            }
             client.DefaultRequestHeaders.Remove("X-Requested-With");
 
             var editedName = name + " edited";
@@ -243,7 +213,7 @@ public sealed class McpServerMediatorTests
                 Assert.NotNull(saved);
                 Assert.Equal(newEndpoint, saved.Endpoint);
                 Assert.Equal(McpAuthenticationType.Basic, saved.AuthenticationType);
-                Assert.False(saved.IsActive);
+                Assert.True(saved.IsActive);
             }
             Assert.Equal(2, discovery.Calls);
 
@@ -296,7 +266,7 @@ public sealed class McpServerMediatorTests
         var project = Project.Create($"Profile {Guid.NewGuid():N}");
         var server = McpServer.Create($"Integration {Guid.NewGuid():N}", "https://example.org/mcp");
         var otherProject = Project.Create($"Other {Guid.NewGuid():N}");
-        server.Enable();
+
         var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

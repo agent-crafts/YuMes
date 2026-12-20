@@ -12,7 +12,7 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
         join config in context.ProjectMcpServers.AsNoTracking().Where(x => x.ProjectId == projectId)
             on server.Id equals config.McpServerId into configs
         from config in configs.DefaultIfEmpty()
-        select new ProjectMcpServerItem(server.Id, server.Name, server.Icon, server.IsActive,
+        select new ProjectMcpServerItem(server.Id, server.Name, server.Icon,
             config != null && config.IsEnabled, config == null ? "{}" : config.Settings,
             server.AuthenticationType, config != null && config.ProtectedCredential != null,
             config == null ? null : config.ExpiresAtUtc);
@@ -49,7 +49,7 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
     public async Task<bool> SetAsync(Guid projectId, Guid serverId, bool enabled, string settings, CancellationToken token)
     {
         if (!await context.Projects.AnyAsync(x => x.Id == projectId, token) ||
-            !await context.McpServers.AnyAsync(x => x.Id == serverId && (!enabled || x.IsActive), token))
+            !await context.McpServers.AnyAsync(x => x.Id == serverId, token))
             return false;
 
         var config = await context.ProjectMcpServers.SingleOrDefaultAsync(
