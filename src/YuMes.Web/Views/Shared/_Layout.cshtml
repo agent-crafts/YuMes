@@ -11,7 +11,8 @@
     var isAgents = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Agents", StringComparison.OrdinalIgnoreCase);
     var isTools = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Tools", StringComparison.OrdinalIgnoreCase);
     var isIntegrations = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "McpServers", StringComparison.OrdinalIgnoreCase);
-    var isProjects = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Projects", StringComparison.OrdinalIgnoreCase);
+    var isProjects = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Projects", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "ProjectMcpServers", StringComparison.OrdinalIgnoreCase);
     var isDepartments = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Departments", StringComparison.OrdinalIgnoreCase);
     var isTeamDirectory = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "TeamDirectory", StringComparison.OrdinalIgnoreCase);
     const string navLink = "mb-[4px] flex flex-row flex-nowrap items-center whitespace-nowrap gap-[12px] rounded-[7px] font-medium hover:bg-[#23382b] aria-[current=page]:bg-[var(--lime)] aria-[current=page]:text-[#213629] motion-safe:transition-colors min-[721px]:gap-[9px]";

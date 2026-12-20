@@ -53,11 +53,11 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
         if (result == ProjectMcpServerResult.Saved)
         {
             TempData["ProjectMcpServerSaved"] = true;
-            return RedirectToAction(nameof(Profile), new { projectId, serverId });
+            return RedirectToAction(nameof(Profile), new { projectId, serverId, tab = "configurations" });
         }
         ViewData["Error"] = result switch
         {
-            ProjectMcpServerResult.Unavailable => "This integration is unavailable or disabled globally.",
+            ProjectMcpServerResult.Unavailable => "This integration is unavailable.",
             ProjectMcpServerResult.Conflict => "The configuration changed. Reload and try again.",
             _ => "Enter a JSON object with unique names and string values within the size limit."
         };
@@ -81,7 +81,7 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
             : credential is not null && await credentials.SaveAsync(projectId, serverId, credential, pending.ExpiresAtUtc, token));
         TempData["ProjectMcpServerCredentialNotice"] = saved ? "Credential updated." :
             "Unable to update credentials. Save the project configuration first and check the authentication settings.";
-        return RedirectToAction(nameof(Profile), new { projectId, serverId });
+        return RedirectToAction(nameof(Profile), new { projectId, serverId, tab = "configurations" });
     }
 
 }

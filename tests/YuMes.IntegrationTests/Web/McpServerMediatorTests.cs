@@ -285,6 +285,9 @@ public sealed class McpServerMediatorTests
             using var client = CreateOwnerClient(factory, owner);
             var enabledProfile = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}");
             var disabledProfile = await client.GetStringAsync($"/projects/{otherProject.Id}/integrations/{server.Id}");
+            var configuration = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}?tab=configurations");
+            Assert.Contains("Configurations</a>", configuration);
+            Assert.Contains("data-mcp-profile-panel=\"configurations\"", configuration);
             Assert.Contains("Manage integration", enabledProfile);
             Assert.Contains("Disable for this project", enabledProfile);
             Assert.DoesNotContain("Manage integration", disabledProfile);
