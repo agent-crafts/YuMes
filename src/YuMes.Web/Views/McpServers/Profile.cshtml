@@ -199,13 +199,25 @@
                             }
                             <div class="studio-field"><label for="project-expiry">Expiration date (UTC, optional)</label><input id="project-expiry" type="date" name="expirationDate" value="@(projectItem.ExpiresAtUtc?.ToString("yyyy-MM-dd"))" /></div>
                             <div class="studio-footer">
-                                <button class="btn primary" type="submit">Save credential</button>
+                                <button class="btn primary" type="submit" aria-haspopup="dialog" aria-controls="project-save-credential-dialog">@(projectItem.HasCredential ? "Update credential" : "Save credential")</button>
                                 @if (projectItem.HasCredential)
                                 {
                                     <button class="btn" type="button" data-mcp-credential-cancel>Cancel</button>
                                 }
                             </div>
                         </form>
+                        <dialog id="project-save-credential-dialog" class="studio-profile-dialog" aria-labelledby="project-save-credential-title" aria-describedby="project-save-credential-description">
+                            <div class="studio-form">
+                                <div class="studio-dialog-heading"><h2 id="project-save-credential-title">@(projectItem.HasCredential ? "Update credential?" : "Save credential?")</h2></div>
+                                <div class="studio-enable-message" id="project-save-credential-description">
+                                    <p>@(projectItem.HasCredential ? $"Replace the stored credential for {Model.Name} in this project? Future authenticated connections will use the new credential." : $"Save the credential for {Model.Name} in this project? Authorized connections will use this credential.")</p>
+                                </div>
+                                <div class="studio-footer">
+                                    <button class="btn" type="button" data-integration-dialog-close autofocus>Cancel</button>
+                                    <button class="btn primary" type="button" data-mcp-credential-confirm><partial name="_SaveButtonIndicator" /> @(projectItem.HasCredential ? "Confirm update" : "Confirm save")</button>
+                                </div>
+                            </div>
+                        </dialog>
                     }
                 </section>
             </div>
