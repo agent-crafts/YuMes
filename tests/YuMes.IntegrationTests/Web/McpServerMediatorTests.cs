@@ -299,7 +299,7 @@ public sealed class McpServerMediatorTests
             var integrations = await client.GetStringAsync($"/Projects/Profile/{project.Id}?tab=integrations");
             Assert.Matches(@"data-project-profile-tab=""integrations""[^>]*aria-current=""page""|aria-current=""page""[^>]*data-project-profile-tab=""integrations""", integrations);
             Assert.Contains(server.Name, integrations);
-            Assert.Contains($"/projects/{project.Id}/integrations/{server.Id}", integrations, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains($"/studio/integration/{server.Id}?projectId={project.Id}", integrations, StringComparison.OrdinalIgnoreCase);
             var members = await client.GetStringAsync($"/Projects/Profile/{project.Id}?tab=members");
             Assert.Matches(@"data-project-profile-tab=""members""[^>]*aria-current=""page""|aria-current=""page""[^>]*data-project-profile-tab=""members""", members);
             Assert.Contains("Assigned members", members);
