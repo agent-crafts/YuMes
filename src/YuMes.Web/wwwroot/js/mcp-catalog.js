@@ -165,7 +165,17 @@
                 const detail = document.createElement('p');
                 detail.textContent = message;
                 body.append(heading, detail);
-                result.append(body);
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'btn';
+                close.setAttribute('aria-label', 'Dismiss connection status');
+                close.style.marginInlineStart = 'auto';
+                close.textContent = '×';
+                close.addEventListener('click', () => {
+                    result.remove();
+                    button.focus();
+                });
+                result.append(body, close);
                 output.replaceChildren(result);
             };
             let closeDialog = false;
