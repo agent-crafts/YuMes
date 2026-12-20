@@ -40,7 +40,6 @@ public sealed class McpServerMediatorTests
             builder.ConfigureServices(services =>
             {
                 services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(owner));
-                services.AddScoped<IProjectRepository, TestProjects>();
                 services.AddSingleton<IMcpToolDiscovery, TestDiscovery>();
             });
         });
@@ -283,9 +282,11 @@ public sealed class McpServerMediatorTests
         try
         {
             using var client = CreateOwnerClient(factory, owner);
-            var enabledProfile = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}");
-            var disabledProfile = await client.GetStringAsync($"/projects/{otherProject.Id}/integrations/{server.Id}");
-            var configuration = await client.GetStringAsync($"/projects/{project.Id}/integrations/{server.Id}?tab=configurations");
+            using var projectRedirect = await client.GetAsync($"/projects/{project.Id}/integrations/{server.Id}");
+            Assert.Equal(HttpStatusCode.Redirect, projectRedirect.StatusCode);
+            var enabledProfile = await client.GetStringAsync(projectRedirect.Headers.Location!);
+            var disabledProfile = await client.GetStringAsync($"/studio/integration/{server.Id}?projectId={otherProject.Id}");
+            var configuration = await client.GetStringAsync($"/studio/integration/{server.Id}?projectId={project.Id}&tab=configurations");
             Assert.Contains("data-mcp-profile-tab=\"configurations\"", configuration);
             Assert.Contains("data-mcp-profile-panel=\"configurations\"", configuration);
             Assert.Contains("data-integration-dialog=\"project-status-dialog\"", enabledProfile);
