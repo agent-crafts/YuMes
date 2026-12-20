@@ -15,7 +15,7 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-The seven fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initMigrations`, and `initProjectTools`. Each creates its final schema directly; no data backfill or legacy conversion is required.
+The seven fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initProjectTools`, and `initMigrations`. Each creates its final schema directly; no data backfill or legacy conversion is required.
 
 `initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
