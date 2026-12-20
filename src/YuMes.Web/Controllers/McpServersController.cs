@@ -356,8 +356,7 @@ public sealed class McpServersController(
         {
             projectId ??= application.ProjectId;
             if (!projectId.HasValue || !await CanManageProjectAsync(projectId.Value, token)) return NotFound();
-            if (temporary) return Forbid();
-            return await TestProjectConnectionAsync(id, projectId.Value, token);
+            if (!temporary) return await TestProjectConnectionAsync(id, projectId.Value, token);
         }
 
         try
@@ -385,7 +384,7 @@ public sealed class McpServersController(
         }
 
         TempData[ButtonLoadingReturn] = id.ToString("D");
-        return RedirectToAction(nameof(Profile), new { id, tab = "playground" });
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "playground" });
     }
 
     private async Task<IActionResult> TestProjectConnectionAsync(Guid id, Guid projectId, CancellationToken token)

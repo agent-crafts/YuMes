@@ -247,7 +247,7 @@
             <div class="studio-profile-stack" data-mcp-profile-panel="playground" hidden="@(selected != "Playground")">
                 <section class="panel studio-profile-panel">
                     <h2>Test integration connection</h2>
-                    <p class="studio-profile-description">@(User.IsInRole("Owner") ? "Connect to the configured endpoint and check whether it returns tools. Enter credentials below if the endpoint requires authentication. Test credentials are not saved." : "Test the connection using the saved credentials of your selected project.")</p>
+                    <p class="studio-profile-description">Connect to the configured endpoint and check whether it returns tools. Enter credentials below if the endpoint requires authentication. Test credentials are not saved.</p>
                     <div data-mcp-test-output aria-live="polite">
                     @if (TempData["McpNotice"] is string notice)
                     {
@@ -262,9 +262,9 @@
                         </div>
                     }
                     </div>
-                    @if (User.IsInRole("Owner"))
+                    @if (User.IsInRole("Owner") || projectId.HasValue && projectItem is not null)
                     {
-                    <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
+                    <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
                         <dl class="studio-metadata"><div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div><div><dt>Authentication type</dt><dd>@Model.AuthenticationType</dd></div></dl>
                     @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
                     { <div class="studio-field"><label for="test-token">Bearer token</label><input id="test-token" name="bearerToken" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
@@ -278,17 +278,9 @@
                         </div>
                     </form>
                     }
-                    else if (projectId.HasValue && projectItem is { IsEnabled: true, HasCredential: true })
-                    {
-                        <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
-                            <div class="studio-card-actions">
-                                <partial name="_ActionButton" model="YuMes.Web.ViewModels.Shared.ActionButtonModel.Test()" />
-                            </div>
-                        </form>
-                    }
                     else
                     {
-                        <p>Select an authorized project and configure its integration credentials to test the connection.</p>
+                        <p>Select a project you manage to test the connection with temporary credentials.</p>
                     }
                 </section>
             </div>
