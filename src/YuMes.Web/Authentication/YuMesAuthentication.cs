@@ -85,7 +85,14 @@ public static class YuMesAuthentication
         services.AddAuthorization(options =>
         {
             options.AddPolicy(OwnerPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.Owner)));
-            options.AddPolicy(ProjectManagementPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.Owner), nameof(UserRole.ProjectManager)));
+            options.AddPolicy(ProjectManagementPolicy, policy => policy.RequireAuthenticatedUser().RequireAssertion(async context =>
+            {
+                if (context.User.IsInRole(nameof(UserRole.Owner)) || context.User.IsInRole(nameof(UserRole.ProjectManager))) return true;
+                if (context.Resource is not HttpContext http ||
+                    !Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return false;
+                return await http.RequestServices.GetRequiredService<YuMes.Domain.Repositories.IProjectRepository>()
+                    .IsAnyManagerAsync(userId, http.RequestAborted);
+            }));
             options.AddPolicy(TeamDirectoryPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(nameof(UserRole.Owner), nameof(UserRole.ProjectManager)));
         });
         return services;

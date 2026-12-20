@@ -23,6 +23,8 @@ Last reviewed: 2026-12-17 | Baseline v0.2
 
 - Engineering update (2026-12-16): Agent Studio navigation separates registered Tools from Integrations (MCP server management), retaining existing MCP routes, authorization and tool assignments. Connection/import and native registration entry points are separated; verification pending in PR #49. Knowledge and Demonstrated Mastery unchanged.
 
+- Engineering update (2026-12-20): Added a designated project manager and project membership roles using User and Project Manager. Project management access is scoped to the designated manager and workspace owners. Verified the fresh baseline on PostgreSQL 17, manager transfer and project isolation; all 194 tests passed and EF reports no pending model changes. Knowledge and Demonstrated Mastery unchanged.
+
 - Engineering update (2026-12-20): Split the fresh-database baseline into initProject and initProjectMcpServer immediately after initMcpServers. Updated migration target models and sequence checks. Applied all six migrations to disposable PostgreSQL 17; all 193 tests passed and EF reports no pending model changes. Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-20): Added project profile side navigation for Overview, Members and Integrations, reusing integration profile layout and project integration cards. Verified all 193 tests against disposable PostgreSQL 17, including profile rendering. Knowledge and Demonstrated Mastery unchanged.

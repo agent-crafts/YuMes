@@ -19,9 +19,21 @@ public partial class InitProject : Migration
                 name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                 logo_url = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: true),
+                project_manager_id = table.Column<Guid>(type: "uuid", nullable: true),
                 is_active = table.Column<bool>(type: "boolean", nullable: false)
             },
-            constraints: table => table.PrimaryKey("pk_projects", x => x.id));
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_projects", x => x.id);
+                table.ForeignKey(
+                    name: "FK_projects_users_project_manager_id",
+                    column: x => x.project_manager_id,
+                    principalTable: "users",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        migrationBuilder.CreateIndex("IX_projects_project_manager_id", "projects", "project_manager_id");
 
         migrationBuilder.CreateTable(
             name: "project_members",
@@ -31,11 +43,13 @@ public partial class InitProject : Migration
                 created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_by = table.Column<Guid>(type: "uuid", nullable: true),
                 project_id = table.Column<Guid>(type: "uuid", nullable: false),
+                role = table.Column<int>(type: "integer", nullable: false),
                 user_id = table.Column<Guid>(type: "uuid", nullable: false)
             },
             constraints: table =>
             {
                 table.PrimaryKey("pk_project_members", x => x.id);
+                table.CheckConstraint("ck_project_members_role", "role IN (1,2)");
                 table.ForeignKey(
                     name: "FK_project_members_projects_project_id",
                     column: x => x.project_id,

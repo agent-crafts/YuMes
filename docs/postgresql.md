@@ -21,7 +21,7 @@ The fresh-database migration sequence is `initUsers`, `initMcpServers`, `initPro
 
 `initMcpServers` creates the MCP server table with its current authentication, activation, icon and audit fields. It does not connect to servers, import tools, or insert server data.
 
-`initProject` creates projects and project membership. `initProjectMcpServer` creates the project-to-server configuration with project-specific credentials and expiration.
+`initProject` creates projects and project membership, including the designated manager reference and project role constraint (User = 1, Project Manager = 2). `initProjectMcpServer` creates the project-to-server configuration with project-specific credentials and expiration.
 
 `initTools` creates the shared `tools` catalog and the MCP tool association table. The `tools` table has native and MCP schema constraints; it starts empty.
 

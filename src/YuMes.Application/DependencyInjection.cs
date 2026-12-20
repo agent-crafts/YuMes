@@ -55,5 +55,5 @@ public static class DependencyInjection
             .AddScoped<CreateTeamMemberHandler>().AddScoped<UpdateTeamMemberHandler>().AddScoped<DeleteTeamMemberHandler>()
             .AddScoped<ListDepartmentsHandler>().AddScoped<CreateDepartmentHandler>().AddScoped<UpdateDepartmentHandler>().AddScoped<DeleteDepartmentHandler>()
             .AddScoped<ProjectMcpServerHandler>().AddScoped<ProjectMcpServerCredentialHandler>()
-            .AddScoped<CreateProjectHandler>().AddScoped<UpdateProjectHandler>().AddScoped<DeleteProjectHandler>().AddScoped<AssignProjectMemberHandler>().AddScoped<RemoveProjectMemberHandler>().AddScoped<ListProjectsHandler>().AddScoped<ListAssignedProjectsHandler>().AddScoped<GetProjectHandler>().AddScoped<ListProjectMembersHandler>().AddScoped<CheckProjectAssignmentHandler>();
+            .AddScoped<CreateProjectHandler>().AddScoped<UpdateProjectHandler>().AddScoped<DeleteProjectHandler>().AddScoped<AssignProjectMemberHandler>().AddScoped<RemoveProjectMemberHandler>().AddScoped<ListProjectsHandler>().AddScoped<ListAssignedProjectsHandler>().AddScoped<GetProjectHandler>().AddScoped<ListProjectMembersHandler>().AddScoped<CheckProjectManagementHandler>();
 }

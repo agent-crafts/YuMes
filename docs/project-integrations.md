@@ -1,6 +1,6 @@
 # Project integrations
 
-Project managers assigned to a project and workspace owners can open Integrations from the project profile. Each integration profile stores activation and non-secret JSON string settings for that project. The workspace owner manages the shared MCP endpoint, authentication type and tool catalog in Agent Studio. Credentials and expiration are stored separately for each project in `ProjectMcpServer`.
+The designated project manager and workspace owners can open Integrations from the project profile. Project membership uses User (1) and Project Manager (2). Owners assign or transfer the single project manager through Members. A transfer changes the previous manager to User. Project roles are independent of workspace roles. Each integration profile stores activation and non-secret JSON string settings for that project. The workspace owner manages the shared MCP endpoint, authentication type and tool catalog in Agent Studio. Credentials and expiration are stored separately for each project in `ProjectMcpServer`.
 
 An MCP tool is available to an agent only when the server and the project integration are enabled and the existing agent and user permissions allow the tool. A run without a selected project cannot use MCP tools. Native tool authorization is unchanged.
 

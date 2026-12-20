@@ -14,7 +14,7 @@ namespace YuMes.Web.Controllers;
 [Route("projects/{projectId:guid}/integrations")]
 [AutoValidateAntiforgeryToken]
 public sealed class ProjectMcpServersController(IApplicationContext application,
-    CheckProjectAssignmentHandler assignment, GetProjectHandler projects, ProjectMcpServerHandler integrations, ProjectMcpServerCredentialHandler credentials) : Controller
+    CheckProjectManagementHandler assignment, GetProjectHandler projects, ProjectMcpServerHandler integrations, ProjectMcpServerCredentialHandler credentials) : Controller
 {
     private async Task<bool> CanManageAsync(Guid projectId, CancellationToken token) =>
         (User.IsInRole("Owner") || application.UserId is Guid userId &&

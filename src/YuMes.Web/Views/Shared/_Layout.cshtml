@@ -2,6 +2,9 @@
 @{
     var title = ViewData["Title"] as string ?? "Workspace";
     var canManageTeam = User.IsInRole("Owner") || User.IsInRole("ProjectManager");
+    var canManageProjects = canManageTeam || (Context.Items[YuMes.Web.Authentication.ProjectContextMiddleware.ProjectsKey]
+        is IReadOnlyList<YuMes.Domain.Repositories.ProjectSummary> accessible &&
+        Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) && accessible.Any(p => p.ProjectManagerId == userId));
     var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var sidebarName = AccountName.ForDisplay(User.Identity?.Name);
     var isHome = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase);
@@ -79,13 +82,16 @@
                 <span class="@navLink" role="link" aria-disabled="true" title="Page not yet available">@await Html.PartialAsync("_SidebarIcon", item.Icon)<span>@item.Label</span></span>
             }
         </nav>
-        @if (canManageTeam)
+        @if (canManageProjects)
         {
             <div class="pt-[12px]">
                 <div id="project-management-heading" class="navlabel">PROJECT MANAGEMENT</div>
                 <nav aria-labelledby="project-management-heading">
                     <a asp-controller="Projects" asp-action="Index" class="@navLink" aria-current="@(isProjects ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Projects</span></a>
-                    <a asp-controller="TeamDirectory" asp-action="Index" class="@navLink" aria-current="@(isTeamDirectory ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "users")<span>Teams</span></a>
+                    @if (canManageTeam)
+                    {
+                        <a asp-controller="TeamDirectory" asp-action="Index" class="@navLink" aria-current="@(isTeamDirectory ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "users")<span>Teams</span></a>
+                    }
                 </nav>
             </div>
         }

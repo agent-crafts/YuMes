@@ -5,6 +5,7 @@ using YuMes.Application.ProjectMcpServers;
 using YuMes.Application.Projects.Queries;
 using YuMes.Application.Users.Queries;
 using YuMes.Domain.Repositories;
+using YuMes.Domain.Enums;
 using YuMes.Domain.Services;
 using YuMes.Web.Authentication;
 using YuMes.Web.ViewModels;
@@ -13,10 +14,14 @@ namespace YuMes.Web.Controllers;
 
 [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
 [AutoValidateAntiforgeryToken]
-public sealed class ProjectsController(IApplicationContext application, CheckProjectAssignmentHandler assignment) : Controller
+public sealed class ProjectsController(IApplicationContext application, CheckProjectManagementHandler assignment) : Controller
 {
     [HttpGet]
-    public IActionResult Index() => View(HttpContext.Items[ProjectContextMiddleware.ProjectsKey] as IReadOnlyList<ProjectSummary> ?? Array.Empty<ProjectSummary>());
+    public IActionResult Index()
+    {
+        var projects = HttpContext.Items[ProjectContextMiddleware.ProjectsKey] as IReadOnlyList<ProjectSummary> ?? [];
+        return View(User.IsInRole("Owner") ? projects : projects.Where(p => p.ProjectManagerId == application.UserId).ToArray());
+    }
 
     private Task<bool> CanManageAsync(Guid id, CancellationToken token) =>
         User.IsInRole("Owner") ? Task.FromResult(true) :
@@ -59,14 +64,24 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
 
     [HttpPost]
     public async Task<IActionResult> Assign(Guid id, Guid userId, [FromServices] AssignProjectMemberHandler handler, CancellationToken token,
-        string search = "", int page = 1)
+        string search = "", int page = 1, UserRole role = UserRole.User)
     {
-        if (id == Guid.Empty || userId == Guid.Empty || page < 1) return BadRequest();
+        if (!ModelState.IsValid || id == Guid.Empty || userId == Guid.Empty || page < 1) return BadRequest();
         if (!await CanManageAsync(id, token)) return NotFound();
-        var result = await handler.HandleAsync(new(id, userId), token);
+        if (role == UserRole.ProjectManager && !User.IsInRole("Owner")) return Forbid();
+        var result = await handler.HandleAsync(new(id, userId, role), token);
         var response = Notice(result, "Member assigned.", id, "members");
         return result is ProjectSaveResult.Saved or ProjectSaveResult.NotFound ? response :
             RedirectToAction(nameof(Profile), new { id, search, page, assignMembers = true, tab = "members" });
+    }
+
+    [HttpPost]
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    public async Task<IActionResult> ChangeRole(Guid id, Guid userId, UserRole role,
+        [FromServices] AssignProjectMemberHandler handler, CancellationToken token)
+    {
+        if (!ModelState.IsValid || id == Guid.Empty || userId == Guid.Empty) return BadRequest();
+        return Notice(await handler.HandleAsync(new(id, userId, role, true), token), "Project role updated.", id, "members");
     }
 
     [HttpPost]
@@ -100,6 +115,8 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
             ProjectSaveResult.UserNotFound => "User not found.",
             ProjectSaveResult.InactiveUser => "Inactive users cannot be assigned.",
             ProjectSaveResult.AlreadyAssigned => "User is already assigned.",
+            ProjectSaveResult.InvalidRole => "Select User or Project Manager.",
+            ProjectSaveResult.ManagerRequired => "Assign another project manager before removing or changing this one.",
             ProjectSaveResult.NotAssigned => "User is not assigned.",
             ProjectSaveResult.DuplicateName => "Project name already exists.",
             _ => "The project changed. Reload and try again."

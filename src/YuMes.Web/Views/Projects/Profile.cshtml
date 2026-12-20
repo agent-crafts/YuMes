@@ -1,3 +1,4 @@
+@using YuMes.Domain.Enums
 @model YuMes.Web.ViewModels.ProjectProfileViewModel
 @{
     var project = Model.Project;
@@ -46,6 +47,7 @@
                 <h2 id="about-heading">About</h2>
                 <p class="studio-profile-description">@(project.Description ?? "No description added.")</p>
                 <dl class="studio-metadata">
+                    <div><dt>Project manager</dt><dd>@(Model.Members.FirstOrDefault(m => m.UserId == project.ProjectManagerId)?.DisplayName ?? "Unassigned")</dd></div>
                     <div><dt>Created (UTC)</dt><dd><time datetime="@project.CreatedAtUtc.ToString("O")">@project.CreatedAtUtc.ToString("MMM d, yyyy")</time></dd></div>
                     @if (project.UpdatedAtUtc is { } updated)
                     { <div><dt>Last updated (UTC)</dt><dd><time datetime="@updated.ToString("O")">@updated.ToString("MMM d, yyyy")</time></dd></div> }
@@ -70,8 +72,19 @@
             @foreach (var member in Model.Members)
             {
                 <li class="project-member-row">
-                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email</small></div></div>
+                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email · @(member.Role == UserRole.ProjectManager ? "Project Manager" : "User")</small></div></div>
+                    @if (User.IsInRole("Owner") && member.Role != UserRole.ProjectManager)
+                    {
+                        <form asp-action="ChangeRole" asp-route-id="@project.Id" method="post" data-agent-save>
+                            <input type="hidden" name="userId" value="@member.UserId" />
+                            <input type="hidden" name="role" value="ProjectManager" />
+                            <button class="btn" type="submit" title="Transfers project management from the current manager">Make project manager</button>
+                        </form>
+                    }
+                    @if (member.Role != UserRole.ProjectManager)
+                    {
                     <button class="btn studio-icon-button studio-danger-link" type="button" data-project-dialog="project-remove-@member.UserId" aria-label="Remove @member.DisplayName" aria-haspopup="dialog" aria-controls="project-remove-@member.UserId" title="Remove member">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
+                    }
                 </li>
             }
         </ul>
@@ -136,6 +149,12 @@
                                 <input type="hidden" name="userId" value="@user.Id" />
                                 <input type="hidden" name="search" value="@results.Search" />
                                 <input type="hidden" name="page" value="@pagination.Page" />
+                                <label>Project role
+                                    <select name="role">
+                                        <option value="User">User</option>
+                                        @if (User.IsInRole("Owner")) { <option value="ProjectManager">Project Manager</option> }
+                                    </select>
+                                </label>
                                 <button class="btn primary" type="submit" aria-label="Assign @user.DisplayName">Assign</button>
                             </form>
                         }
