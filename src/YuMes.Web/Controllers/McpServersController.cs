@@ -14,7 +14,7 @@ using YuMes.Web.ViewModels;
 namespace YuMes.Web.Controllers;
 
 [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
-[Route("studio/mcp-servers")]
+[Route("studio/integration")]
 public sealed class McpServersController(
     ISender sender,
     McpRegistrationTicketProtector registrationTickets,
