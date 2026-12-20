@@ -3,7 +3,7 @@
     ViewData["Title"] = Model.Name;
     ViewData["ShowIntegrationsBreadcrumb"] = true;
     var statusAction = "Delete";
-    var tabs = User.IsInRole("Owner") ? new[] { "Overview", "Configurations", "Playground" } : new[] { "Overview", "Configurations" };
+    var tabs = new[] { "Overview", "Configurations", "Playground" };
     var projectItem = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
     var projectId = ViewData["SelectedProjectId"] as Guid?;
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
@@ -45,6 +45,8 @@
         </div>
     </div>
     @if (User.IsInRole("Owner")) { <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" /> }
+    @if (User.IsInRole("Owner"))
+    {
         <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
             <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirmation-save data-loading-label="Deleting integration">
 
@@ -67,6 +69,7 @@
                 </div>
             </form>
         </dialog>
+    }
     @if (projectItem is not null && projectId.HasValue)
     {
         var enable = !projectItem.IsEnabled;
@@ -244,7 +247,7 @@
             <div class="studio-profile-stack" data-mcp-profile-panel="playground" hidden="@(selected != "Playground")">
                 <section class="panel studio-profile-panel">
                     <h2>Test integration connection</h2>
-                    <p class="studio-profile-description">Connect to the configured endpoint and check whether it returns tools. Enter credentials below if the endpoint requires authentication. Test credentials are not saved.</p>
+                    <p class="studio-profile-description">@(User.IsInRole("Owner") ? "Connect to the configured endpoint and check whether it returns tools. Enter credentials below if the endpoint requires authentication. Test credentials are not saved." : "Test the connection using the saved credentials of your selected project.")</p>
                     <div data-mcp-test-output aria-live="polite">
                     @if (TempData["McpNotice"] is string notice)
                     {
@@ -259,6 +262,8 @@
                         </div>
                     }
                     </div>
+                    @if (User.IsInRole("Owner"))
+                    {
                     <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
                         <dl class="studio-metadata"><div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div><div><dt>Authentication type</dt><dd>@Model.AuthenticationType</dd></div></dl>
                     @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
@@ -272,6 +277,19 @@
                             <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Test connection</span></button>
                         </div>
                     </form>
+                    }
+                    else if (projectId.HasValue && projectItem is { IsEnabled: true, HasCredential: true })
+                    {
+                        <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
+                            <div class="studio-card-actions">
+                                <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Test connection</span></button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <p>Select an authorized project and configure its integration credentials to test the connection.</p>
+                    }
                 </section>
             </div>
         </div>
