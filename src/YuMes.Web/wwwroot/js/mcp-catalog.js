@@ -16,6 +16,26 @@
             updateCredential.focus();
         });
     }
+    const saveCredentialDialog = document.getElementById('project-save-credential-dialog');
+    const confirmCredential = saveCredentialDialog?.querySelector('[data-mcp-credential-confirm]');
+    if (credentialForm && saveCredentialDialog && confirmCredential) {
+        let confirmed = false;
+        credentialForm.addEventListener('submit', event => {
+            if (confirmed) {
+                confirmed = false;
+                return;
+            }
+            event.preventDefault();
+            if (credentialForm.reportValidity() && !saveCredentialDialog.open) saveCredentialDialog.showModal();
+        });
+        confirmCredential.addEventListener('click', () => {
+            saveCredentialDialog.close();
+            if (!credentialForm.reportValidity()) return;
+            confirmed = true;
+            credentialForm.requestSubmit();
+            confirmed = false;
+        });
+    }
     document.querySelectorAll('[data-integration-dialog]').forEach(button => {
         button.addEventListener('click', () => document.getElementById(button.dataset.integrationDialog)?.showModal());
     });
