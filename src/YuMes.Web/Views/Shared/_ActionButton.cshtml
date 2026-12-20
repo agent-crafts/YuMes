@@ -1,0 +1,14 @@
+@model YuMes.Web.ViewModels.ActionButtonModel
+<button type="@Model.Type" class="btn @Model.Variant" disabled="@Model.Disabled" data-action-button data-action-loading-label="@Model.LoadingLabel" data-mcp-credential-confirm="@(Model.CredentialConfirm ? "true" : null)">
+    <span data-action-icon aria-hidden="true">
+        @if (Model.Icon == "save")
+        {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M7 3v6h10V3 M7 21v-8h10v8" /></svg>
+        }
+        else
+        {
+            @await Html.PartialAsync("_SidebarIcon", Model.Icon)
+        }
+    </span>
+    <span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>@Model.Label</span>
+</button>
