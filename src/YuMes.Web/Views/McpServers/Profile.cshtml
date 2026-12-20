@@ -94,10 +94,10 @@
             </section>
             @if ((projectItem is not null && projectId.HasValue) || User.IsInRole("Owner"))
             {
-                <div class="panel mcp-management-grid">
+                <div class="mcp-management-grid">
                     @if (projectItem is not null && projectId.HasValue)
                     {
-                        <section class="studio-profile-panel">
+                        <section class="panel studio-profile-panel">
                             <h2>Project availability</h2>
                             <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
                             <div class="mcp-management-actions">
@@ -107,7 +107,7 @@
                     }
                     @if (User.IsInRole("Owner"))
                     {
-                        <section class="studio-profile-panel">
+                        <section class="panel studio-profile-panel">
                             <h2>Delete integration</h2>
                             <p>Remove this integration from the workspace catalog. Its tools will become unavailable in every project.</p>
                             <div class="mcp-management-actions">
