@@ -123,6 +123,14 @@
             }
             </div>
             <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
+            <section class="panel studio-profile-panel" aria-labelledby="configuration-connection-heading">
+                <h2 id="configuration-connection-heading">Integration information</h2>
+                <dl class="studio-metadata">
+                    <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
+                    <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
+                    <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
+                </dl>
+            </section>
                 <section class="panel studio-profile-panel" aria-labelledby="credential-heading">
                     <h2 id="credential-heading">Project credentials</h2>
                     @if (TempData["ProjectMcpServerCredentialNotice"] is string credentialNotice)
