@@ -31,9 +31,9 @@ public class UserAccessTests
     [InlineData("Guest", "/Home/Index", HttpStatusCode.Redirect)]
     [InlineData("Guest", "/studio/agents", HttpStatusCode.Redirect)]
     [InlineData("User", "/studio/agents", HttpStatusCode.Forbidden)]
-    [InlineData("Guest", "/studio/mcp-servers", HttpStatusCode.Redirect)]
-    [InlineData("User", "/studio/mcp-servers", HttpStatusCode.Forbidden)]
-    [InlineData("ProjectManager", "/studio/mcp-servers", HttpStatusCode.Forbidden)]
+    [InlineData("Guest", "/studio/integration", HttpStatusCode.Redirect)]
+    [InlineData("User", "/studio/integration", HttpStatusCode.Forbidden)]
+    [InlineData("ProjectManager", "/studio/integration/connect", HttpStatusCode.Forbidden)]
     [InlineData("Inactive", "/studio/agents", HttpStatusCode.Redirect)]
     [InlineData("User", "/", HttpStatusCode.OK)]
     [InlineData("User", "/TeamDirectory", HttpStatusCode.Forbidden)]
@@ -74,6 +74,7 @@ public class UserAccessTests
         {
             var html = await response.Content.ReadAsStringAsync();
             Assert.Contains("Test project", html);
+            Assert.Contains("<span>Integrations</span>", html);
             Assert.Contains("project-management-heading", html);
             Assert.Contains("<span>Teams</span>", html);
             Assert.DoesNotContain("id=\"administration-heading\"", html);
@@ -91,7 +92,7 @@ public class UserAccessTests
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("<span>Agents</span>"));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("<span>Tools</span>"));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("<span>Integrations</span>"));
-            Assert.Equal(scenario == "Owner", sidebar[0].Contains("href=\"/studio/mcp-servers\""));
+            Assert.Equal(scenario == "Owner", sidebar[0].Contains("href=\"/studio/integration\""));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("id=\"settings-heading\""));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("id=\"administration-heading\""));
             var navigation = sidebar[0].Split("<div class=\"sidebar-navigation\">", 2)[1].Split("<div class=\"sidefoot\">", 2)[0];

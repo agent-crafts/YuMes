@@ -15,24 +15,26 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-The fresh-database migration sequence is `initUsers`, `initMcpServers`, `initTools`, and `initMigrations`. These migrations define the current schema directly. They do not convert prior column types, migrate existing role values, or backfill records.
+The fresh-database migration sequence is `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, and `initMigrations`. These migrations define the current schema directly. They do not convert prior column types, migrate existing role values, or backfill records.
 
 `initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
-`initMcpServers` creates the MCP server table with its current authentication, protected credential, icon and audit fields. It does not connect to servers, import tools, or insert server data.
+`initMcpServers` creates the MCP server table with its current authentication, activation, icon and audit fields. It does not connect to servers, import tools, or insert server data.
+
+`initProject` creates projects and project membership, including the designated manager reference and project role constraint (User = 1, Project Manager = 2). `initProjectMcpServer` creates the project-to-server configuration with project-specific credentials and expiration.
 
 `initTools` creates the shared `tools` catalog and the MCP tool association table. The `tools` table has native and MCP schema constraints; it starts empty.
 
-`initMigrations` creates agents, versions, departments, team members, projects and tool permissions for **Agent Studio** and the rest of the application. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
+`initMigrations` creates agents, versions, departments, team members and tool permissions for **Agent Studio** and the rest of the application. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
 
 Agent statuses are Active = 0 and Disabled = 1; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
 
 For local Users page fixtures, run `scripts/postgresql/seed-users-view.sql` in pgAdmin or psql. It seeds 20 synthetic accounts: 2 active Owners, 14 active Members, and 4 inactive Members. Reruns skip existing subjects. Sign in as an existing real Owner to view them; the fixtures are not Google credentials.
 
-For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying all four migrations. It adds nine demo agents across all six roles, including one visible disabled agent, one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and skips existing fixture records on reruns.
+For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying all migrations. It adds nine demo agents across all six roles, including one visible disabled agent, one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and skips existing fixture records on reruns.
 
 These migrations are the fresh-database baseline. No previous migration history or stored records are expected. Applying them to a database with existing objects is unsupported.
 
 The team directory uses the linked agent name; the schema does not include the retired `team_members.job_title` column.
 
-Server registration stores configuration without discovering tools or saving credentials; profile actions manage credentials, connection testing and tool import separately.
+Server registration stores shared configuration without discovering tools or saving credentials. Project integration profiles manage credentials, while connection testing and tool import remain separate actions.

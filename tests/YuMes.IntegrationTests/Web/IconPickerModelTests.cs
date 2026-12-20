@@ -1,5 +1,5 @@
 using YuMes.Domain.Catalogs;
-using YuMes.Web.ViewModels;
+using YuMes.Web.ViewModels.Shared;
 
 namespace YuMes.IntegrationTests.Web;
 

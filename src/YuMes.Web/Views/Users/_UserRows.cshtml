@@ -1,6 +1,12 @@
 @using YuMes.Domain.Enums
 @using System.Security.Claims
-@using YuMes.Web.ViewModels
+@using YuMes.Web.ViewModels.Shared
+@using YuMes.Web.ViewModels.Agents
+@using YuMes.Web.ViewModels.Authentication
+@using YuMes.Web.ViewModels.Departments
+@using YuMes.Web.ViewModels.Integrations
+@using YuMes.Web.ViewModels.Projects
+@using YuMes.Web.ViewModels.Teams
 @model IReadOnlyList<YuMes.Application.Users.Queries.UserSummary>
 @{
     Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var sessionUserId);

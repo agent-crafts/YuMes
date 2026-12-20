@@ -1,6 +1,12 @@
 @model IReadOnlyList<YuMes.Domain.Repositories.AgentSummary>
 @using YuMes.Domain.Enums
-@using YuMes.Web.ViewModels
+@using YuMes.Web.ViewModels.Shared
+@using YuMes.Web.ViewModels.Agents
+@using YuMes.Web.ViewModels.Authentication
+@using YuMes.Web.ViewModels.Departments
+@using YuMes.Web.ViewModels.Integrations
+@using YuMes.Web.ViewModels.Projects
+@using YuMes.Web.ViewModels.Teams
 @{
     ViewData["Title"] = "Agents";
     var activeCount = Model.Count(agent => agent.Status == AgentStatus.Active);

@@ -1,4 +1,4 @@
-@model YuMes.Web.ViewModels.TeamMemberEditPage
+@model YuMes.Web.ViewModels.Teams.TeamMemberEditPage
     <form class="studio-form" data-agent-save asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
         <div class="studio-dialog-heading"><h2 id="member-profile-title">@(Model.Id.HasValue ? "Edit member" : "Add member")</h2></div>
         <div asp-validation-summary="All" role="alert"></div>
@@ -9,7 +9,7 @@
                     <label for="Name">Name</label>
                     <input id="Name" name="Name" autofocus value="@Model.Form.Name" required maxlength="100" />
                 </div>
-                @await Html.PartialAsync("_IconPicker", YuMes.Web.ViewModels.IconPickerModel.ForTeamMember(Model.Form.Icon))
+                @await Html.PartialAsync("_IconPicker", YuMes.Web.ViewModels.Shared.IconPickerModel.ForTeamMember(Model.Form.Icon))
             </div>
         </div>
         <div class="studio-field studio-wide"><label for="ReportsToId">Reports to</label><select id="ReportsToId" name="ReportsToId">

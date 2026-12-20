@@ -1,0 +1,38 @@
+@model YuMes.Web.ViewModels.Integrations.ProjectMcpServerListModel
+    @if (Model.Items.Count == 0)
+    {
+        <div class="panel studio-empty"><strong>No integrations registered</strong><p>Ask the workspace owner to register an integration.</p></div>
+    }
+    else
+    {
+        <ul class="studio-card-grid mcp-server-grid project-mcp-server-grid" role="list">
+        @foreach (var item in Model.Items)
+        {
+            <li class="panel studio-agent-card mcp-server-card">
+                <div class="studio-person">
+                    <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", item.Icon)</span>
+                    <div class="mcp-server-identity">
+                        <h2><a asp-controller="McpServers" asp-action="Profile" asp-route-projectId="@Model.ProjectId" asp-route-id="@item.ServerId">@item.Name</a></h2>
+                        @if (Uri.TryCreate(item.Endpoint, UriKind.Absolute, out var endpoint))
+                        {
+                            <p class="studio-card-role">@endpoint.Host</p>
+                        }
+                    </div>
+                </div>
+                <span class="studio-pill" data-status="@(item.IsEnabled ? "Active" : "Disabled")">
+                    @(item.IsEnabled ? "Enabled" : "Disabled")
+                </span>
+                <div class="studio-card-footer">
+                    <div class="mcp-card-badges">
+                        <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
+                        @if (item.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
+                        {
+                            @await Html.PartialAsync("_McpCredentialExpirationBadge", item)
+                        }
+                        @await Html.PartialAsync("_McpToolCountBadge", item.ToolCount)
+                    </div>
+                </div>
+            </li>
+        }
+        </ul>
+    }

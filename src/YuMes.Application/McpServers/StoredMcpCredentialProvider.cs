@@ -9,7 +9,8 @@ using YuMes.Domain.Services;
 namespace YuMes.Application.McpServers;
 
 internal sealed class StoredMcpCredentialProvider(
-    IMcpServerRepository servers,
+    IProjectMcpServerRepository servers,
+    YuMes.Domain.Services.IApplicationContext application,
     ISecretProtector protector) : IMcpCredentialProvider
 {
     private const string UnavailableCredential = "MCP credential is unavailable or unauthorized.";
@@ -21,8 +22,16 @@ internal sealed class StoredMcpCredentialProvider(
         if (!Guid.TryParse(connection.CredentialReference, out var serverId))
             throw new UnauthorizedAccessException("Invalid MCP credential reference.");
 
-        var server = await servers.GetCredentialAsync(serverId, cancellationToken);
-        var endpoint = connection.Endpoint.AbsoluteUri;
+        if (application.ProjectId is not Guid projectId)
+            throw new UnauthorizedAccessException(UnavailableCredential);
+        return await ReadAsync(servers, protector, projectId, serverId, connection.Endpoint, cancellationToken);
+    }
+
+    internal static async Task<McpCredential> ReadAsync(IProjectMcpServerRepository servers, ISecretProtector protector,
+        Guid projectId, Guid serverId, Uri expectedEndpoint, CancellationToken cancellationToken)
+    {
+        var server = await servers.GetCredentialAsync(projectId, serverId, cancellationToken);
+        var endpoint = expectedEndpoint.AbsoluteUri;
 
         if (server is null ||
             server.AuthenticationType is not (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) ||
@@ -33,7 +42,7 @@ internal sealed class StoredMcpCredentialProvider(
 
         try
         {
-            var purpose = $"mcp:{serverId:D}:{endpoint}";
+            var purpose = $"mcp:{projectId:D}:{serverId:D}:{endpoint}";
             if (server.AuthenticationType == McpAuthenticationType.BearerToken)
                 return new BearerCredential(protector.Unprotect(server.ProtectedCredential, purpose));
 

@@ -14,6 +14,8 @@ internal sealed class ProjectConfiguration : BaseEntityConfiguration<Project>
         builder.Property(a => a.Name).HasColumnName("name").HasMaxLength(Project.NameLimit).IsRequired();
         builder.Property(a => a.Description).HasColumnName("description").HasMaxLength(Project.DescriptionLimit);
         builder.Property(a => a.LogoUrl).HasColumnName("logo_url").HasMaxLength(Project.LogoUrlLimit);
+        builder.Property(a => a.ProjectManagerId).HasColumnName("project_manager_id");
+        builder.HasOne<User>().WithMany().HasForeignKey(a => a.ProjectManagerId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(a => a.IsActive).HasColumnName("is_active");
         builder.HasQueryFilter(a => a.IsActive);
     }

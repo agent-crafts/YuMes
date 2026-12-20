@@ -18,7 +18,8 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
         var mcp = from t in allowed
                   join remote in context.Set<McpTool>() on t.Id equals remote.ToolId
                   join server in context.Set<McpServer>() on remote.McpServerId equals server.Id
-                  where t.Type == ToolType.Mcp && server.IsEnabled
+                  where t.Type == ToolType.Mcp && server.IsActive && context.CurrentProjectId != null
+                    && context.ProjectMcpServers.Any(i => i.ProjectId == context.CurrentProjectId && i.McpServerId == server.Id && i.IsEnabled)
                   select new { t.Id, t.Name, t.Description, t.Type, Endpoint = (string?)server.Endpoint, RemoteName = (string?)remote.RemoteName, ServerId = (Guid?)server.Id, server.AuthenticationType };
         return await native.Concat(mcp).OrderBy(t => t.Name).ThenBy(t => t.Id)
             .Select(t => new AuthorizedTool(t.Id, t.Name, t.Description, t.Type, t.Endpoint, t.RemoteName, t.ServerId, t.AuthenticationType))
@@ -34,7 +35,8 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
             && readContext.Set<User>().Any(u => u.Id == userId && u.IsActive && t.UserPermissions.Any(p => p.Role == u.Role))
             && (t.Type == ToolType.Native || (t.Type == ToolType.Mcp
                 && readContext.Set<McpTool>().Any(m => m.ToolId == t.Id && m.RemoteName == tool.RemoteName
-                    && readContext.Set<McpServer>().Any(s => s.Id == m.McpServerId && s.IsEnabled && s.Endpoint == tool.Endpoint && s.Id == tool.ServerId && s.AuthenticationType == tool.AuthenticationType)))), token);
+                    && readContext.Set<McpServer>().Any(s => s.Id == m.McpServerId && s.IsActive && s.Endpoint == tool.Endpoint && s.Id == tool.ServerId && s.AuthenticationType == tool.AuthenticationType)
+                    && context.CurrentProjectId != null && readContext.ProjectMcpServers.Any(i => i.ProjectId == context.CurrentProjectId && i.McpServerId == m.McpServerId && i.IsEnabled)))), token);
     }
 
     public async Task<IReadOnlyList<string>> ListAllowedNamesAsync(Guid agentId, Guid userId, ToolType type, CancellationToken token = default) =>

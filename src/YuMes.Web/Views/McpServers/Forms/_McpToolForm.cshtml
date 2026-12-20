@@ -32,5 +32,5 @@
         <div class="studio-field"><label for="add-mcp-expiry">Expiration (optional, UTC)</label><input id="add-mcp-expiry" name="expirationDate" type="date" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" disabled /></div>
     </div>
     <p class="studio-profile-description">Use a public HTTPS endpoint. Select tools before saving the integration.</p>
-    <div class="studio-footer"><button type="button" class="btn" data-close-add-tool>Cancel</button><button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" />Connect &amp; Discover</button></div>
+    <div class="studio-footer"><button type="button" class="btn" data-close-add-tool>Cancel</button><partial name="_ActionButton" model='new ActionButtonModel("Connect &amp; Discover", "flask-conical", "Discovering…")' /></div>
 </form>

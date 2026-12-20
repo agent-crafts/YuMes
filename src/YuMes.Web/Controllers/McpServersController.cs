@@ -1,3 +1,5 @@
+using YuMes.Application.ProjectMcpServers.Queries;
+using YuMes.Application.ProjectMcpServers.Commands;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,35 +11,46 @@ using YuMes.Domain.Catalogs;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Web.Authentication;
-using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 
-[Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
-[Route("studio/mcp-servers")]
+[Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
+[Route("studio/integration")]
 public sealed class McpServersController(
     ISender sender,
     McpRegistrationTicketProtector registrationTickets,
-    ILogger<McpServersController> logger) : Controller
+    ILogger<McpServersController> logger, YuMes.Domain.Services.IApplicationContext application) : Controller
 {
     private const string DiscoveryForm = "~/Views/McpServers/Forms/_McpDiscoveryForm.cshtml";
     private const string ToolForm = "~/Views/McpServers/Forms/_McpToolForm.cshtml";
     private const string ButtonLoadingReturn = "McpButtonLoadingReturn";
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken token, bool? enabled = null)
+    public async Task<IActionResult> Index([FromServices] YuMes.Application.McpServers.Queries.ListMcpServersHandler handler, CancellationToken token, bool? enabled = null)
     {
         if (!ModelState.IsValid)
             return BadRequest();
 
+        var servers = await handler.HandleAsync(token);
+        var projectId = application.ProjectId;
+        if (projectId.HasValue && !await CanManageProjectAsync(projectId.Value, token)) projectId = null;
+        var configurations = projectId is Guid id
+            ? ((await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token))?.Items ?? []).ToDictionary(x => x.ServerId)
+            : new Dictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem>();
+        ViewData["ProjectId"] = projectId;
+        ViewData["IntegrationStatuses"] = configurations.ToDictionary(x => x.Key, x => x.Value.IsEnabled);
+        ViewData["IntegrationCredentials"] = configurations;
         ViewData["EnabledFilter"] = enabled;
-
-        return View(await sender.Send(new ListMcpServersByStatusQuery(enabled), token));
+        return View(projectId.HasValue && enabled.HasValue
+            ? servers.Where(s => (configurations.GetValueOrDefault(s.Id)?.IsEnabled ?? false) == enabled.Value).ToArray()
+            : servers);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("connect")]
     public IActionResult Connect() => RedirectToAction(nameof(Index));
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("register"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(string name, string endpoint,
         McpAuthenticationType authenticationType, string icon, CancellationToken token)
@@ -54,13 +67,17 @@ public sealed class McpServersController(
         {
             var id = await sender.Send(new RegisterMcpServerCommand(name, endpoint, authenticationType, icon), token);
             if (id is { } serverId)
+            {
+                SetToolNotice(true, "Integration added.");
                 return Ok(new { redirect = Url.Action(nameof(Profile), new { id = serverId }) });
+            }
         }
 
         ViewData["Error"] = "Unable to add integration. Check the name, HTTPS endpoint on port 443, authentication type and choose a brand icon. The endpoint may already be registered.";
         return PartialView("~/Views/McpServers/Forms/_McpRegistrationForm.cshtml");
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("discover"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Discover(
         string name,
@@ -105,6 +122,7 @@ public sealed class McpServersController(
         }
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("import"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Import(
         string name,
@@ -154,8 +172,17 @@ public sealed class McpServersController(
         return PartialView(ToolForm);
     }
 
+    private async Task<bool> CanManageProjectAsync(Guid projectId, CancellationToken token)
+    {
+        if (User.IsInRole("Owner"))
+            return await HttpContext.RequestServices.GetRequiredService<YuMes.Application.Projects.Queries.GetProjectHandler>().HandleAsync(projectId, token) is not null;
+        return application.UserId is Guid userId &&
+            await HttpContext.RequestServices.GetRequiredService<YuMes.Application.Projects.Queries.CheckProjectManagementHandler>()
+                .HandleAsync(projectId, userId, token);
+    }
+
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Profile(Guid id, CancellationToken token)
+    public async Task<IActionResult> Profile(Guid id, CancellationToken token, Guid? projectId = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null)
@@ -165,9 +192,17 @@ public sealed class McpServersController(
         ViewData["SkipInitialPageLoader"] = Guid.TryParse(TempData[ButtonLoadingReturn]?.ToString(), out var target) &&
             target == id;
 
+        projectId ??= application.ProjectId;
+        if (projectId.HasValue && await CanManageProjectAsync(projectId.Value, token))
+        {
+            ViewData["SelectedProjectIntegration"] = await sender.Send(new GetProjectMcpServerQuery(projectId.Value, id, User.IsInRole("Owner")), token);
+            ViewData["SelectedProjectId"] = projectId;
+        }
+        else if (projectId.HasValue && !User.IsInRole("Owner") && Request.Query.ContainsKey("projectId")) return NotFound();
         return View(server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, string name, string endpoint,
         McpAuthenticationType authenticationType, string icon, CancellationToken token)
@@ -198,6 +233,7 @@ public sealed class McpServersController(
         return View(nameof(Profile), server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}/tools")]
     public async Task<IActionResult> CatalogTools(Guid id, CancellationToken token)
     {
@@ -207,6 +243,7 @@ public sealed class McpServersController(
         return View("CatalogTools", server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/discover-tools"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DiscoverTools(Guid id, CancellationToken token)
     {
@@ -231,6 +268,7 @@ public sealed class McpServersController(
         return View("CatalogTools", server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/add-tools"), ValidateAntiForgeryToken]
     public async Task<IActionResult> AddTools(Guid id, string[] selected, CancellationToken token)
     {
@@ -263,6 +301,7 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(CatalogTools), new { id });
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/remove-tool"), ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveTool(Guid id, Guid toolId, string confirmationName, CancellationToken token)
     {
@@ -275,82 +314,52 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(CatalogTools), new { id });
     }
 
-    [HttpPost("{id:guid}/status"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Status(Guid id, bool enabled, string confirmationName, CancellationToken token)
+    [HttpPost("{id:guid}/project-status"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProjectStatus(Guid id, Guid projectId, bool enabled, string confirmationName, CancellationToken token)
     {
-        if (!ModelState.IsValid)
-            return BadRequest();
-
-        var server = await sender.Send(new GetMcpServerQuery(id), token);
-        if (server is null)
-            return NotFound();
-
-        if (!string.Equals(server.Name, confirmationName, StringComparison.Ordinal))
-            return BadRequest();
-
-        var updated = await sender.Send(new SetMcpServerStatusCommand(id, enabled), token);
-
-        if (!updated) return BadRequest();
-        if (IsInlineAction) return Ok(new { enabled });
-        return RedirectAfterButtonAction(id);
+        if (!await CanManageProjectAsync(projectId, token)) return NotFound();
+        var item = await sender.Send(new GetProjectMcpServerQuery(projectId, id, User.IsInRole("Owner")), token);
+        if (item is null) return NotFound();
+        if (!string.Equals(item.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
+        var result = await sender.Send(new SaveProjectMcpServerCommand(projectId, id, User.IsInRole("Owner"), enabled, item.Settings, ModelState.IsValid), token);
+        if (!result.Success)
+        {
+            SetToolNotice(false, "Unable to update integration availability.");
+            return RedirectToAction(nameof(Profile), new { id, projectId });
+        }
+        SetToolNotice(true, enabled ? "Integration enabled." : "Integration disabled.");
+        return RedirectToAction(nameof(Profile), new { id, projectId });
     }
 
-    [HttpPost("{id:guid}/authentication"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Authentication(
-        Guid id,
-        McpAuthenticationType authenticationType,
-        string? bearerToken,
-        DateOnly? expirationDate,
-        bool removeCredential,
-        CancellationToken token,
-        string? username = null, string? password = null,
-        string? apiKeyHeader = null, string? apiKey = null)
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    [HttpPost("{id:guid}/delete"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id, string confirmationName, CancellationToken token)
     {
-        if (!ModelState.IsValid)
-            return BadRequest();
-
-        try
+        var server = await sender.Send(new GetMcpServerQuery(id), token);
+        if (server is null) return NotFound();
+        if (!string.Equals(server.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
+        if (!await sender.Send(new DeleteMcpServerCommand(id), token))
         {
-            var pending = new PendingMcpConnection("", "", authenticationType, bearerToken, ToExpirationUtc(expirationDate))
-            { Username = username, Password = password, ApiKeyHeader = apiKeyHeader, ApiKey = apiKey };
-            var credential = pending.CreateCredential();
-            var result = (authenticationType, removeCredential) switch
-            {
-                (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey, true) => await sender.Send(new RemoveMcpCredentialCommand(id), token),
-                (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey, false) when credential is not null => await sender.Send(
-                    new SaveMcpCredentialCommand(id, authenticationType, credential, pending.ExpiresAtUtc), token),
-                (McpAuthenticationType.None, false) => await sender.Send(new ConfigureMcpAnonymousCommand(id), token),
-                _ => McpAuthenticationResult.InvalidSettings
-            };
-
-            if (result == McpAuthenticationResult.ServerNotFound)
-                return NotFound();
-
-            var message = result switch
-            {
-                McpAuthenticationResult.Success => "Authentication updated.",
-                McpAuthenticationResult.ConnectionFailed => "Connection with the new credential failed. Existing authentication was not changed.",
-                McpAuthenticationResult.PersistenceConflict => "Authentication could not be saved. Try again.",
-                _ => "Invalid authentication settings."
-            };
-
-            SetToolNotice(result == McpAuthenticationResult.Success, message);
+            SetToolNotice(false, "Unable to delete integration.");
+            return RedirectToAction(nameof(Profile), new { id });
         }
-        catch (Exception ex) when (!token.IsCancellationRequested)
-        {
-            logger.LogWarning("MCP authentication update failed: {ErrorType}", ex.GetType().Name);
-            SetToolNotice(false, "Unable to update authentication.");
-        }
-
-        return RedirectToAction(nameof(Profile), new { id });
+        SetToolNotice(true, "Integration deleted.");
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("{id:guid}/test"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Test(Guid id, CancellationToken token, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
+    public async Task<IActionResult> Test(Guid id, CancellationToken token, Guid? projectId = null, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null)
             return NotFound();
+
+        if (!User.IsInRole("Owner"))
+        {
+            projectId ??= application.ProjectId;
+            if (!projectId.HasValue || !await CanManageProjectAsync(projectId.Value, token)) return NotFound();
+            if (!temporary) return await TestProjectConnectionAsync(id, projectId.Value, token);
+        }
 
         try
         {
@@ -377,7 +386,18 @@ public sealed class McpServersController(
         }
 
         TempData[ButtonLoadingReturn] = id.ToString("D");
-        return RedirectToAction(nameof(Profile), new { id, tab = "playground" });
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "playground" });
+    }
+
+    private async Task<IActionResult> TestProjectConnectionAsync(Guid id, Guid projectId, CancellationToken token)
+    {
+        var result = await sender.Send(new YuMes.Application.ProjectMcpServers.Commands.TestProjectMcpConnectionCommand(
+            projectId, id, User.IsInRole("Owner")), token);
+        if (result.NotFound) return NotFound();
+        if (IsInlineAction) return Ok(new { success = result.Success, message = result.Message });
+        TempData["McpNotice"] = result.Message;
+        TempData["McpNoticeSuccess"] = result.Success;
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "playground" });
     }
 
     private bool IsInlineAction => Request.Headers["X-Requested-With"] == "XMLHttpRequest";

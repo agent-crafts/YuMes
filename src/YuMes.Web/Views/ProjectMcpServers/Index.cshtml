@@ -1,0 +1,9 @@
+@model YuMes.Web.ViewModels.Integrations.ProjectMcpServerListModel
+@{ ViewData["Title"] = "Project integrations"; }
+<section class="agent-studio" aria-labelledby="project-integrations-heading">
+    <a class="btn" asp-controller="Projects" asp-action="Profile" asp-route-id="@Model.ProjectId" asp-route-tab="integrations">Back to project</a>
+    <div class="studio-group-heading">
+        <div><h1 id="project-integrations-heading">Integrations</h1><p>@Model.ProjectName</p></div>
+    </div>
+    <partial name="_List" model="Model" />
+</section>

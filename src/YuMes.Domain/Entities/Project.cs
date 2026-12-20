@@ -16,6 +16,7 @@ public sealed class Project : Base
     public string Name { get; private set; }
     public string? Description { get; private set; }
     public string? LogoUrl { get; private set; }
+    public Guid? ProjectManagerId { get; private set; }
     public bool IsActive { get; private set; } = true;
 
     public static Project Create(string name, string? description = null, string? logoUrl = null)
@@ -34,6 +35,15 @@ public sealed class Project : Base
         Name = newName;
         Description = newDescription;
         LogoUrl = newLogoUrl;
+        MarkUpdated();
+    }
+
+    public void AssignProjectManager(Guid userId)
+    {
+        if (!IsActive) throw new InvalidOperationException("An inactive project cannot be updated.");
+        if (userId == Guid.Empty) throw new ArgumentException("A user identifier is required.", nameof(userId));
+        if (ProjectManagerId == userId) return;
+        ProjectManagerId = userId;
         MarkUpdated();
     }
 

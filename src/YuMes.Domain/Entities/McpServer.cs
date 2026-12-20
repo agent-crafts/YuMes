@@ -26,42 +26,10 @@ public sealed class McpServer : Base
 
     public string Name { get; private set; }
     public string Endpoint { get; private set; }
-    public bool IsEnabled { get; private set; }
+    public bool IsActive { get; private set; } = true;
     public string Icon { get; private set; } = McpServerIcons.Default;
 
     public McpAuthenticationType AuthenticationType { get; private set; }
-    public string? ProtectedCredential { get; private set; }
-    public DateTimeOffset? ExpiresAtUtc { get; private set; }
-
-    public void ConfigureBearerAuthentication(string protectedToken, DateTimeOffset? expiresAtUtc)
-    => ConfigureAuthentication(McpAuthenticationType.BearerToken, protectedToken, expiresAtUtc);
-
-    public void ConfigureAuthentication(McpAuthenticationType authenticationType, string protectedCredential, DateTimeOffset? expiresAtUtc)
-    {
-        if (authenticationType is not (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey))
-            throw new ArgumentOutOfRangeException(nameof(authenticationType));
-        ArgumentException.ThrowIfNullOrWhiteSpace(protectedCredential);
-        if (expiresAtUtc <= DateTimeOffset.UtcNow)
-            throw new ArgumentException("Credential has expired.", nameof(expiresAtUtc));
-        AuthenticationType = authenticationType;
-        ProtectedCredential = protectedCredential;
-        ExpiresAtUtc = expiresAtUtc?.ToUniversalTime();
-        MarkUpdated();
-    }
-
-    public void RemoveCredential()
-    {
-        ProtectedCredential = null;
-        ExpiresAtUtc = null;
-        MarkUpdated();
-    }
-
-    public void ConfigureAnonymousAuthentication()
-    {
-        AuthenticationType = McpAuthenticationType.None;
-        RemoveCredential();
-    }
-
     public static McpServer Create(string name, string endpoint,
         McpAuthenticationType authenticationType = McpAuthenticationType.None,
         string icon = McpServerIcons.Default)
@@ -76,19 +44,10 @@ public sealed class McpServer : Base
         var validatedEndpoint = ValidateEndpoint(endpoint);
         ValidateSettings(authenticationType, icon);
 
-        var connectionChanged = !string.Equals(new Uri(Endpoint).AbsoluteUri,
-            new Uri(validatedEndpoint).AbsoluteUri, StringComparison.Ordinal) || AuthenticationType != authenticationType;
-
         Name = validatedName;
         Endpoint = validatedEndpoint;
         AuthenticationType = authenticationType;
         Icon = icon;
-        if (connectionChanged)
-        {
-            RemoveCredential();
-            Disable();
-        }
-
         MarkUpdated();
     }
 
@@ -100,13 +59,10 @@ public sealed class McpServer : Base
             throw new ArgumentException("Unknown MCP server icon.", nameof(icon));
     }
 
-    public void Enable() => SetEnabled(true);
-    public void Disable() => SetEnabled(false);
-
-    private void SetEnabled(bool isEnabled)
+    public void SoftDelete()
     {
-        if (IsEnabled == isEnabled) return;
-        IsEnabled = isEnabled;
+        if (!IsActive) return;
+        IsActive = false;
         MarkUpdated();
     }
 }

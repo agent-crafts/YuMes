@@ -100,6 +100,8 @@
         busy = true;
         error.hidden = true;
         const button = form.querySelector('button[type="submit"]');
+        const sharedButton = button.matches('[data-action-button]');
+        if (sharedButton) window.YuMesActionButton.start(button);
         button.disabled = true;
         const icon = button.querySelector('[data-save-icon]');
         const spinner = button.querySelector('.save-spinner');
@@ -114,12 +116,17 @@
                 window.location.assign(result.redirect);
                 return;
             }
-            form.closest('[data-add-tool-panel]').innerHTML = await response.text();
+            const updatedPanel = form.closest('[data-add-tool-panel]');
+            updatedPanel.innerHTML = await response.text();
+            const serverError = updatedPanel.querySelector('.studio-error-message[role="alert"]');
+            if (serverError && serverError.textContent.trim()) window.YuMesToast.show(serverError.textContent, true);
         } catch {
             error.textContent = 'Request failed. Check your settings and try again.';
             error.hidden = false;
+            window.YuMesToast.show(error.textContent, true);
         } finally {
             busy = false;
+            if (sharedButton) window.YuMesActionButton.stop(button);
             button.disabled = false;
             if (icon) icon.style.display = '';
             if (spinner) spinner.hidden = true;

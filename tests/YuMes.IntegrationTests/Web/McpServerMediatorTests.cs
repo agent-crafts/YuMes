@@ -40,7 +40,6 @@ public sealed class McpServerMediatorTests
             builder.ConfigureServices(services =>
             {
                 services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(owner));
-                services.AddScoped<IProjectRepository, TestProjects>();
                 services.AddSingleton<IMcpToolDiscovery, TestDiscovery>();
             });
         });
@@ -48,7 +47,7 @@ public sealed class McpServerMediatorTests
         try
         {
             using var client = CreateOwnerClient(factory, owner);
-            const string catalog = "/studio/mcp-servers";
+            const string catalog = "/studio/integration";
             var integrationsHtml = await client.GetStringAsync(catalog);
             Assert.Contains("name=\"icon\"", integrationsHtml);
             Assert.Contains("value=\"github\"", integrationsHtml);
@@ -114,12 +113,10 @@ public sealed class McpServerMediatorTests
                 Assert.NotNull(saved);
                 Assert.Equal(McpAuthenticationType.BearerToken, saved.AuthenticationType);
                 Assert.Equal("github", saved.Icon);
-                Assert.Null(saved.ProtectedCredential);
-                Assert.False(saved.IsEnabled);
+                Assert.True(saved.IsActive);
             }
 
-            Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=false"));
-            Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=true"));
+            Assert.Contains(name, await client.GetStringAsync(catalog));
             Assert.Contains("id=\"integrations-heading\"", integrationsHtml);
             Assert.Contains("Workspace Integrations", integrationsHtml);
             Assert.Contains("Integration name", integrationsHtml);
@@ -128,7 +125,7 @@ public sealed class McpServerMediatorTests
             Assert.Contains("data-add-tool-panel=\"Mcp\"", integrationsHtml);
             Assert.DoesNotContain("data-add-tool-panel=\"Native\"", integrationsHtml);
             Assert.DoesNotContain("tool-catalog-tabs", integrationsHtml);
-            Assert.Matches(@"<a[^>]*href=""/studio/mcp-servers""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/mcp-servers""", integrationsHtml);
+            Assert.Matches(@"<a[^>]*href=""/studio/integration""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/integration""", integrationsHtml);
             var nativeToolsHtml = await client.GetStringAsync("/studio/tools");
             Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
             Assert.Contains("data-add-tool-panel=\"Native\"", nativeToolsHtml);
@@ -139,11 +136,12 @@ public sealed class McpServerMediatorTests
             Assert.DoesNotContain("id=\"add-tool-dialog\"", mcpToolsHtml);
 
             var profileHtml = await client.GetStringAsync(profile);
-            Assert.Contains(">Integrations</a>", profileHtml);
+            Assert.Contains("Integrations", profileHtml);
             Assert.Contains($"href=\"{spriteUrl}#github\"", profileHtml);
             Assert.DoesNotContain("/images/connectors/github.svg", profileHtml);
             Assert.Contains("Integration information", profileHtml);
-            Assert.Contains("Manage integration", profileHtml);
+            Assert.Contains("Delete integration", profileHtml);
+            Assert.DoesNotContain("<h2>Manage integration</h2>", profileHtml);
             Assert.Contains("data-mcp-button-loading=\"Testing…\"", profileHtml);
             Assert.Contains("data-mcp-button-label", profileHtml);
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", profileHtml);
@@ -154,37 +152,11 @@ public sealed class McpServerMediatorTests
             var antiforgeryToken = Regex.Match(profileHtml, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
             Assert.NotEmpty(antiforgeryToken);
 
-            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["__RequestVerificationToken"] = antiforgeryToken,
-                ["confirmationName"] = name,
-                ["enabled"] = "true"
-            });
-            using var response = await client.PostAsync($"{profile}/status", form);
-
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            Assert.Equal(profile, response.Headers.Location?.OriginalString);
-            var enabledProfile = await client.GetStringAsync(profile);
-            Assert.Contains("data-skip-initial-loader=\"true\"", enabledProfile);
-            Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
-            Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
-            Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=false"));
-
-            using var authenticationForm = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["__RequestVerificationToken"] = antiforgeryToken,
-                ["authenticationType"] = "BearerToken",
-                ["bearerToken"] = TestToken
-            });
-            using var authenticationResponse = await client.PostAsync($"{profile}/authentication", authenticationForm);
-
-            Assert.Equal(HttpStatusCode.Redirect, authenticationResponse.StatusCode);
-            Assert.Contains("Authentication updated.", await client.GetStringAsync(authenticationResponse.Headers.Location));
-            Assert.Equal(0, discovery.Calls);
-
             using var testForm = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["__RequestVerificationToken"] = antiforgeryToken
+                ["__RequestVerificationToken"] = antiforgeryToken,
+                ["temporary"] = "true",
+                ["bearerToken"] = TestToken
             });
             using var testResponse = await client.PostAsync($"{profile}/test", testForm);
 
@@ -198,26 +170,15 @@ public sealed class McpServerMediatorTests
             client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
             using var inlineTest = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["__RequestVerificationToken"] = antiforgeryToken
+                ["__RequestVerificationToken"] = antiforgeryToken,
+                ["temporary"] = "true",
+                ["bearerToken"] = TestToken
             });
             using var inlineTestResponse = await client.PostAsync($"{profile}/test", inlineTest);
             Assert.Equal(HttpStatusCode.OK, inlineTestResponse.StatusCode);
             using var inlineResult = JsonDocument.Parse(await inlineTestResponse.Content.ReadAsStringAsync());
             Assert.True(inlineResult.RootElement.GetProperty("success").GetBoolean());
             Assert.Equal(2, discovery.Calls);
-            foreach (var enabled in new[] { false, true })
-            {
-                using var inlineStatus = new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["__RequestVerificationToken"] = antiforgeryToken,
-                    ["confirmationName"] = name,
-                    ["enabled"] = enabled.ToString()
-                });
-                using var inlineStatusResponse = await client.PostAsync($"{profile}/status", inlineStatus);
-                Assert.Equal(HttpStatusCode.OK, inlineStatusResponse.StatusCode);
-                using var statusResult = JsonDocument.Parse(await inlineStatusResponse.Content.ReadAsStringAsync());
-                Assert.Equal(enabled, statusResult.RootElement.GetProperty("enabled").GetBoolean());
-            }
             client.DefaultRequestHeaders.Remove("X-Requested-With");
 
             var editedName = name + " edited";
@@ -230,8 +191,7 @@ public sealed class McpServerMediatorTests
                 var saved = await scope.ServiceProvider.GetRequiredService<IMcpServerRepository>().GetByIdAsync(serverId.Value);
                 Assert.NotNull(saved);
                 Assert.Equal(editedName, saved.Name);
-                Assert.NotNull(saved.ProtectedCredential);
-                Assert.True(saved.IsEnabled);
+                Assert.True(saved.IsActive);
             }
 
             using var invalidForm = EditForm(antiforgeryToken, editedName, "http://example.org/mcp", "BearerToken", "github");
@@ -252,9 +212,7 @@ public sealed class McpServerMediatorTests
                 Assert.NotNull(saved);
                 Assert.Equal(newEndpoint, saved.Endpoint);
                 Assert.Equal(McpAuthenticationType.Basic, saved.AuthenticationType);
-                Assert.Null(saved.ProtectedCredential);
-                Assert.Null(saved.ExpiresAtUtc);
-                Assert.False(saved.IsEnabled);
+                Assert.True(saved.IsActive);
             }
             Assert.Equal(2, discovery.Calls);
 
@@ -297,6 +255,64 @@ public sealed class McpServerMediatorTests
                 servers.Remove(saved);
                 await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
             }
+        }
+    }
+
+    [PostgreSqlFact]
+    public async Task Project_profile_sections_show_project_integrations_beside_navigation()
+    {
+        var owner = User.CreateOwner("project-profile-owner", "project-profile-owner@example.org");
+        var project = Project.Create($"Profile {Guid.NewGuid():N}");
+        var server = McpServer.Create($"Integration {Guid.NewGuid():N}", "https://example.org/mcp");
+        var otherProject = Project.Create($"Other {Guid.NewGuid():N}");
+
+        var connectionString = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES");
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:YuMes"] = connectionString }));
+            builder.ConfigureServices(services => services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(owner)));
+        });
+        await using (var setup = factory.Services.CreateAsyncScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<YuMes.Infrastructure.Persistence.YuMesDbContext>();
+            db.AddRange(project, otherProject, server, ProjectMcpServer.Create(project.Id, server.Id, true, "{}"));
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            using var client = CreateOwnerClient(factory, owner);
+            using var projectRedirect = await client.GetAsync($"/projects/{project.Id}/integrations/{server.Id}");
+            Assert.Equal(HttpStatusCode.Redirect, projectRedirect.StatusCode);
+            var enabledProfile = await client.GetStringAsync(projectRedirect.Headers.Location!);
+            var disabledProfile = await client.GetStringAsync($"/studio/integration/{server.Id}?projectId={otherProject.Id}");
+            var configuration = await client.GetStringAsync($"/studio/integration/{server.Id}?projectId={project.Id}&tab=configurations");
+            Assert.Contains("data-mcp-profile-tab=\"configurations\"", configuration);
+            Assert.Contains("data-mcp-profile-panel=\"configurations\"", configuration);
+            Assert.Contains("data-integration-dialog=\"project-status-dialog\"", enabledProfile);
+            Assert.Contains("Disable for project", enabledProfile);
+            Assert.Contains("data-integration-dialog=\"project-status-dialog\"", disabledProfile);
+            Assert.Contains("Enable for project", disabledProfile);
+            var overview = await client.GetStringAsync($"/Projects/Profile/{project.Id}");
+            Assert.Contains("Project profile sections", overview);
+            Assert.Contains("data-project-profile-panel=\"overview\"", overview);
+            var integrations = await client.GetStringAsync($"/Projects/Profile/{project.Id}?tab=integrations");
+            Assert.Matches(@"data-project-profile-tab=""integrations""[^>]*aria-current=""page""|aria-current=""page""[^>]*data-project-profile-tab=""integrations""", integrations);
+            Assert.Contains(server.Name, integrations);
+            Assert.Contains($"/studio/integration/{server.Id}?projectId={project.Id}", integrations, StringComparison.OrdinalIgnoreCase);
+            var members = await client.GetStringAsync($"/Projects/Profile/{project.Id}?tab=members");
+            Assert.Matches(@"data-project-profile-tab=""members""[^>]*aria-current=""page""|aria-current=""page""[^>]*data-project-profile-tab=""members""", members);
+            Assert.Contains("Assigned members", members);
+        }
+        finally
+        {
+            await using var cleanup = factory.Services.CreateAsyncScope();
+            var db = cleanup.ServiceProvider.GetRequiredService<YuMes.Infrastructure.Persistence.YuMesDbContext>();
+            db.ProjectMcpServers.RemoveRange(db.ProjectMcpServers.Where(x => x.ProjectId == project.Id));
+            await db.SaveChangesAsync();
+            db.McpServers.Remove(server);
+            db.Projects.RemoveRange(project, otherProject);
+            await db.SaveChangesAsync();
         }
     }
 

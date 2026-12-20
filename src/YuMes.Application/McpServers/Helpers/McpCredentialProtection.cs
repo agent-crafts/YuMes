@@ -7,10 +7,10 @@ namespace YuMes.Application.McpServers.Helpers;
 
 internal static class McpCredentialProtection
 {
-    public static string Protect(ISecretProtector protector, Guid serverId, string endpoint,
+    public static string Protect(ISecretProtector protector, Guid projectId, Guid serverId, string endpoint,
         McpAuthenticationType type, McpCredential credential)
     {
-        var purpose = $"mcp:{serverId:D}:{endpoint}";
+        var purpose = $"mcp:{projectId:D}:{serverId:D}:{endpoint}";
         return (type, credential) switch
         {
             (McpAuthenticationType.BearerToken, BearerCredential bearer) =>

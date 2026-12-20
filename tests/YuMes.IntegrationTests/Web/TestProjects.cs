@@ -1,14 +1,16 @@
+using Microsoft.AspNetCore.Http;
 using System.Linq.Expressions;
 using YuMes.Domain.Entities;
+using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.IntegrationTests.Web;
 
-internal sealed class TestProjects : IProjectRepository
+internal sealed class TestProjects(IHttpContextAccessor accessor) : IProjectRepository
 {
     private static readonly ProjectSummary Project = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "Test project", null, null);
     public Task<IReadOnlyList<ProjectSummary>> ListAsync(CancellationToken token) => Task.FromResult<IReadOnlyList<ProjectSummary>>([Project]);
-    public Task<IReadOnlyList<ProjectSummary>> ListAssignedAsync(Guid userId, CancellationToken token) => ListAsync(token);
+    public Task<IReadOnlyList<ProjectSummary>> ListAssignedAsync(Guid userId, CancellationToken token) => Task.FromResult<IReadOnlyList<ProjectSummary>>([Project with { ProjectManagerId = accessor.HttpContext?.User.IsInRole("ProjectManager") == true ? userId : null }]);
     public Task<Project?> GetByIdAsync(Guid id, CancellationToken token = default) => throw new NotSupportedException();
     public Task<Project?> SingleOrDefaultAsync(Expression<Func<Project, bool>> predicate, CancellationToken token = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<Project>> ListAsync(int skip = 0, int take = 50, CancellationToken token = default) => throw new NotSupportedException();
@@ -20,6 +22,9 @@ internal sealed class TestProjects : IProjectRepository
     public Task<ProjectSaveResult> DeleteAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
     public Task<IReadOnlyList<ProjectMemberSummary>> ListMembersAsync(Guid projectId, CancellationToken token) => throw new NotSupportedException();
     public Task<bool> IsAssignedAsync(Guid projectId, Guid userId, CancellationToken token) => Task.FromResult(projectId == Project.Id);
-    public Task<ProjectSaveResult> AssignMemberAsync(Guid projectId, Guid userId, CancellationToken token) => throw new NotSupportedException();
+    public Task<bool> IsAnyManagerAsync(Guid userId, CancellationToken token) => Task.FromResult(false);
+    public Task<bool> IsManagerAsync(Guid projectId, Guid userId, CancellationToken token) => Task.FromResult(projectId == Project.Id);
+    public Task<ProjectSaveResult> SetMemberRoleAsync(Guid projectId, Guid userId, UserRole role, CancellationToken token) => throw new NotSupportedException();
+    public Task<ProjectSaveResult> AssignMemberAsync(Guid projectId, Guid userId, UserRole role, CancellationToken token) => throw new NotSupportedException();
     public Task<ProjectSaveResult> RemoveMemberAsync(Guid projectId, Guid userId, CancellationToken token) => throw new NotSupportedException();
 }

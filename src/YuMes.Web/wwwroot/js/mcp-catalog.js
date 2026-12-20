@@ -1,4 +1,80 @@
 (() => {
+    const credentialForm = document.querySelector('[data-mcp-credential-form]');
+    const credentialSummary = document.querySelector('[data-mcp-credential-summary]');
+    const updateCredential = document.querySelector('[data-mcp-credential-update]');
+    const cancelCredential = document.querySelector('[data-mcp-credential-cancel]');
+    if (credentialForm && credentialSummary && updateCredential && cancelCredential) {
+        updateCredential.addEventListener('click', () => {
+            credentialSummary.hidden = true;
+            credentialForm.hidden = false;
+            credentialForm.querySelector('input:not([type="hidden"])')?.focus();
+        });
+        cancelCredential.addEventListener('click', () => {
+            credentialForm.reset();
+            credentialForm.hidden = true;
+            credentialSummary.hidden = false;
+            updateCredential.focus();
+        });
+    }
+    const saveCredentialDialog = document.getElementById('project-save-credential-dialog');
+    const confirmCredential = saveCredentialDialog?.querySelector('[data-mcp-credential-confirm]');
+    if (credentialForm && saveCredentialDialog && confirmCredential) {
+        let confirmed = false;
+        let saving = false;
+        const cancel = saveCredentialDialog.querySelector('[data-integration-dialog-close]');
+        const spinner = confirmCredential.querySelector('.save-spinner');
+        const icon = confirmCredential.querySelector('[data-save-icon]');
+        const labelNodes = [...confirmCredential.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        const originalLabels = labelNodes.map(node => node.textContent);
+        credentialForm.addEventListener('submit', event => {
+            if (saving) {
+                event.preventDefault();
+                return;
+            }
+            if (confirmed && !event.defaultPrevented) {
+                saving = true;
+                window.YuMesActionButton.start(confirmCredential);
+                confirmCredential.disabled = true;
+                if (cancel) cancel.disabled = true;
+                saveCredentialDialog.setAttribute('aria-busy', 'true');
+                if (icon) icon.style.display = 'none';
+                if (spinner) spinner.hidden = false;
+                labelNodes.forEach(node => { node.textContent = ' Saving…'; });
+                return;
+            }
+            event.preventDefault();
+            if (credentialForm.reportValidity() && !saveCredentialDialog.open) saveCredentialDialog.showModal();
+        });
+        confirmCredential.addEventListener('click', () => {
+            if (saving) return;
+            confirmed = true;
+            credentialForm.requestSubmit();
+            confirmed = false;
+            if (!saving) saveCredentialDialog.close();
+        });
+        saveCredentialDialog.addEventListener('cancel', event => {
+            if (saving) event.preventDefault();
+        });
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted || !saving) return;
+            saving = false;
+            confirmed = false;
+            labelNodes.forEach((node, index) => { node.textContent = originalLabels[index]; });
+            if (icon) icon.style.removeProperty('display');
+            if (spinner) spinner.hidden = true;
+            window.YuMesActionButton.stop(confirmCredential);
+            confirmCredential.disabled = false;
+            if (cancel) cancel.disabled = false;
+            saveCredentialDialog.removeAttribute('aria-busy');
+            saveCredentialDialog.close();
+        });
+    }
+    document.querySelectorAll('[data-integration-dialog]').forEach(button => {
+        button.addEventListener('click', () => document.getElementById(button.dataset.integrationDialog)?.showModal());
+    });
+    document.querySelectorAll('[data-integration-dialog-close]').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog')?.close());
+    });
     const profileTabs = [...document.querySelectorAll('[data-mcp-profile-tab]')];
     const profilePanels = [...document.querySelectorAll('[data-mcp-profile-panel]')];
     if (profileTabs.length && profilePanels.length) {
@@ -101,9 +177,10 @@
         let loadingLabel = form.dataset.mcpButtonLoading;
         const label = button.querySelector('[data-mcp-button-label]');
         const spinner = button.querySelector('.save-spinner');
+        const saveIcon = button.querySelector('[data-save-icon]');
         let originalLabel = label?.textContent;
         const confirmation = form.querySelector('input[data-expected-name]');
-        const cancel = form.querySelector('[data-mcp-manage-close], [data-mcp-discovery-close]');
+        const cancel = form.querySelector('[data-mcp-manage-close], [data-mcp-discovery-close], [data-mcp-dialog-close]');
 
         form.addEventListener('submit', async event => {
             if (event.defaultPrevented) return;
@@ -114,20 +191,27 @@
 
             const inline = form.dataset.mcpInline;
             if (inline) event.preventDefault();
+            const sharedButton = button.matches('[data-action-button]');
+            if (sharedButton) window.YuMesActionButton.start(button);
             button.disabled = true;
             form.setAttribute('aria-busy', 'true');
-            if (!loadingLabel || !label || !spinner) {
+            if (!sharedButton && (!loadingLabel || !label || !spinner)) {
                 button.textContent = 'Working…';
                 return;
             }
 
-            label.textContent = loadingLabel;
-            spinner.hidden = false;
+            if (!sharedButton) {
+                label.textContent = loadingLabel;
+                if (saveIcon) saveIcon.style.display = 'none';
+                spinner.hidden = false;
+            }
             if (confirmation) confirmation.readOnly = true;
             if (cancel) cancel.disabled = true;
             if (!inline) return;
 
-            const output = document.querySelector('[data-mcp-test-output]');
+            const output = form.dataset.mcpTestTarget
+                ? document.getElementById(form.dataset.mcpTestTarget)
+                : document.querySelector('[data-mcp-test-output]');
             const error = form.querySelector('[data-mcp-status-error]') || form.closest('[data-mcp-tools-panel]')?.querySelector('[data-mcp-tools-error]');
             if (error) error.hidden = true;
             const showTest = (success, message) => {
@@ -140,7 +224,17 @@
                 const detail = document.createElement('p');
                 detail.textContent = message;
                 body.append(heading, detail);
-                result.append(body);
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'btn';
+                close.setAttribute('aria-label', 'Dismiss connection status');
+                close.style.marginInlineStart = 'auto';
+                close.textContent = '×';
+                close.addEventListener('click', () => {
+                    result.remove();
+                    button.focus();
+                });
+                result.append(body, close);
                 output.replaceChildren(result);
             };
             let closeDialog = false;
@@ -164,6 +258,10 @@
                     initializeForms(panel);
                     document.dispatchEvent(new CustomEvent('mcp-tools-updated', { detail: panel }));
                     initializeDiscovery();
+                    const notice = panel.querySelector('[data-mcp-import-notice]');
+                    const discoveryError = panel.querySelector('[data-mcp-discovery-error]');
+                    if (notice) { window.YuMesToast.show(notice.textContent); notice.remove(); }
+                    if (discoveryError) window.YuMesToast.show(discoveryError.textContent, true);
                     if (!panel.querySelector('dialog[open]')) panel.querySelector('[data-mcp-discover-trigger] button').focus();
                     return;
                 }
@@ -178,10 +276,7 @@
                     const pill = document.querySelector('[data-mcp-status-pill]');
                     pill.dataset.status = enabled ? 'Active' : 'Disabled';
                     pill.textContent = enabled ? 'Enabled' : 'Disabled';
-                    document.querySelector('[data-mcp-manage-open]').textContent = action + ' integration';
-                    document.querySelector('[data-mcp-management-description]').textContent = enabled
-                        ? 'Disabling this integration prevents its tools from being available to agents. Assignments and permissions are retained.'
-                        : "Allow authorized agents to access this integration's enabled tools again.";
+                    document.querySelector('[data-mcp-manage-open]').textContent = action + ' for workspace';
                     form.querySelector('input[name="enabled"]').value = String(!enabled);
                     document.getElementById('mcp-manage-title').textContent = action + ' ' + confirmation.dataset.expectedName + '?';
                     form.querySelector('[data-mcp-confirmation-message]').className = enabled ? 'studio-delete-message' : 'studio-enable-message';
@@ -198,10 +293,12 @@
             } catch {
                 const message = 'Unable to confirm the result. Check your connection and try again.';
                 if (inline === 'test') showTest(false, message);
-                else { error.textContent = message; error.hidden = false; }
+                else { if (error) { error.textContent = message; error.hidden = false; } window.YuMesToast.show(message, true); }
             } finally {
                 form.removeAttribute('aria-busy');
+                window.YuMesActionButton.stop(button, originalLabel);
                 label.textContent = originalLabel;
+                if (saveIcon) saveIcon.style.removeProperty('display');
                 spinner.hidden = true;
                 button.disabled = inline === 'import' && !form.querySelector('input[name="selected"]:checked:not(:disabled)');
                 if (confirmation) {
@@ -221,7 +318,9 @@
             window.addEventListener('pageshow', event => {
                 if (!event.persisted || form.getAttribute('aria-busy') !== 'true') return;
                 form.removeAttribute('aria-busy');
+                window.YuMesActionButton.stop(button, originalLabel);
                 label.textContent = originalLabel;
+                if (saveIcon) saveIcon.style.removeProperty('display');
                 spinner.hidden = true;
                 button.disabled = false;
                 if (confirmation) {

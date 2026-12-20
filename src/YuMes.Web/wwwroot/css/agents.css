@@ -57,7 +57,7 @@
     .studio-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .studio-agent-card {
-    min-height: 120px;
+    min-height: 110px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -156,7 +156,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 .studio-profile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .studio-profile-identity > div { min-width: 0; }
-.studio-profile-hero h1 { margin: 2px 0 4px; font-size: 20px; line-height: 1.2;  }
+.studio-profile-hero h1 { margin: 2px 0 4px; font-size: 18px; line-height: 1.2;  }
 .studio-profile-labels, .studio-profile-panel-heading, .studio-profile-history, .studio-row-actions {
     display: flex;
     flex-wrap: wrap;
@@ -768,3 +768,30 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 /* Integration profile sections switch locally without navigation. */
 [data-mcp-profile-panel][hidden] { display: none; }
+
+.mcp-management-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--studio-card-gap);
+}
+.mcp-management-actions { display: flex; margin-block-start: 12px; }
+@media (max-width: 720px) {
+    .mcp-management-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.mcp-project-credential-form { padding: 0; }
+
+.mcp-credential-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+
+[data-mcp-credential-form][hidden], [data-mcp-credential-summary][hidden] { display: none; }
+
+.mcp-project-credentials .studio-footer { border-top: 0; padding-block-start: 0; margin-block-start: 24px; }
+
+.mcp-test-action > .studio-card-actions { margin-block-start: 24px; }
+
+.mcp-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.mcp-expiration-badge[data-expiration="valid"] { background: #e8f4eb; color: #24633b; }
+.mcp-expiration-badge[data-expiration="warning"] { background: #fff3d6; color: #855500; }
+.mcp-expiration-badge[data-expiration="expired"] { background: #fce9e7; color: #9b3028; }
+
+[aria-labelledby="project-integrations-heading"] > .studio-profile-description { margin-block-end: 16px; }

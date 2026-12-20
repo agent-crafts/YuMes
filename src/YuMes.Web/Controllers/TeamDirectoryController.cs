@@ -5,7 +5,6 @@ using YuMes.Application.TeamDirectory.Commands;
 using YuMes.Application.TeamDirectory.Queries;
 using YuMes.Domain.Repositories;
 using YuMes.Web.Authentication;
-using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 

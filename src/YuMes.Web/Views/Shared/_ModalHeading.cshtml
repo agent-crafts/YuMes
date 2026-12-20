@@ -1,0 +1,10 @@
+@model YuMes.Web.ViewModels.Shared.ModalModel
+<div class="studio-dialog-heading">
+    <h2 id="@Model.TitleId" style="display:flex;align-items:center;gap:8px">
+        @if (!string.IsNullOrWhiteSpace(Model.Icon))
+        {
+            @await Html.PartialAsync("_SidebarIcon", Model.Icon)
+        }
+        @Model.Title
+    </h2>
+</div>

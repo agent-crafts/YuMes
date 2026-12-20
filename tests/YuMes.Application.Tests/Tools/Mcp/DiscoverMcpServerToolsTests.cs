@@ -23,8 +23,7 @@ public sealed class DiscoverMcpServerToolsTests
     [Fact]
     public async Task Bearer_server_passes_its_id_as_the_credential_reference()
     {
-        var server = McpServer.Create("Test server", "https://example.org/mcp");
-        server.ConfigureBearerAuthentication("protected-test-token", null);
+        var server = McpServer.Create("Test server", "https://example.org/mcp", YuMes.Domain.Enums.McpAuthenticationType.BearerToken);
         var discovery = new RecordingDiscovery();
         var credentials = new TestCredentialProvider();
         var query = new DiscoverMcpServerToolsHandler(discovery, credentials);
@@ -35,21 +34,6 @@ public sealed class DiscoverMcpServerToolsTests
         Assert.Equal(new McpConnectionOptions(new Uri(server.Endpoint), server.Id.ToString("D")),
             discovery.AuthenticatedConnection);
         Assert.Same(credentials, discovery.CredentialProvider);
-    }
-
-    [Fact]
-    public async Task Bearer_server_without_a_credential_is_rejected_before_discovery()
-    {
-        var server = McpServer.Create("Test server", "https://example.org/mcp");
-        server.ConfigureBearerAuthentication("protected-test-token", null);
-        server.RemoveCredential();
-        var discovery = new RecordingDiscovery();
-        var query = new DiscoverMcpServerToolsHandler(discovery, new TestCredentialProvider());
-
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await query.Handle(new DiscoverMcpServerToolsQuery(server), CancellationToken.None));
-
-        Assert.Null(discovery.AnonymousEndpoint);
-        Assert.Null(discovery.AuthenticatedConnection);
     }
 
     private sealed class RecordingDiscovery : IMcpToolDiscovery

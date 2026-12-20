@@ -27,6 +27,10 @@
             <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "overview")</span>
             <h2>No projects yet</h2>
             <p>@(User.IsInRole("Owner") ? "Add a project to organize your engineering work." : "No projects have been assigned to you.")</p>
+            @if (User.IsInRole("Owner"))
+            {
+                <button type="button" class="btn primary" data-project-dialog="project-create" aria-haspopup="dialog" aria-controls="project-create">@await Html.PartialAsync("_SidebarIcon", "overview") Add project</button>
+            }
         </div>
     }
     else
@@ -42,7 +46,7 @@
                     <li class="panel studio-agent-card">
                         <div class="studio-person">
                             <span class="studio-icon">
-                            @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.ProjectForm.IsSafeLogo(project.LogoUrl))
+                            @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.Projects.ProjectForm.IsSafeLogo(project.LogoUrl))
                             { <img src="@project.LogoUrl" alt="" width="32" height="32" referrerpolicy="no-referrer" /> }
                             else { @await Html.PartialAsync("_SidebarIcon", "overview") }
                             </span>

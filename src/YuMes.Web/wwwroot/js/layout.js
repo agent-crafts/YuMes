@@ -33,23 +33,45 @@ document.querySelectorAll('.user-avatar img').forEach(image => {
 
 const savingButtons = new WeakMap();
 function setSaving(form, button, saving) {
-    if (saving) savingButtons.set(button, button.getAttribute('aria-label'));
-    button.disabled = saving;
+    if (button.matches('[data-action-button]')) {
+        if (saving) {
+            window.YuMesActionButton.start(button);
+            form.setAttribute('aria-busy', 'true');
+        } else {
+            window.YuMesActionButton.stop(button);
+            form.removeAttribute('aria-busy');
+        }
+        return;
+    }
     if (saving) {
+        const label = form.dataset.loadingLabel || 'Saving changes';
+        savingButtons.set(button, {
+            nodes: [...button.childNodes],
+            ariaLabel: button.getAttribute('aria-label'),
+            minWidth: button.style.minWidth
+        });
+        button.style.minWidth = button.getBoundingClientRect().width + 'px';
+        const spinner = document.createElement('span');
+        spinner.className = 'save-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        button.replaceChildren(spinner, document.createTextNode(' ' + label + (label.endsWith('…') ? '' : '…')));
+        button.setAttribute('aria-label', label);
+        button.disabled = true;
         form.setAttribute('aria-busy', 'true');
-        button.setAttribute('aria-label', 'Saving changes');
     } else {
+        const previous = savingButtons.get(button);
+        if (!previous) return;
+        button.replaceChildren(...previous.nodes);
+        button.style.minWidth = previous.minWidth;
+        if (previous.ariaLabel === null) button.removeAttribute('aria-label');
+        else button.setAttribute('aria-label', previous.ariaLabel);
+        button.disabled = false;
         form.removeAttribute('aria-busy');
-        const label = savingButtons.get(button);
-        if (label === null) button.removeAttribute('aria-label');
-        else button.setAttribute('aria-label', label);
         savingButtons.delete(button);
     }
-    button.querySelector('[data-save-icon]').toggleAttribute('hidden', saving);
-    button.querySelector('.save-spinner').hidden = !saving;
 }
 
-const saveFormSelector = '[data-access-save], [data-agent-save], [data-tool-save]';
+const saveFormSelector = '[data-access-save], [data-agent-save], [data-tool-save], [data-confirmation-save]';
 document.addEventListener('submit', event => {
     const form = event.target;
     if (event.defaultPrevented || !form.matches(saveFormSelector)) return;
@@ -60,16 +82,11 @@ document.addEventListener('submit', event => {
 window.addEventListener('pageshow', () => {
     document.querySelectorAll(saveFormSelector).forEach(form => {
         const button = form.querySelector('button[type="submit"]');
-        if (savingButtons.has(button)) setSaving(form, button, false);
+        if (savingButtons.has(button) || button?.matches('[data-action-button]')) setSaving(form, button, false);
     });
 });
 
-document.querySelectorAll('[data-toast], [data-access-toast], [data-agent-toast]').forEach(toast => {
-    toast.querySelector('[data-dismiss-toast]').addEventListener('click', () => toast.remove());
-    if (!toast.classList.contains('toast-error')) window.setTimeout(() => {
-        if (!toast.contains(document.activeElement)) toast.remove();
-    }, 5000);
-});
+
 
 const projectSelector = document.getElementById('sidebar-project');
 projectSelector?.addEventListener('change', () => {
