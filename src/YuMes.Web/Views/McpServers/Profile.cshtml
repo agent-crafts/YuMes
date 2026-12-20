@@ -185,7 +185,7 @@
                         {
                             <div class="studio-footer">
                                 <form asp-controller="ProjectMcpServers" asp-action="Test" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post" data-mcp-submit data-mcp-inline="test" data-mcp-button-loading="Testing…" data-mcp-test-target="project-credential-test-output">
-                                    <button class="btn" type="submit"><span class="save-spinner" hidden aria-hidden="true"></span><span data-mcp-button-label>Test Connection</span></button>
+                                    <partial name="_ActionButton" model='YuMes.Web.ViewModels.ActionButtonModel.Test("")' />
                                 </form>
                                 <button class="btn primary" type="button" data-mcp-credential-update aria-controls="project-credential-form">Update credential</button>
                                 <button class="btn studio-danger" type="button" data-integration-dialog="project-remove-credential-dialog" aria-haspopup="dialog" aria-controls="project-remove-credential-dialog">Remove credential</button>
@@ -237,7 +237,7 @@
                                 </div>
                                 <div class="studio-footer">
                                     <button class="btn" type="button" data-integration-dialog-close autofocus><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> Cancel</button>
-                                    <button class="btn primary" type="button" data-mcp-credential-confirm><partial name="_SaveButtonIndicator" /> @(projectItem.HasCredential ? "Confirm update" : "Confirm save")</button>
+                                    <partial name="_ActionButton" model='(YuMes.Web.ViewModels.ActionButtonModel.Confirm(projectItem.HasCredential ? "Confirm update" : "Confirm save", projectItem.HasCredential ? "Updating…" : "Saving…") with { Type = "button", CredentialConfirm = true })' />
                                 </div>
                             </div>
                         </dialog>
@@ -274,7 +274,7 @@
                     { <div class="studio-field"><label for="test-header">Header name</label><input id="test-header" name="apiKeyHeader" required maxlength="128" placeholder="X-API-Key" /></div><div class="studio-field"><label for="test-key">API key</label><input id="test-key" name="apiKey" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
                     <input type="hidden" name="temporary" value="true" />
                         <div class="studio-card-actions" style="justify-content: flex-end">
-                            <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Test connection</span></button>
+                            <partial name="_ActionButton" model="YuMes.Web.ViewModels.ActionButtonModel.Test()" />
                         </div>
                     </form>
                     }
@@ -282,7 +282,7 @@
                     {
                         <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
                             <div class="studio-card-actions">
-                                <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Test connection</span></button>
+                                <partial name="_ActionButton" model="YuMes.Web.ViewModels.ActionButtonModel.Test()" />
                             </div>
                         </form>
                     }
