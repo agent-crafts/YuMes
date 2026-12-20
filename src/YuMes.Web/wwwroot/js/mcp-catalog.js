@@ -20,20 +20,51 @@
     const confirmCredential = saveCredentialDialog?.querySelector('[data-mcp-credential-confirm]');
     if (credentialForm && saveCredentialDialog && confirmCredential) {
         let confirmed = false;
+        let saving = false;
+        const cancel = saveCredentialDialog.querySelector('[data-integration-dialog-close]');
+        const spinner = confirmCredential.querySelector('.save-spinner');
+        const icon = confirmCredential.querySelector('[data-save-icon]');
+        const labelNodes = [...confirmCredential.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        const originalLabels = labelNodes.map(node => node.textContent);
         credentialForm.addEventListener('submit', event => {
-            if (confirmed) {
-                confirmed = false;
+            if (saving) {
+                event.preventDefault();
+                return;
+            }
+            if (confirmed && !event.defaultPrevented) {
+                saving = true;
+                confirmCredential.disabled = true;
+                if (cancel) cancel.disabled = true;
+                saveCredentialDialog.setAttribute('aria-busy', 'true');
+                if (icon) icon.hidden = true;
+                if (spinner) spinner.hidden = false;
+                labelNodes.forEach(node => { node.textContent = ' Saving…'; });
                 return;
             }
             event.preventDefault();
             if (credentialForm.reportValidity() && !saveCredentialDialog.open) saveCredentialDialog.showModal();
         });
         confirmCredential.addEventListener('click', () => {
-            saveCredentialDialog.close();
-            if (!credentialForm.reportValidity()) return;
+            if (saving) return;
             confirmed = true;
             credentialForm.requestSubmit();
             confirmed = false;
+            if (!saving) saveCredentialDialog.close();
+        });
+        saveCredentialDialog.addEventListener('cancel', event => {
+            if (saving) event.preventDefault();
+        });
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted || !saving) return;
+            saving = false;
+            confirmed = false;
+            labelNodes.forEach((node, index) => { node.textContent = originalLabels[index]; });
+            if (icon) icon.hidden = false;
+            if (spinner) spinner.hidden = true;
+            confirmCredential.disabled = false;
+            if (cancel) cancel.disabled = false;
+            saveCredentialDialog.removeAttribute('aria-busy');
+            saveCredentialDialog.close();
         });
     }
     document.querySelectorAll('[data-integration-dialog]').forEach(button => {
