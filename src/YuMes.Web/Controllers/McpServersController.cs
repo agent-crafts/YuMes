@@ -13,7 +13,7 @@ using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 
-[Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+[Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
 [Route("studio/mcp-servers")]
 public sealed class McpServersController(
     ISender sender,
@@ -24,6 +24,7 @@ public sealed class McpServersController(
     private const string ToolForm = "~/Views/McpServers/Forms/_McpToolForm.cshtml";
     private const string ButtonLoadingReturn = "McpButtonLoadingReturn";
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet]
     public async Task<IActionResult> Index([FromServices] YuMes.Application.McpServers.Queries.ListMcpServersHandler handler, CancellationToken token, bool? enabled = null)
     {
@@ -43,9 +44,11 @@ public sealed class McpServersController(
             : servers);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("connect")]
     public IActionResult Connect() => RedirectToAction(nameof(Index));
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("register"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(string name, string endpoint,
         McpAuthenticationType authenticationType, string icon, CancellationToken token)
@@ -69,6 +72,7 @@ public sealed class McpServersController(
         return PartialView("~/Views/McpServers/Forms/_McpRegistrationForm.cshtml");
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("discover"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Discover(
         string name,
@@ -113,6 +117,7 @@ public sealed class McpServersController(
         }
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("import"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Import(
         string name,
@@ -162,8 +167,17 @@ public sealed class McpServersController(
         return PartialView(ToolForm);
     }
 
+    private async Task<bool> CanManageProjectAsync(Guid projectId, CancellationToken token)
+    {
+        if (User.IsInRole("Owner"))
+            return await HttpContext.RequestServices.GetRequiredService<YuMes.Application.Projects.Queries.GetProjectHandler>().HandleAsync(projectId, token) is not null;
+        return application.UserId is Guid userId &&
+            await HttpContext.RequestServices.GetRequiredService<YuMes.Application.Projects.Queries.CheckProjectManagementHandler>()
+                .HandleAsync(projectId, userId, token);
+    }
+
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Profile(Guid id, CancellationToken token)
+    public async Task<IActionResult> Profile(Guid id, CancellationToken token, Guid? projectId = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null)
@@ -173,15 +187,17 @@ public sealed class McpServersController(
         ViewData["SkipInitialPageLoader"] = Guid.TryParse(TempData[ButtonLoadingReturn]?.ToString(), out var target) &&
             target == id;
 
-        if (application.ProjectId is Guid projectId)
+        projectId ??= application.ProjectId;
+        if (projectId.HasValue && await CanManageProjectAsync(projectId.Value, token))
         {
-            var item = await projectIntegrations.GetAsync(projectId, id, token);
-            ViewData["SelectedProjectIntegration"] = item;
+            ViewData["SelectedProjectIntegration"] = await projectIntegrations.GetAsync(projectId.Value, id, token);
             ViewData["SelectedProjectId"] = projectId;
         }
+        else if (!User.IsInRole("Owner")) return NotFound();
         return View(server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, string name, string endpoint,
         McpAuthenticationType authenticationType, string icon, CancellationToken token)
@@ -212,6 +228,7 @@ public sealed class McpServersController(
         return View(nameof(Profile), server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}/tools")]
     public async Task<IActionResult> CatalogTools(Guid id, CancellationToken token)
     {
@@ -221,6 +238,7 @@ public sealed class McpServersController(
         return View("CatalogTools", server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/discover-tools"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DiscoverTools(Guid id, CancellationToken token)
     {
@@ -245,6 +263,7 @@ public sealed class McpServersController(
         return View("CatalogTools", server);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/add-tools"), ValidateAntiForgeryToken]
     public async Task<IActionResult> AddTools(Guid id, string[] selected, CancellationToken token)
     {
@@ -277,6 +296,7 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(CatalogTools), new { id });
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/remove-tool"), ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveTool(Guid id, Guid toolId, string confirmationName, CancellationToken token)
     {
@@ -292,15 +312,16 @@ public sealed class McpServersController(
     [HttpPost("{id:guid}/project-status"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ProjectStatus(Guid id, Guid projectId, bool enabled, string confirmationName, CancellationToken token)
     {
-        if (application.ProjectId != projectId) return NotFound();
+        if (!await CanManageProjectAsync(projectId, token)) return NotFound();
         var item = await projectIntegrations.GetAsync(projectId, id, token);
         if (item is null) return NotFound();
         if (!string.Equals(item.Name, confirmationName, StringComparison.Ordinal)) return BadRequest();
         var result = await projectIntegrations.HandleAsync(new(projectId, id, enabled, item.Settings), token);
         if (result != YuMes.Application.ProjectMcpServers.ProjectMcpServerResult.Saved) return BadRequest();
-        return RedirectToAction(nameof(Profile), new { id });
+        return RedirectToAction(nameof(Profile), new { id, projectId });
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id, string confirmationName, CancellationToken token)
     {
@@ -311,6 +332,7 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/test"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Test(Guid id, CancellationToken token, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
     {

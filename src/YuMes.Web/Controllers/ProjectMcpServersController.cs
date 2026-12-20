@@ -33,12 +33,7 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
     public async Task<IActionResult> Profile(Guid projectId, Guid serverId, CancellationToken token)
     {
         if (!await CanManageAsync(projectId, token)) return NotFound();
-        var item = await integrations.GetAsync(projectId, serverId, token);
-        if (item is null) return NotFound();
-        var project = (await projects.HandleAsync(projectId, token))!;
-        using var json = JsonDocument.Parse(item.Settings);
-        var formatted = JsonSerializer.Serialize(json.RootElement, new JsonSerializerOptions { WriteIndented = true });
-        return View(new ProjectMcpServerProfileModel(project.Id, project.Name, item, item.IsEnabled, formatted));
+        return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId });
     }
 
     [HttpPost("{serverId:guid}")]
@@ -53,7 +48,7 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
         if (result == ProjectMcpServerResult.Saved)
         {
             TempData["ProjectMcpServerSaved"] = true;
-            return RedirectToAction(nameof(Profile), new { projectId, serverId, tab = "configurations" });
+            return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
         }
         ViewData["Error"] = result switch
         {
@@ -62,7 +57,8 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
             _ => "Enter a JSON object with unique names and string values within the size limit."
         };
         var project = (await projects.HandleAsync(projectId, token))!;
-        return View("Profile", new ProjectMcpServerProfileModel(project.Id, project.Name, item, enabled, settings ?? ""));
+        TempData["ProjectMcpServerCredentialNotice"] = ViewData["Error"]?.ToString();
+        return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
     }
     [HttpPost("{serverId:guid}/credential")]
     public async Task<IActionResult> Credential(Guid projectId, Guid serverId, string? bearerToken,
@@ -81,7 +77,7 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
             : credential is not null && await credentials.SaveAsync(projectId, serverId, credential, pending.ExpiresAtUtc, token));
         TempData["ProjectMcpServerCredentialNotice"] = saved ? "Credential updated." :
             "Unable to update credentials. Save the project configuration first and check the authentication settings.";
-        return RedirectToAction(nameof(Profile), new { projectId, serverId, tab = "configurations" });
+        return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
     }
 
 }
