@@ -155,6 +155,10 @@
                     else
                     {
                         <div data-mcp-credential-summary>
+                        @if (projectItem.HasCredential)
+                        {
+                            <div id="project-credential-test-output" aria-live="polite"></div>
+                        }
                         <dl class="studio-metadata mcp-credential-summary">
                             <div><dt>Type</dt><dd>@(projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken ? "Bearer token" : projectItem.AuthenticationType.ToString())</dd></div>
                             <div><dt>Credential</dt><dd>@(projectItem.HasCredential ? projectItem.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured" : "Not configured")</dd></div>
@@ -162,7 +166,6 @@
                         </dl>
                         @if (projectItem.HasCredential)
                         {
-                            <div id="project-credential-test-output" aria-live="polite"></div>
                             <div class="studio-footer">
                                 <form asp-controller="ProjectMcpServers" asp-action="Test" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post" data-mcp-submit data-mcp-inline="test" data-mcp-button-loading="Testing…" data-mcp-test-target="project-credential-test-output">
                                     <button class="btn" type="submit"><span class="save-spinner" hidden aria-hidden="true"></span><span data-mcp-button-label>Test Connection</span></button>
