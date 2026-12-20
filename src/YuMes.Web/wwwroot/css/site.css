@@ -1161,3 +1161,21 @@ input[type="checkbox"]:disabled { cursor: not-allowed; }
 .studio-icon svg.integration-brand-icon, .studio-agent-card .studio-icon svg.integration-brand-icon { width: 20px; height: 20px; }
 .icon-picker-option input:checked + .icon-picker-tile { border-color: #41694c; background: #e5efdf; }
 .icon-picker-option input:focus-visible + .icon-picker-tile { outline: 2px solid #dfab36; outline-offset: 1px; }
+
+/* Shared action buttons keep the icon, spinner and label on one line. */
+.btn[data-action-button] {
+    display: inline-flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+.btn[data-action-button] > [data-action-icon] {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+.btn[data-action-button] > .save-spinner { flex: 0 0 auto; }
+.btn[data-action-button] > .save-spinner[hidden] { display: none; }
