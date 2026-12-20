@@ -47,10 +47,10 @@
     @if (User.IsInRole("Owner")) { <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" /> }
     @if (User.IsInRole("Owner"))
     {
-        <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
+        <shared-modal id="mcp-manage-dialog" aria-labelledby="mcp-manage-title">
             <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirmation-save data-loading-label="Deleting integration">
 
-                <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
+                <partial name="_ModalHeading" model='new ModalModel("mcp-manage-title", $"{statusAction} {Model.Name}?", "trash")' />
                 <div data-mcp-confirmation-message class="studio-delete-message">
                     <p data-mcp-confirmation-description>This integration will be removed from the workspace catalog and its tools will become unavailable in every project.</p>
                     <dl class="studio-metadata studio-confirmation-details">
@@ -68,16 +68,16 @@
                     <partial name="_ActionButton" model='(ActionButtonModel.Delete("Confirm " + statusAction.ToLowerInvariant()) with { Disabled = true })' />
                 </div>
             </form>
-        </dialog>
+        </shared-modal>
     }
     @if (projectItem is not null && projectId.HasValue)
     {
         var enable = !projectItem.IsEnabled;
-        <dialog id="project-status-dialog" class="studio-profile-dialog" aria-labelledby="project-status-title">
+        <shared-modal id="project-status-dialog" aria-labelledby="project-status-title">
             <form class="studio-form" asp-action="ProjectStatus" asp-route-id="@Model.Id" method="post" data-confirmation-save data-loading-label="Updating integration">
                 <input type="hidden" name="projectId" value="@projectId" />
                 <input type="hidden" name="enabled" value="@enable.ToString().ToLowerInvariant()" />
-                <div class="studio-dialog-heading"><h2 id="project-status-title">@(enable ? "Enable" : "Disable") @Model.Name?</h2></div>
+                <partial name="_ModalHeading" model='new ModalModel("project-status-title", $"{(enable ? "Enable" : "Disable")} {Model.Name}?", "check")' />
                 <div class="@(enable ? "studio-enable-message" : "studio-delete-message")">
                     <p>@(enable ? "Authorized agents can use this integration’s enabled tools in the selected project." : "Agents will lose access to this integration’s tools in the selected project. Other projects retain their settings.")</p>
                     <dl class="studio-metadata studio-confirmation-details">
@@ -94,7 +94,7 @@
                     <partial name="_ActionButton" model='(ActionButtonModel.Confirm(enable ? "Confirm enable" : "Confirm disable", enable ? "Enabling…" : "Disabling…") with { Variant = enable ? "primary" : "studio-danger", Disabled = true })' />
                 </div>
             </form>
-        </dialog>
+        </shared-modal>
     }
     <div class="integration-settings-layout">
         <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
@@ -190,10 +190,10 @@
                                 <button class="btn primary" type="button" data-mcp-credential-update aria-controls="project-credential-form">Update credential</button>
                                 <button class="btn studio-danger" type="button" data-integration-dialog="project-remove-credential-dialog" aria-haspopup="dialog" aria-controls="project-remove-credential-dialog">Remove credential</button>
                             </div>
-                            <dialog id="project-remove-credential-dialog" class="studio-profile-dialog" aria-labelledby="project-remove-credential-title" aria-describedby="project-remove-credential-description">
+                            <shared-modal id="project-remove-credential-dialog" aria-labelledby="project-remove-credential-title" aria-describedby="project-remove-credential-description">
                                 <form class="studio-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post" data-confirmation-save data-loading-label="Removing credential">
                                     <input type="hidden" name="remove" value="true" />
-                                    <div class="studio-dialog-heading"><h2 id="project-remove-credential-title">Remove credential?</h2></div>
+                                    <partial name="_ModalHeading" model='new ModalModel("project-remove-credential-title", "Remove credential?", "trash")' />
                                     <div class="studio-delete-message" id="project-remove-credential-description">
                                         <p>Remove the stored credential for @Model.Name from this project. Authenticated connections will require a new credential. This does not revoke the credential at its provider.</p>
                                     </div>
@@ -202,7 +202,7 @@
                                         <partial name="_ActionButton" model='(ActionButtonModel.Delete("Confirm removal") with { LoadingLabel = "Removing…" })' />
                                     </div>
                                 </form>
-                            </dialog>
+                            </shared-modal>
                         }
                         </div>
                         <form id="project-credential-form" data-mcp-credential-form hidden="@projectItem.HasCredential" class="studio-form mcp-project-credential-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
@@ -229,9 +229,9 @@
                                 }
                             </div>
                         </form>
-                        <dialog id="project-save-credential-dialog" class="studio-profile-dialog" aria-labelledby="project-save-credential-title" aria-describedby="project-save-credential-description">
+                        <shared-modal id="project-save-credential-dialog" aria-labelledby="project-save-credential-title" aria-describedby="project-save-credential-description">
                             <div class="studio-form">
-                                <div class="studio-dialog-heading"><h2 id="project-save-credential-title" style="display:flex;align-items:center;gap:8px">@await Html.PartialAsync("_SidebarIcon", projectItem.HasCredential ? "edit" : "shield-check") @(projectItem.HasCredential ? "Update credential?" : "Save credential?")</h2></div>
+                                <partial name="_ModalHeading" model='new ModalModel("project-save-credential-title", projectItem.HasCredential ? "Update credential?" : "Save credential?", projectItem.HasCredential ? "edit" : "shield-check")' />
                                 <div class="studio-enable-message" id="project-save-credential-description">
                                     <p>@(projectItem.HasCredential ? $"Replace the stored credential for {Model.Name} in this project? Future authenticated connections will use the new credential." : $"Save the credential for {Model.Name} in this project? Authorized connections will use this credential.")</p>
                                 </div>
@@ -240,7 +240,7 @@
                                     <partial name="_ActionButton" model='(YuMes.Web.ViewModels.Shared.ActionButtonModel.Confirm(projectItem.HasCredential ? "Confirm update" : "Confirm save", projectItem.HasCredential ? "Updating…" : "Saving…") with { Type = "button", CredentialConfirm = true })' />
                                 </div>
                             </div>
-                        </dialog>
+                        </shared-modal>
                     }
                 </section>
             </div>

@@ -15,9 +15,9 @@
             @if (ViewData["DiscoveryError"] is string error) { <p role="alert">@error</p> }
             @if (ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
             {
-                <dialog id="mcp-discovered-tools" class="studio-profile-dialog" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>
+                <shared-modal id="mcp-discovered-tools" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>
                     <form class="studio-form" asp-controller="McpServers" asp-action="AddTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discovery-selection data-mcp-inline="import" data-mcp-button-loading="Importing…">
-                        <div class="studio-dialog-heading"><h2 id="mcp-discovered-title">Add MCP tools</h2></div>
+                        <partial name="_ModalHeading" model='new ModalModel("mcp-discovered-title", "Add MCP tools", "check")' />
                         <div class="tool-connected-summary">
                             <strong>@Model.Name</strong>
                             <span class="tool-connected-status">Connected</span>
@@ -56,7 +56,7 @@
                             <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Import", "Importing…") with { Disabled = true })' />
                         </div>
                     </form>
-                </dialog>
+                </shared-modal>
             }
             @if (tools.Count == 0) { <p>No tools imported. Discover available tools to get started.</p> }
             <ul class="mcp-tool-list" role="list">
@@ -78,10 +78,10 @@
             @foreach (var tool in tools)
             {
                 if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
-                <dialog id="remove-@tool.ToolId" class="studio-profile-dialog" aria-labelledby="remove-title-@tool.ToolId">
+                <shared-modal id="remove-@tool.ToolId" aria-labelledby="remove-title-@tool.ToolId">
                     <form class="studio-form" asp-controller="McpServers" asp-action="RemoveTool" asp-route-id="@Model.Id" method="post" data-mcp-submit>
                         <input type="hidden" name="toolId" value="@tool.ToolId" />
-                        <div class="studio-dialog-heading"><h2 id="remove-title-@tool.ToolId">Delete @detail.DisplayName?</h2></div>
+                        <partial name="_ModalHeading" model='new ModalModel($"remove-title-{tool.ToolId}", $"Delete {detail.DisplayName}?", "trash")' />
                         <div class="studio-delete-message">
                             <p>This tool will be removed from the catalog and cannot be executed. Its record is retained.</p>
                             <dl class="studio-metadata studio-confirmation-details">
@@ -97,6 +97,6 @@
                             <partial name="_ActionButton" model='(ActionButtonModel.Delete("Confirm delete") with { Disabled = true })' />
                         </div>
                     </form>
-                </dialog>
+                </shared-modal>
             }
         </section>
