@@ -780,3 +780,5 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 }
 
 .mcp-project-credential-form { padding: 0; }
+
+.mcp-credential-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
