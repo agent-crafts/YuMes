@@ -57,6 +57,7 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
             _ => "Enter a JSON object with unique names and string values within the size limit."
         };
         var project = (await projects.HandleAsync(projectId, token))!;
+        TempData["ProjectMcpServerCredentialNoticeError"] = true;
         TempData["ProjectMcpServerCredentialNotice"] = ViewData["Error"]?.ToString();
         return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
     }
@@ -82,6 +83,7 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
                 : "Check the integration endpoint, project credentials and connectivity, then try again.";
         }
         if (Request.Headers["X-Requested-With"] == "XMLHttpRequest") return Ok(new { success, message });
+        TempData["ProjectMcpServerCredentialNoticeError"] = !success;
         TempData["ProjectMcpServerCredentialNotice"] = message;
         return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
     }
@@ -101,7 +103,8 @@ public sealed class ProjectMcpServersController(IApplicationContext application,
         var saved = ModelState.IsValid && (remove
             ? await credentials.RemoveAsync(projectId, serverId, token)
             : credential is not null && await credentials.SaveAsync(projectId, serverId, credential, pending.ExpiresAtUtc, token));
-        TempData["ProjectMcpServerCredentialNotice"] = saved ? "Credential updated." :
+        TempData["ProjectMcpServerCredentialNoticeError"] = !saved;
+        TempData["ProjectMcpServerCredentialNotice"] = saved ? (remove ? "Credential removed." : item.HasCredential ? "Credential updated." : "Credential saved.") :
             "Unable to update credentials. Save the project configuration first and check the authentication settings.";
         return RedirectToAction("Profile", "McpServers", new { id = serverId, projectId, tab = "configurations" });
     }
