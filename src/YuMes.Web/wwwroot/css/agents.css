@@ -788,3 +788,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-project-credentials .studio-footer { border-top: 0; padding-block-start: 0; margin-block-start: 24px; }
 
 .mcp-test-action > .studio-card-actions { margin-block-start: 24px; }
+
+.mcp-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.mcp-expiration-badge[data-expiration="valid"] { background: #e8f4eb; color: #24633b; }
+.mcp-expiration-badge[data-expiration="warning"] { background: #fff3d6; color: #855500; }
+.mcp-expiration-badge[data-expiration="expired"] { background: #fce9e7; color: #9b3028; }
