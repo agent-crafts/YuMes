@@ -32,7 +32,7 @@
 
                 <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
                 <div data-mcp-confirmation-message class="studio-delete-message">
-                    <p data-mcp-confirmation-description>@(Model.IsActive ? "This integration and its tools will no longer be available." : "Existing assignments and permissions will apply again to enabled tools.")</p>
+                    <p data-mcp-confirmation-description>This integration will be removed from the workspace catalog and its tools will become unavailable in every project.</p>
                     <dl class="studio-metadata studio-confirmation-details">
                         <div><dt>Name</dt><dd>@Model.Name</dd></div>
                         <div><dt>Host</dt><dd>@(new Uri(Model.Endpoint).Host)</dd></div>
@@ -56,14 +56,21 @@
             <form class="studio-form" asp-action="ProjectStatus" asp-route-id="@Model.Id" method="post">
                 <input type="hidden" name="projectId" value="@projectId" />
                 <input type="hidden" name="enabled" value="@enable.ToString().ToLowerInvariant()" />
-                <h2 id="project-status-title">@(enable ? "Enable" : "Disable") integration for project</h2>
-                <div class="studio-field">
+                <div class="studio-dialog-heading"><h2 id="project-status-title">@(enable ? "Enable" : "Disable") @Model.Name?</h2></div>
+                <div class="@(enable ? "studio-enable-message" : "studio-delete-message")">
+                    <p>@(enable ? "Authorized agents can use this integration’s enabled tools in the selected project." : "Agents will lose access to this integration’s tools in the selected project. Other projects retain their settings.")</p>
+                    <dl class="studio-metadata studio-confirmation-details">
+                        <div><dt>Name</dt><dd>@Model.Name</dd></div>
+                        <div><dt>Host</dt><dd>@(new Uri(Model.Endpoint).Host)</dd></div>
+                    </dl>
+                </div>
+                <div class="studio-field studio-confirmation-field">
                     <label for="project-status-name">Type the integration’s exact name to confirm</label>
                     <input id="project-status-name" name="confirmationName" required data-expected-name="@Model.Name" autocomplete="off" />
                 </div>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-integration-dialog-close>Cancel</button>
-                    <button type="submit" class="btn primary" disabled>Confirm</button>
+                    <button type="submit" class="btn @(enable ? "primary" : "studio-danger")" disabled>@await Html.PartialAsync("_SidebarIcon", "check") Confirm @(enable ? "enable" : "disable")</button>
                 </div>
             </form>
         </dialog>
@@ -85,20 +92,26 @@
                     <div><dt>Authentication</dt><dd>@(Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None ? "Anonymous" : Model.AuthenticationType.ToString())</dd></div>
                 </dl>
             </section>
-            <section class="panel studio-profile-panel">
-                <h2>Manage Integration</h2>
-                <div class="studio-card-actions">
-                    @if (projectItem is not null && projectId.HasValue)
-                    {
-                        <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
-                    }
-                    @if (User.IsInRole("Owner"))
-                    {
+            @if (projectItem is not null && projectId.HasValue)
+            {
+                <section class="panel studio-profile-panel">
+                    <h2>Project availability</h2>
+                    <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
+                    <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
+                </section>
+            }
+            else
+            {
+                <p>Select a project to change this integration’s availability.</p>
+            }
+            @if (User.IsInRole("Owner"))
+            {
+                <section class="panel studio-profile-panel">
+                    <h2>Delete integration</h2>
+                    <p>Remove this integration from the workspace catalog. Its tools will become unavailable in every project.</p>
                     <button type="button" class="btn studio-danger" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">Delete integration</button>
-                    }
-                </div>
-                @if (projectItem is null) { <p>Select a project to change its integration status.</p> }
-            </section>
+                </section>
+            }
             </div>
             <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
                 <section class="panel studio-profile-panel">
