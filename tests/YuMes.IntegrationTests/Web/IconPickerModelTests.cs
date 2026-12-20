@@ -1,5 +1,11 @@
 using YuMes.Domain.Catalogs;
-using YuMes.Web.ViewModels;
+using YuMes.Web.ViewModels.Shared;
+using YuMes.Web.ViewModels.Agents;
+using YuMes.Web.ViewModels.Authentication;
+using YuMes.Web.ViewModels.Departments;
+using YuMes.Web.ViewModels.Integrations;
+using YuMes.Web.ViewModels.Projects;
+using YuMes.Web.ViewModels.Teams;
 
 namespace YuMes.IntegrationTests.Web;
 
