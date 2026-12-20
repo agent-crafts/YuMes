@@ -57,7 +57,7 @@
     .studio-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .studio-agent-card {
-    min-height: 120px;
+    min-height: 110px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -794,4 +794,4 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-expiration-badge[data-expiration="warning"] { background: #fff3d6; color: #855500; }
 .mcp-expiration-badge[data-expiration="expired"] { background: #fce9e7; color: #9b3028; }
 
-.project-mcp-server-grid .studio-agent-card { min-height: 110px; }
+[aria-labelledby="project-integrations-heading"] > .studio-profile-description { margin-block-end: 16px; }
