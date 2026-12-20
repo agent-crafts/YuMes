@@ -153,7 +153,7 @@
                     {
                         <p>Credential: @(projectItem.HasCredential ? projectItem.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured" : "Not configured")</p>
                         <p>Expiration (UTC): @(projectItem.ExpiresAtUtc?.ToString("u") ?? "Not specified")</p>
-                        <form class="studio-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
+                        <form class="studio-form mcp-project-credential-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
                             @if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
                             {
                                 <div class="studio-field"><label for="project-token">Bearer token</label><input id="project-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" /></div>
