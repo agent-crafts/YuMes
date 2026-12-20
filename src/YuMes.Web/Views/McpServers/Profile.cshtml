@@ -163,7 +163,7 @@
                                 <form asp-controller="ProjectMcpServers" asp-action="Test" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post" data-mcp-submit data-mcp-inline="test" data-mcp-button-loading="Testing…" data-mcp-test-target="project-credential-test-output">
                                     <button class="btn" type="submit"><span class="save-spinner" hidden aria-hidden="true"></span><span data-mcp-button-label>Test Connection</span></button>
                                 </form>
-                                <button class="btn primary" type="button" data-mcp-credential-update aria-controls="project-credential-form">Update</button>
+                                <button class="btn primary" type="button" data-mcp-credential-update aria-controls="project-credential-form">Update credential</button>
                                 <button class="btn studio-danger" type="button" data-integration-dialog="project-remove-credential-dialog" aria-haspopup="dialog" aria-controls="project-remove-credential-dialog">Remove credential</button>
                             </div>
                             <div id="project-credential-test-output" aria-live="polite"></div>
