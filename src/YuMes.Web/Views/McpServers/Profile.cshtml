@@ -181,7 +181,7 @@
                         <form id="project-credential-form" data-mcp-credential-form hidden="@projectItem.HasCredential" class="studio-form mcp-project-credential-form" asp-controller="ProjectMcpServers" asp-action="Credential" asp-route-projectId="@projectId" asp-route-serverId="@projectItem.ServerId" method="post">
                             @if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
                             {
-                                <div class="studio-field"><label for="project-token">Bearer token</label><input id="project-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" /></div>
+                                <div class="studio-field"><label for="project-token">Bearer token</label><input id="project-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" required /></div>
                             }
                             else if (projectItem.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.Basic)
                             {
