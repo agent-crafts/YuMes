@@ -4,7 +4,10 @@ using YuMes.Domain.Enums;
 namespace YuMes.Domain.Repositories;
 
 public sealed record ProjectMcpServerItem(Guid ServerId, string Name, string Icon,
-    bool IsEnabled, string Settings, McpAuthenticationType AuthenticationType, bool HasCredential, DateTimeOffset? ExpiresAtUtc);
+    bool IsEnabled, string Settings, McpAuthenticationType AuthenticationType, bool HasCredential, DateTimeOffset? ExpiresAtUtc)
+{
+    public int ToolCount { get; init; }
+}
 
 public interface IProjectMcpServerRepository
 {
