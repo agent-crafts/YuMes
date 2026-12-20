@@ -50,6 +50,10 @@
                                     var credential = credentials.GetValueOrDefault(server.Id) ?? new YuMes.Domain.Repositories.ProjectMcpServerItem(server.Id, server.Name, server.Icon, false, "", server.AuthenticationType, false, null);
                                     @await Html.PartialAsync("_McpCredentialExpirationBadge", credential)
                                 }
+                                @if (credentials.TryGetValue(server.Id, out var integration))
+                                {
+                                    @await Html.PartialAsync("_McpToolCountBadge", integration.ToolCount)
+                                }
                             </div>
                             <div class="studio-card-actions">
                                 <a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@server.Id" aria-label="View integration" title="View integration">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
