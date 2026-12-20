@@ -23,14 +23,13 @@ public class FreshMigrationTests
             "20261217140000_initMcpServers",
             "20261217150000_initTools",
             "20261217160000_initMigrations",
-            "20261220081832_AddProjectMcpServers",
-            "20261220085016_MoveMcpCredentialsToProject"
+            "20261220081832_AddProjectMcpServers"
         };
         Assert.Equal(
             expectedMigrationIds,
             migrationsAssembly.Migrations.Keys.OrderBy(id => id, StringComparer.Ordinal));
 
-        foreach (var migrationId in expectedMigrationIds.Take(5))
+        foreach (var migrationId in expectedMigrationIds)
         {
             var migration = migrationsAssembly.CreateMigration(
                 migrationsAssembly.Migrations[migrationId],

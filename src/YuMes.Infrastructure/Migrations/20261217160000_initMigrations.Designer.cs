@@ -380,10 +380,8 @@ namespace YuMes.Infrastructure.Migrations
                     b.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)").HasColumnName("name");
                     b.Property<string>("Endpoint").IsRequired().HasMaxLength(2048).HasColumnType("character varying(2048)").HasColumnName("endpoint");
                     b.Property<string>("Icon").IsRequired().ValueGeneratedOnAdd().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("icon").HasDefaultValue("tool-mcp");
-                    b.Property<bool>("IsEnabled").HasColumnType("boolean").HasColumnName("is_enabled");
+                    b.Property<bool>("IsActive").HasColumnType("boolean").HasColumnName("is_active");
                     b.Property<int>("AuthenticationType").HasColumnType("integer").HasColumnName("authentication_type");
-                    b.Property<string>("ProtectedCredential").HasColumnType("text").HasColumnName("protected_credential");
-                    b.Property<DateTimeOffset?>("ExpiresAtUtc").HasColumnType("timestamp with time zone").HasColumnName("expires_at_utc");
                     b.HasKey("Id").HasName("pk_mcp_servers");
                     b.ToTable("mcp_servers");
                 });

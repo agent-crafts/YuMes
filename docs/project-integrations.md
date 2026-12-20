@@ -6,4 +6,6 @@ An MCP tool is available to an agent only when the server and the project integr
 
 Project settings are currently stored as a string-valued JSON object. Integration-specific validation and consumption of settings by tools remain future work. Do not store credentials in project settings. Credentials are protected using the project, server and endpoint as the protection purpose. Changing the shared endpoint or authentication type clears project credentials and disables the affected project connections.
 
-The project integration migration creates `project_mcp_servers`. The credential migration requires any legacy shared credentials to be removed after a secure migration plan is agreed, because a shared credential cannot be assigned to a project automatically. Existing projects have no enabled integrations until explicitly configured. Review and apply the migration to the intended database through the documented deployment process.
+The `AddProjectMcpServers` migration creates `project_mcp_servers` with project credentials and expiration columns. The initial MCP server migration creates the shared catalog with `is_active`. These migrations target a fresh database.
+
+Review and apply the migrations to the intended database through the documented deployment process.
