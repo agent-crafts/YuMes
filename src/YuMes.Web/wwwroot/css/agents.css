@@ -785,4 +785,4 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 [data-mcp-credential-form][hidden], [data-mcp-credential-summary][hidden] { display: none; }
 
-.mcp-project-credentials .studio-footer { border-top: 0; padding-block-start: 0; margin-block-start: 12px; }
+.mcp-project-credentials .studio-footer { border-top: 0; padding-block-start: 0; margin-block-start: 24px; }
