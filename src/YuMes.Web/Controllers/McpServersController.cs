@@ -34,13 +34,14 @@ public sealed class McpServersController(
         var servers = await handler.HandleAsync(token);
         var projectId = application.ProjectId;
         var configurations = projectId is Guid id
-            ? (await projectIntegrations.ListAsync(id, token)).ToDictionary(x => x.ServerId, x => x.IsEnabled)
-            : new Dictionary<Guid, bool>();
+            ? (await projectIntegrations.ListAsync(id, token)).ToDictionary(x => x.ServerId)
+            : new Dictionary<Guid, YuMes.Domain.Repositories.ProjectMcpServerItem>();
         ViewData["ProjectId"] = projectId;
-        ViewData["IntegrationStatuses"] = configurations;
+        ViewData["IntegrationStatuses"] = configurations.ToDictionary(x => x.Key, x => x.Value.IsEnabled);
+        ViewData["IntegrationCredentials"] = configurations;
         ViewData["EnabledFilter"] = enabled;
         return View(projectId.HasValue && enabled.HasValue
-            ? servers.Where(s => configurations.GetValueOrDefault(s.Id) == enabled.Value).ToArray()
+            ? servers.Where(s => (configurations.GetValueOrDefault(s.Id)?.IsEnabled ?? false) == enabled.Value).ToArray()
             : servers);
     }
 
