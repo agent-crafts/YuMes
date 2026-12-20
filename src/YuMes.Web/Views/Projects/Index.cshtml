@@ -29,7 +29,7 @@
             <p>@(User.IsInRole("Owner") ? "Add a project to organize your engineering work." : "No projects have been assigned to you.")</p>
             @if (User.IsInRole("Owner"))
             {
-                <button type="button" class="btn primary" data-project-dialog="project-create" aria-haspopup="dialog" aria-controls="project-create">Add project</button>
+                <button type="button" class="btn primary" data-project-dialog="project-create" aria-haspopup="dialog" aria-controls="project-create">@await Html.PartialAsync("_SidebarIcon", "overview") Add project</button>
             }
         </div>
     }
