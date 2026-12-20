@@ -1066,7 +1066,7 @@ html.yumes-loading #yumes-page-loader { display:flex; position:fixed; inset:0; z
     .mobile-brand.brand { display:flex; margin:0; font-size:26px; color:var(--ink); gap:8px; min-width:0; }
     .mobile-brand-copy { display:flex; flex-direction:column; min-width:0; gap:2px; }
     .mobile-brand-name { display:flex; align-items:center; gap:6px; line-height:1; }
-    .mobile-brand-logo { box-sizing:content-box; flex-shrink:0; padding:5px; background:#13231d; border-radius:8px; }
+    .mobile-brand .yumes-brand-mark { box-sizing:content-box; flex-shrink:0; padding:5px; background:#13231d; border-radius:8px; }
     .mobile-brand .os { background:#13231d; color:var(--lime); border-color:#13231d; }
     .mobile-account { display:grid; place-items:center; }
     #open-signout { background:#e6ebe3; color:#13231d; border:0; border-radius:10px; padding:4px; min-width:44px; min-height:44px; }
@@ -1078,7 +1078,7 @@ html.yumes-loading #yumes-page-loader { display:flex; position:fixed; inset:0; z
 }
 
 /* Keep the loader mark legible over the translucent page overlay. */
-#yumes-page-loader > svg { box-sizing:content-box; flex-shrink:0; padding:12px; background:#13231d; border-radius:20px; }
+#yumes-page-loader > .yumes-brand-mark { box-sizing:content-box; flex-shrink:0; padding:12px; background:#13231d; border-radius:20px; }
 
 @media (max-width:720px) {
     .mobile-bottom-nav::before { content:""; position:absolute; inset:0; z-index:-1; background:#e6ebe3; mask-image:radial-gradient(circle 34px at 50% 0, transparent 33px, #000 34px); pointer-events:none; }
@@ -1116,10 +1116,7 @@ html.yumes-loading #yumes-page-loader { display:flex; position:fixed; inset:0; z
 
 /* Sidebar sizing is owned here, not by Razor utility classes. */
 #sidebar > .brand { font-size: 23px; gap: 8px; }
-#sidebar > .brand .mark { height: 31px; }
-#sidebar > .brand .mark i { width: 5px; height: 15px; }
-#sidebar > .brand .mark i:nth-child(2) { height: 25px; }
-#sidebar > .brand .mark i:last-child { height: 19px; }
+#sidebar > .brand .yumes-brand-mark { flex-shrink: 0; }
 #sidebar .sidebar-navigation nav > :is(a, span[role="link"]) {
     font-size: 13px;
     padding: 7px 10px;
@@ -1136,3 +1133,31 @@ html.yumes-loading #yumes-page-loader { display:flex; position:fixed; inset:0; z
 /* Shared checkbox interaction states. */
 input[type="checkbox"]:enabled { cursor: pointer; }
 input[type="checkbox"]:disabled { cursor: not-allowed; }
+
+/* Shared palette for member avatars and connector icons. */
+.icon-picker-row { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+.icon-picker-name { flex: 1; min-width: 0; }
+.icon-picker-name input { width: 100%; }
+.icon-picker { position: relative; flex: none; }
+.icon-picker-trigger { display: grid; place-items: center; width: var(--modal-control-height, 42px); height: var(--modal-control-height, 42px); box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; color: var(--green); background: #fff; }
+.icon-picker-trigger::-webkit-details-marker { display: none; }
+.icon-picker-trigger:focus-visible { outline: 2px solid #dfab36; outline-offset: 2px; }
+.icon-picker-preview { display: grid; place-items: center; }
+.icon-picker-preview img { width: calc(var(--modal-control-height, 42px) - 8px); height: calc(var(--modal-control-height, 42px) - 8px); object-fit: contain; border-radius: 6px; }
+.icon-picker-preview svg { width: 22px; height: 22px; }
+.icon-picker-popover { position: fixed; z-index: 5; inset: auto; margin: 0; width: min(320px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 12px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0002; box-sizing: border-box; overflow: hidden; }
+.icon-picker-popover:popover-open { display: flex; flex-direction: column; }
+@supports not selector(:popover-open) {
+    .icon-picker[open] .icon-picker-popover { display: flex; flex-direction: column; }
+}
+.icon-picker-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; margin-top: 8px; max-height: 230px; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 3px; }
+.icon-picker-option { position: relative; display: grid; place-items: center; cursor: pointer; margin: 0; }
+.icon-picker-option input[type=radio] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+.icon-picker-option .icon-picker-tile { display: grid; place-items: center; width: 100%; min-height: 44px; border: 2px solid transparent; border-radius: 8px; padding: 2px; color: var(--green); background: #f5f7f2; }
+.icon-picker-tile img { width: 40px; height: 40px; object-fit: contain; }
+.icon-picker-tile svg { width: 24px; height: 24px; }
+.icon-picker-compact-images .icon-picker-preview img { width: 22px; height: 22px; border-radius: 0; }
+.icon-picker-compact-images .icon-picker-tile img { width: 24px; height: 24px; }
+.studio-icon svg.integration-brand-icon, .studio-agent-card .studio-icon svg.integration-brand-icon { width: 20px; height: 20px; }
+.icon-picker-option input:checked + .icon-picker-tile { border-color: #41694c; background: #e5efdf; }
+.icon-picker-option input:focus-visible + .icon-picker-tile { outline: 2px solid #dfab36; outline-offset: 1px; }

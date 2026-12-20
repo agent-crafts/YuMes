@@ -1,0 +1,15 @@
+@model YuMes.Domain.Entities.McpServer
+@{ ViewData["Title"] = "MCP tools"; }
+<section class="agent-studio studio-profile">
+    <div class="panel studio-profile-panel">
+        <a asp-controller="Tools" asp-action="Index" asp-route-type="Mcp" asp-route-serverId="@Model.Id">Back to Tools catalog</a>
+        <h1>@Model.Name — Tools</h1>
+    </div>
+    @if (TempData["McpToolsNotice"] is string notice)
+    {
+        var error = TempData["McpToolsNoticeError"] is true;
+        <partial name="_Toast" model="(notice, error)" />
+    }
+    <partial name="~/Views/McpServers/_ToolsPanel.cshtml" model="Model" />
+</section>
+@section Scripts { <script defer src="~/js/tool-schema.js" asp-append-version="true"></script> <script defer src="~/js/delete-name-confirmation.js" asp-append-version="true"></script> <script defer src="~/js/mcp-catalog.js" asp-append-version="true"></script> }

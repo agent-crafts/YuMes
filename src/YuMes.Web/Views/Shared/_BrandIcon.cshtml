@@ -1,0 +1,10 @@
+@model string
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
+@{
+    var spritePath = Url.Content(YuMes.Web.ViewModels.IconPickerModel.BrandSpritePath);
+    var spriteUrl = FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, spritePath);
+    var href = $"{spriteUrl}#{Model}";
+}
+<svg class="integration-brand-icon" width="20" height="20" aria-hidden="true" focusable="false">
+    <use href="@href" width="100%" height="100%" />
+</svg>

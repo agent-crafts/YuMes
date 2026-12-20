@@ -1,0 +1,12 @@
+@model string
+@{
+    var icon = YuMes.Web.ViewModels.IconPickerModel.ForMcpServerIcon(Model);
+}
+@if (icon.BrandSymbol is string symbol)
+{
+    @await Html.PartialAsync("_BrandIcon", symbol)
+}
+else
+{
+    @await Html.PartialAsync("_SidebarIcon", icon.SvgIcon ?? YuMes.Domain.Catalogs.McpServerIcons.Default)
+}

@@ -1,0 +1,102 @@
+@model YuMes.Domain.Entities.McpServer
+@{
+    var details = ((IReadOnlyList<YuMes.Domain.Entities.Tool>)ViewData["ToolDetails"]!).ToDictionary(t => t.Id);
+    var tools = (IReadOnlyList<YuMes.Domain.Entities.McpTool>)ViewData["RemoteTools"]!;
+}
+<section class="panel studio-profile-panel" data-mcp-tools-panel>
+            <div class="studio-profile-panel-heading">
+                <div><h2>Tools</h2><p class="studio-card-role">@tools.Count imported</p></div>
+                <form asp-controller="McpServers" asp-action="DiscoverTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discover-trigger data-mcp-inline="discover" data-mcp-button-loading="Discovering…">
+                    <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Sync / Add tools</span></button>
+                </form>
+            </div>
+            <p data-mcp-tools-error role="alert" hidden></p>
+            @if (ViewData["ImportNotice"] is string importNotice) { <p role="status">@importNotice</p> }
+            @if (ViewData["DiscoveryError"] is string error) { <p role="alert">@error</p> }
+            @if (ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
+            {
+                <dialog id="mcp-discovered-tools" class="studio-profile-dialog" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>
+                    <form class="studio-form" asp-controller="McpServers" asp-action="AddTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discovery-selection data-mcp-inline="import" data-mcp-button-loading="Importing…">
+                        <div class="studio-dialog-heading"><h2 id="mcp-discovered-title">Add MCP tools</h2></div>
+                        <div class="tool-connected-summary">
+                            <strong>@Model.Name</strong>
+                            <span class="tool-connected-status">Connected</span>
+                            <span class="tool-connected-endpoint">@Model.Endpoint</span>
+                        </div>
+                        <div class="tool-discovery-header">
+                            <h3 class="tool-discovery-heading">Discovered tools (@discovered.Count)</h3>
+                            <input type="search" class="tool-discovery-filter" data-discovery-filter aria-label="Filter tools by name" placeholder="Filter tools…" autocomplete="off" />
+                            <label class="tool-discovery-select-all"><input type="checkbox" data-discovery-all /> Select all</label>
+                        </div>
+                        <div class="tool-discovery-list" role="group" aria-label="Discovered tools">
+                            @foreach (var item in discovered)
+                            {
+                                var imported = tools.Any(t => t.RemoteName == item.Name);
+                                <div class="tool-permission-option tool-discovery-option">
+                                    <div class="tool-discovery-details">
+                                        <strong>@(System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(item.Name.Replace('_', ' ')))</strong>
+                                        <partial name="~/Views/McpServers/Forms/_DiscoveredToolSchema.cshtml" model="item" />
+                                        <span class="tool-discovery-description">@item.Description</span>
+                                        @if (imported) { <span class="tool-discovery-name">Already imported</span> }
+                                    </div>
+                                    <input type="checkbox" aria-label="Select @item.Name" name="selected" value="@item.Name" checked="@imported" disabled="@imported" />
+                                </div>
+                            }
+                        </div>
+                        @if (discovered.Count == 0) { <p>No tools were returned.</p> }
+                        @foreach (var missing in tools.Where(t => !discovered.Any(d => d.Name == t.RemoteName)))
+                        {
+                            <p>@missing.RemoteName — Unavailable remotely</p>
+                        }
+                        <p data-discovery-empty hidden role="status">No matching tools.</p>
+                        <p class="tool-selection-count" aria-live="polite" data-selection-count>0 tools selected</p>
+                        <p data-mcp-status-error role="alert" hidden></p>
+                        <div class="studio-footer">
+                            <button type="button" class="btn" data-mcp-discovery-close>Cancel</button>
+                            <button class="btn primary" type="submit" disabled><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Import</span></button>
+                        </div>
+                    </form>
+                </dialog>
+            }
+            @if (tools.Count == 0) { <p>No tools imported. Discover available tools to get started.</p> }
+            <ul class="mcp-tool-list" role="list">
+                @foreach (var tool in tools)
+                {
+                    <li class="panel mcp-tool-row">
+                        <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
+                        <div class="mcp-tool-identity">
+                            <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId">@tool.RemoteName</a></h3>
+                            <p class="studio-card-role">MCP Tool</p>
+                        </div>
+                        <div class="mcp-tool-actions">
+                            <a class="btn studio-icon-button" asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
+                            <button type="button" class="btn studio-icon-button studio-danger-link" data-mcp-dialog-open aria-controls="remove-@tool.ToolId" aria-haspopup="dialog" aria-label="Delete tool" title="Delete tool">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @foreach (var tool in tools)
+            {
+                if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
+                <dialog id="remove-@tool.ToolId" class="studio-profile-dialog" aria-labelledby="remove-title-@tool.ToolId">
+                    <form class="studio-form" asp-controller="McpServers" asp-action="RemoveTool" asp-route-id="@Model.Id" method="post" data-mcp-submit>
+                        <input type="hidden" name="toolId" value="@tool.ToolId" />
+                        <div class="studio-dialog-heading"><h2 id="remove-title-@tool.ToolId">Delete @detail.DisplayName?</h2></div>
+                        <div class="studio-delete-message">
+                            <p>This tool will be removed from the catalog and cannot be executed. Its record is retained.</p>
+                            <dl class="studio-metadata studio-confirmation-details">
+                                <div><dt>Name</dt><dd>@detail.DisplayName</dd></div>
+                            </dl>
+                        </div>
+                        <div class="studio-field studio-confirmation-field">
+                            <label for="confirm-@tool.ToolId">Type the tool’s exact name to confirm</label>
+                            <input id="confirm-@tool.ToolId" name="confirmationName" maxlength="100" required autocomplete="off" spellcheck="false" data-expected-name="@detail.DisplayName" autofocus />
+                        </div>
+                        <div class="studio-footer">
+                            <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
+                            <button type="submit" class="btn studio-danger" disabled><partial name="_SaveButtonIndicator" /> Confirm delete</button>
+                        </div>
+                    </form>
+                </dialog>
+            }
+        </section>

@@ -31,6 +31,9 @@ public class UserAccessTests
     [InlineData("Guest", "/Home/Index", HttpStatusCode.Redirect)]
     [InlineData("Guest", "/studio/agents", HttpStatusCode.Redirect)]
     [InlineData("User", "/studio/agents", HttpStatusCode.Forbidden)]
+    [InlineData("Guest", "/studio/mcp-servers", HttpStatusCode.Redirect)]
+    [InlineData("User", "/studio/mcp-servers", HttpStatusCode.Forbidden)]
+    [InlineData("ProjectManager", "/studio/mcp-servers", HttpStatusCode.Forbidden)]
     [InlineData("Inactive", "/studio/agents", HttpStatusCode.Redirect)]
     [InlineData("User", "/", HttpStatusCode.OK)]
     [InlineData("User", "/TeamDirectory", HttpStatusCode.Forbidden)]
@@ -72,6 +75,9 @@ public class UserAccessTests
             var html = await response.Content.ReadAsStringAsync();
             Assert.Contains("Test project", html);
             Assert.Contains("project-management-heading", html);
+            Assert.Contains("<span>Teams</span>", html);
+            Assert.DoesNotContain("id=\"administration-heading\"", html);
+            Assert.DoesNotContain("id=\"settings-heading\"", html);
             Assert.DoesNotContain("id=\"project-create\"", html);
             Assert.DoesNotContain("id=\"agent-studio-heading\"", html);
         }
@@ -84,7 +90,26 @@ public class UserAccessTests
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("id=\"agent-studio-heading\""));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("<span>Agents</span>"));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("<span>Tools</span>"));
+            Assert.Equal(scenario == "Owner", sidebar[0].Contains("<span>Integrations</span>"));
+            Assert.Equal(scenario == "Owner", sidebar[0].Contains("href=\"/studio/mcp-servers\""));
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("id=\"settings-heading\""));
+            Assert.Equal(scenario == "Owner", sidebar[0].Contains("id=\"administration-heading\""));
+            var navigation = sidebar[0].Split("<div class=\"sidebar-navigation\">", 2)[1].Split("<div class=\"sidefoot\">", 2)[0];
+            var labels = System.Text.RegularExpressions.Regex.Matches(navigation, @"<span>([^<]+)</span>")
+                .Select(match => match.Groups[1].Value).ToArray();
+            var expectedLabels = scenario == "Owner"
+                ? new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations", "Projects", "Teams",
+                    "Agents", "Skills", "Tools", "Integrations", "Workflows", "Knowledge", "Users", "Departments",
+                    "Roles &amp; Permissions", "Audit Logs", "Models" }
+                : new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations" };
+            Assert.Equal(expectedLabels, labels);
+            var headings = System.Text.RegularExpressions.Regex.Matches(navigation, @"class=""navlabel"">([^<]+)</div>")
+                .Select(match => match.Groups[1].Value).ToArray();
+            Assert.Equal(scenario == "Owner"
+                ? new[] { "WORKSPACE", "PROJECT MANAGEMENT", "AGENT STUDIO", "ADMINISTRATION", "SETTINGS" }
+                : new[] { "WORKSPACE" }, headings);
+            var unavailable = System.Text.RegularExpressions.Regex.Matches(navigation, "aria-disabled=\"true\"").Count;
+            Assert.Equal(scenario == "Owner" ? 10 : 4, unavailable);
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("href=\"/settings/users\""));
             Assert.Contains("class=\"avatar user-avatar\"", sidebar[0]);
             Assert.Contains("<strong>YuMes tester</strong>", sidebar[0]);

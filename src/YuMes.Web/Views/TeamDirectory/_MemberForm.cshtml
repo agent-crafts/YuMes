@@ -4,29 +4,12 @@
         <div asp-validation-summary="All" role="alert"></div>
         <div class="studio-fields">
         <div class="studio-field studio-wide">
-            <div class="td-name-row">
-                <div class="studio-field td-name-field">
+            <div class="icon-picker-row">
+                <div class="studio-field icon-picker-name">
                     <label for="Name">Name</label>
                     <input id="Name" name="Name" autofocus value="@Model.Form.Name" required maxlength="100" />
                 </div>
-                <details class="td-avatar-dropdown" data-avatar-picker>
-                    <summary class="td-avatar-trigger" aria-label="Choose member avatar" title="Choose member avatar">
-                        <img data-avatar-preview src="@(YuMes.Domain.Entities.TeamMemberAvatars.IsValid(Model.Form.Icon) ? Url.Content("~/images/avatars/" + Model.Form.Icon + ".svg") : Url.Content("~/images/avatars/avatar-01.svg"))" alt="" width="32" height="32" hidden="@(!YuMes.Domain.Entities.TeamMemberAvatars.IsValid(Model.Form.Icon))" />
-                        <span data-avatar-placeholder hidden="@(YuMes.Domain.Entities.TeamMemberAvatars.IsValid(Model.Form.Icon))" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "users")</span>
-                    </summary>
-                    <div class="td-avatar-popover">
-                        <strong>Choose avatar</strong>
-                        <div class="td-avatar-options" role="group" aria-label="Available avatars">
-                            @foreach (var avatar in YuMes.Domain.Entities.TeamMemberAvatars.All)
-                            {
-                                <label class="td-avatar-option">
-                                    <input type="radio" name="Icon" value="@avatar" checked="@(Model.Form.Icon == avatar)" required aria-label="@avatar" />
-                                    <img src="@Url.Content("~/images/avatars/" + avatar + ".svg")" alt="" width="44" height="44" />
-                                </label>
-                            }
-                        </div>
-                    </div>
-                </details>
+                @await Html.PartialAsync("_IconPicker", YuMes.Web.ViewModels.IconPickerModel.ForTeamMember(Model.Form.Icon))
             </div>
         </div>
         <div class="studio-field studio-wide"><label for="ReportsToId">Reports to</label><select id="ReportsToId" name="ReportsToId">

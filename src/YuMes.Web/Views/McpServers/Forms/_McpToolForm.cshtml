@@ -1,0 +1,36 @@
+<ol class="tool-discovery-steps" aria-label="Connection progress">
+    <li aria-current="step"><span>1</span> Connection</li>
+    <li><span>2</span> Select tools</li>
+</ol>
+@if (ViewData["Error"] is string error) { <p class="studio-error-message" role="alert">@error</p> }
+<form class="studio-form" asp-controller="McpServers" asp-action="Discover" method="post" data-add-tool-submit>
+    <input type="hidden" name="dialog" value="true" />
+    <div class="studio-field"><label for="add-mcp-name">Integration name</label><input id="add-mcp-name" name="name" required maxlength="100" value="@ViewData["Name"]" /></div>
+    <div class="studio-field"><label for="add-mcp-endpoint">Endpoint</label><input id="add-mcp-endpoint" name="endpoint" type="url" required maxlength="2048" placeholder="https://example.com/mcp" value="@ViewData["Endpoint"]" /></div>
+    <div class="studio-field">
+        <label for="add-mcp-auth">Authentication</label>
+        <select id="add-mcp-auth" name="authenticationType" data-mcp-auth-type>
+            <option value="None">Anonymous</option>
+            <option value="BearerToken" selected="@(ViewData["AuthenticationType"] is YuMes.Domain.Enums.McpAuthenticationType.BearerToken)">Bearer token</option>
+            <option value="Basic" selected="@(ViewData["AuthenticationType"] is YuMes.Domain.Enums.McpAuthenticationType.Basic)">Basic authentication</option>
+            <option value="ApiKey" selected="@(ViewData["AuthenticationType"] is YuMes.Domain.Enums.McpAuthenticationType.ApiKey)">API key</option>
+        </select>
+    </div>
+    @{ var bearer = ViewData["AuthenticationType"] is YuMes.Domain.Enums.McpAuthenticationType.BearerToken; }
+    <div class="studio-field" data-mcp-auth-fields="BearerToken" hidden="@(!bearer)">
+        <div class="studio-field"><label for="add-mcp-token">Bearer token</label><input id="add-mcp-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" disabled="@(!bearer)" required /></div>
+    </div>
+    <div class="studio-field" data-mcp-auth-fields="Basic" hidden>
+        <div class="studio-field"><label for="add-mcp-user">Username</label><input id="add-mcp-user" name="username" maxlength="1024" autocomplete="off" required disabled /></div>
+        <div class="studio-field"><label for="add-mcp-password">Password or token</label><input id="add-mcp-password" name="password" type="password" autocomplete="new-password" maxlength="8192" required disabled /></div>
+    </div>
+    <div class="studio-field" data-mcp-auth-fields="ApiKey" hidden>
+        <div class="studio-field"><label for="add-mcp-header">Header name</label><input id="add-mcp-header" name="apiKeyHeader" placeholder="X-API-Key" maxlength="128" required disabled /></div>
+        <div class="studio-field"><label for="add-mcp-key">API key</label><input id="add-mcp-key" name="apiKey" type="password" autocomplete="new-password" maxlength="8192" required disabled /></div>
+    </div>
+    <div class="studio-field" data-mcp-auth-fields="Authenticated" hidden>
+        <div class="studio-field"><label for="add-mcp-expiry">Expiration (optional, UTC)</label><input id="add-mcp-expiry" name="expirationDate" type="date" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" disabled /></div>
+    </div>
+    <p class="studio-profile-description">Use a public HTTPS endpoint. Select tools before saving the integration.</p>
+    <div class="studio-footer"><button type="button" class="btn" data-close-add-tool>Cancel</button><button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" />Connect &amp; Discover</button></div>
+</form>

@@ -1,0 +1,48 @@
+@model YuMes.Web.ViewModels.IconPickerModel
+@{
+    var selected = Model.Selected;
+    var triggerLabel = selected is null ? Model.TriggerLabel : $"{Model.TriggerLabel}: {selected.Label}";
+}
+<details class="icon-picker @(Model.CompactImages ? "icon-picker-compact-images" : "")" data-icon-picker>
+    <summary class="icon-picker-trigger" aria-label="@triggerLabel" title="@triggerLabel" data-icon-picker-label="@Model.TriggerLabel">
+        <span class="icon-picker-preview" data-icon-picker-preview aria-hidden="true">
+            @if (selected?.BrandSymbol is string symbol)
+            {
+                @await Html.PartialAsync("_BrandIcon", symbol)
+            }
+            else if (selected?.ImagePath is string path)
+            {
+                <img src="@Url.Content(path)" alt="" width="32" height="32" asp-append-version="true" />
+            }
+            else
+            {
+                @await Html.PartialAsync("_SidebarIcon", selected?.SvgIcon ?? Model.FallbackIcon)
+            }
+        </span>
+    </summary>
+    <div class="icon-picker-popover" popover="manual" data-icon-picker-popover>
+        <strong>@Model.PaletteLabel</strong>
+        <div class="icon-picker-options" role="group" aria-label="@Model.PaletteLabel">
+            @foreach (var option in Model.Options)
+            {
+                <label class="icon-picker-option" title="@option.Label">
+                    <input type="radio" name="@Model.FieldName" value="@option.Id" checked="@(selected?.Id == option.Id)" required aria-label="@option.Label" />
+                    <span class="icon-picker-tile" aria-hidden="true">
+                        @if (option.BrandSymbol is string brand)
+                        {
+                            @await Html.PartialAsync("_BrandIcon", brand)
+                        }
+                        else if (option.ImagePath is string imagePath)
+                        {
+                            <img src="@Url.Content(imagePath)" alt="" width="44" height="44" asp-append-version="true" />
+                        }
+                        else
+                        {
+                            @await Html.PartialAsync("_SidebarIcon", option.SvgIcon ?? Model.FallbackIcon)
+                        }
+                    </span>
+                </label>
+            }
+        </div>
+    </div>
+</details>

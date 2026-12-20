@@ -1,4 +1,4 @@
-using YuMes.Application.Tools.Mcp.Helpers;
+using YuMes.Application.McpServers.Helpers;
 using Mediator;
 using YuMes.Agentic.Mcp.Authentication;
 using YuMes.Agentic.Mcp;

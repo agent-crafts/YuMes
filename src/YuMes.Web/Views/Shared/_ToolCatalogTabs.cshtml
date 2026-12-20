@@ -1,5 +1,0 @@
-@model string
-<nav class="tool-catalog-tabs" aria-label="Tool catalog sections">
-    <a asp-controller="Tools" asp-action="Index" aria-current="@(Model == "Tools" ? "page" : null)"><span aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tools")</span>Tools</a>
-    <a asp-controller="McpServers" asp-action="Index" aria-current="@(Model == "McpServers" ? "page" : null)"><span aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")</span>MCP Servers</a>
-</nav>

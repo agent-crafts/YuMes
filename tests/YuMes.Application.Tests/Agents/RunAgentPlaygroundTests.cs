@@ -15,16 +15,18 @@ namespace YuMes.Application.Tests.Agents;
 public class RunAgentPlaygroundTests
 {
     [Theory]
-    [InlineData(AgentRole.Architect, true)]
-    [InlineData(AgentRole.Architect, false)]
-    [InlineData(AgentRole.Coder, true)]
-    [InlineData(AgentRole.Coder, false)]
-    [InlineData(AgentRole.Reviewer, false)]
-    [InlineData(AgentRole.Qa, false)]
-    [InlineData(AgentRole.Researcher, false)]
-    [InlineData(AgentRole.Docs, false)]
-    [InlineData(AgentRole.DevOps, false)]
-    [InlineData(AgentRole.Planner, false)]
+    [InlineData(AgentRole.ProductManager, true)]
+    [InlineData(AgentRole.ProductManager, false)]
+    [InlineData(AgentRole.Designer, true)]
+    [InlineData(AgentRole.Designer, false)]
+    [InlineData(AgentRole.SoftwareEngineer, true)]
+    [InlineData(AgentRole.SoftwareEngineer, false)]
+    [InlineData(AgentRole.QaEngineer, true)]
+    [InlineData(AgentRole.QaEngineer, false)]
+    [InlineData(AgentRole.DevOpsEngineer, true)]
+    [InlineData(AgentRole.DevOpsEngineer, false)]
+    [InlineData(AgentRole.SecurityAnalyst, true)]
+    [InlineData(AgentRole.SecurityAnalyst, false)]
     public async Task Only_assigned_agents_receive_the_explicitly_allowed_tool(AgentRole role, bool allowed)
     {
         var agent = Agent.Create("Test agent", role, null);
@@ -49,9 +51,9 @@ public class RunAgentPlaygroundTests
     }
 
     [Fact]
-    public async Task Disabled_architect_cannot_run()
+    public async Task Disabled_agent_cannot_run()
     {
-        var agent = Agent.Create("Test architect", AgentRole.Architect, null);
+        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null);
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
         agent.Update(agent.Name, agent.Role, null, AgentStatus.Disabled);
         var runtime = new CapturingRuntime();

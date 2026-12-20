@@ -3,17 +3,17 @@
     const triggers = [...document.querySelectorAll('[data-add-tool]')];
     if (!dialog || !triggers.length) return;
     let trigger = triggers[0];
-    const types = [...dialog.querySelectorAll('[data-tool-type]')];
-    let selectedType = 'Mcp';
-    const lockTypes = value => types.forEach(button => { button.disabled = value; });
     let connectionValues = null;
     const error = dialog.querySelector('[data-add-tool-error]');
     let busy = false;
     const fallback = dialog.querySelector('[data-add-tool-fallback]');
     const mcp = dialog.querySelector('[data-add-tool-panel="Mcp"]');
-    const connection = mcp.innerHTML;
+    const native = dialog.querySelector('[data-add-tool-panel="Native"]');
+    const panel = mcp ?? native;
+    if (!panel) return;
+    const connection = mcp?.innerHTML;
     const syncAuthentication = () => {
-        const type = mcp.querySelector('[data-mcp-auth-type]');
+        const type = mcp?.querySelector('[data-mcp-auth-type]');
         if (!type) return;
         mcp.querySelectorAll('[data-mcp-auth-fields]').forEach(fields => {
             const active = fields.dataset.mcpAuthFields === type.value ||
@@ -28,24 +28,16 @@
     };
     const syncFooter = () => {
         syncAuthentication();
-        const panel = [...dialog.querySelectorAll('[data-add-tool-panel]')].find(p => !p.hidden);
-        fallback.hidden = !!panel?.querySelector('.studio-footer');
+        fallback.hidden = !!panel.querySelector('.studio-footer');
         fallback.style.display = fallback.hidden ? 'none' : '';
     };
-    const swap = () => dialog.querySelectorAll('[data-add-tool-panel]').forEach(panel => {
-        panel.hidden = panel.dataset.addToolPanel !== selectedType;
-        panel.style.display = panel.hidden ? 'none' : '';
-    });
-    const loadSelected = async () => {
-        swap();
+    const loadPanel = async () => {
         syncFooter();
         error.hidden = true;
-        if (selectedType !== 'Native') return;
-        const panel = dialog.querySelector('[data-add-tool-panel="Native"]');
+        if (!native) return;
         panel.textContent = 'Loading native tools…';
         syncFooter();
         busy = true;
-        lockTypes(true);
         try {
             const response = await fetch(panel.dataset.nativeUrl, { credentials: 'same-origin', cache: 'no-store' });
             if (!response.ok || response.redirected) throw new Error('Request failed');
@@ -54,21 +46,14 @@
             const message = document.createElement('p');
             message.className = 'studio-error-message';
             message.setAttribute('role', 'alert');
-            message.textContent = 'Could not load native tools. Switch type and retry.';
+            message.textContent = 'Could not load native tools. Close the dialog and try again.';
             panel.replaceChildren(message);
         } finally {
             busy = false;
-            lockTypes(false);
             syncFooter();
         }
     };
-    triggers.forEach(item => item.addEventListener('click', () => { trigger = item; dialog.showModal(); void loadSelected(); }));
-    types.forEach(button => button.addEventListener('click', () => {
-        if (busy || selectedType === button.dataset.toolType) return;
-        selectedType = button.dataset.toolType;
-        types.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-        void loadSelected();
-    }));
+    triggers.forEach(item => item.addEventListener('click', () => { trigger = item; dialog.showModal(); void loadPanel(); }));
     dialog.addEventListener('change', event => {
         const input = event.target;
         if (input.matches('[data-mcp-auth-type]')) { syncAuthentication(); return; }
@@ -86,7 +71,7 @@
     });
     dialog.addEventListener('click', event => {
         if (event.target.closest('[data-close-add-tool]') && !busy) dialog.close();
-        if (event.target.closest('[data-mcp-back]') && !busy) {
+        if (mcp && event.target.closest('[data-mcp-back]') && !busy) {
             mcp.innerHTML = connection;
             if (connectionValues) {
                 mcp.querySelector('[name="name"]').value = connectionValues.name;
@@ -98,7 +83,7 @@
         }
     });
     dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    dialog.addEventListener('close', () => { mcp.querySelectorAll('input[type="password"]').forEach(input => { input.value = ''; }); trigger.focus(); });
+    dialog.addEventListener('close', () => { mcp?.querySelectorAll('input[type="password"]').forEach(input => { input.value = ''; }); trigger.focus(); });
     dialog.addEventListener('submit', async event => {
         const form = event.target;
         if (!form.matches('[data-add-tool-submit]')) return;
@@ -114,7 +99,6 @@
         }
         busy = true;
         error.hidden = true;
-        lockTypes(true);
         const button = form.querySelector('button[type="submit"]');
         button.disabled = true;
         const icon = button.querySelector('[data-save-icon]');
@@ -132,11 +116,10 @@
             }
             form.closest('[data-add-tool-panel]').innerHTML = await response.text();
         } catch {
-            error.textContent = 'Request failed. Check whether the tools are already registered and try again.';
+            error.textContent = 'Request failed. Check your settings and try again.';
             error.hidden = false;
         } finally {
             busy = false;
-            lockTypes(false);
             button.disabled = false;
             if (icon) icon.style.display = '';
             if (spinner) spinner.hidden = true;

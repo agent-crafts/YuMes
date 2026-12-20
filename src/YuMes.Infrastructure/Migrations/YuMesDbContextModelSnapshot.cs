@@ -85,7 +85,6 @@ namespace YuMes.Infrastructure.Migrations
 
                     b.ToTable("agents", null, t =>
                         {
-                            t.HasCheckConstraint("ck_agents_role", "role IN (0,1,2,3,4,5,6,7)");
 
                             t.HasCheckConstraint("ck_agents_status", "status IN (0,1)");
                         });
@@ -378,6 +377,7 @@ namespace YuMes.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("UpdatedAtUtc").IsConcurrencyToken().HasColumnType("timestamp with time zone").HasColumnName("updated_at_utc");
                     b.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)").HasColumnName("name");
                     b.Property<string>("Endpoint").IsRequired().HasMaxLength(2048).HasColumnType("character varying(2048)").HasColumnName("endpoint");
+                    b.Property<string>("Icon").IsRequired().ValueGeneratedOnAdd().HasMaxLength(32).HasColumnType("character varying(32)").HasColumnName("icon").HasDefaultValue("tool-mcp");
                     b.Property<bool>("IsEnabled").HasColumnType("boolean").HasColumnName("is_enabled");
                     b.Property<int>("AuthenticationType").HasColumnType("integer").HasColumnName("authentication_type");
                     b.Property<string>("ProtectedCredential").HasColumnType("text").HasColumnName("protected_credential");

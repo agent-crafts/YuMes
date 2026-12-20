@@ -1,6 +1,6 @@
 # Local Google sign-in
 
-1. Configure `ConnectionStrings__YuMes` and apply `InitialUsers` as described in `postgresql.md`.
+1. Configure `ConnectionStrings__YuMes` and apply the migrations described in `postgresql.md`.
 2. Create a Google OAuth **Web application** client. Register the exact HTTPS callback for your host. For the checked-in launch profile this is `https://localhost:54020/signin-google`.
 3. Set `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in the server environment, or set `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret` via .NET user secrets for YuMes.Web in development. Never commit the secret.
 4. Run the `YuMes.Web` HTTPS launch profile. Opening the workspace while signed out takes you directly to the login page. Without Google configuration, the login page explains that sign-in is unavailable.

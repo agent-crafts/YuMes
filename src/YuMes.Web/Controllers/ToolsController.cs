@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Tools.Queries;
 using YuMes.Application.Tools.Commands;
-using YuMes.Application.Tools.Mcp.Queries;
+using YuMes.Application.McpServers.Queries;
 using YuMes.Application.Tools.Native.Commands;
 using YuMes.Application.Tools.Native.Queries;
 using YuMes.Application.Agents.Queries;

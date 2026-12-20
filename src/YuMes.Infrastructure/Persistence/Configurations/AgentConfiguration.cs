@@ -11,7 +11,6 @@ internal sealed class AgentConfiguration : BaseEntityConfiguration<Agent>
         base.Configure(builder);
         builder.ToTable("agents", table =>
         {
-            table.HasCheckConstraint("ck_agents_role", "role IN (0,1,2,3,4,5,6,7)");
             table.HasCheckConstraint("ck_agents_status", "status IN (0,1)");
         });
         builder.HasKey(a => a.Id).HasName("pk_agents");

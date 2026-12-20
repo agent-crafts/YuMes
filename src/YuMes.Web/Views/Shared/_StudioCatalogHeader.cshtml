@@ -1,0 +1,29 @@
+@model string
+@{
+    var isIntegrations = Model == "Integrations";
+    var headingId = isIntegrations ? "integrations-heading" : "tools-heading";
+    var isMcpTools = ViewData["ToolType"] is YuMes.Domain.Enums.ToolType.Mcp;
+}
+<div class="panel studio-roster-header">
+    <div class="panelhead flex-wrap border-0">
+        <div class="flex items-center gap-[12px]">
+            <span class="tile" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", isIntegrations ? "tool-mcp" : "tools")</span>
+            <div>
+                <h1 id="@headingId" class="m-0 text-[18px] tracking-tight">@Model</h1>
+                <p class="studio-roster-description">@(isIntegrations ? "Manage integrations and discover tools." : "Manage registered tools and their access permissions.")</p>
+            </div>
+        </div>
+        @if (isIntegrations)
+        {
+            <button type="button" class="btn primary studio-add-agent studio-icon-button" aria-label="Add integration" title="Add integration" aria-haspopup="dialog" aria-controls="add-tool-dialog" data-add-tool>@await Html.PartialAsync("_SidebarIcon", "plus")</button>
+        }
+        else if (isMcpTools)
+        {
+            <a asp-controller="McpServers" asp-action="Index" class="btn primary" aria-label="Manage integrations">Integrations</a>
+        }
+        else
+        {
+            <button type="button" class="btn primary studio-add-agent studio-icon-button" aria-label="Add native tool" title="Add native tool" aria-haspopup="dialog" aria-controls="add-tool-dialog" data-add-tool>@await Html.PartialAsync("_SidebarIcon", "plus")</button>
+        }
+    </div>
+</div>

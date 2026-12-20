@@ -1,13 +1,6 @@
 @model YuMes.Application.Tools.Queries.ToolSummary
+@using YuMes.Domain.Enums
 @{
-    static string RoleIcon(YuMes.Domain.Enums.AgentRole role) => role switch
-    {
-        YuMes.Domain.Enums.AgentRole.Planner => "agent-planner",
-        YuMes.Domain.Enums.AgentRole.Architect => "office",
-        YuMes.Domain.Enums.AgentRole.Coder => "agent-coder",
-        YuMes.Domain.Enums.AgentRole.Reviewer => "agent-reviewer",
-        _ => "agents"
-    };
     var agents = ViewData["AvailableAgents"] as IReadOnlyList<YuMes.Domain.Repositories.AgentSummary> ?? [];
     var assigned = agents.Where(a => Model.AssignedAgentIds.Contains(a.Id)).ToArray();
     var toolIcon = "tools";
@@ -81,7 +74,7 @@
                     @foreach (var agent in assigned)
                     {
                         <li class="project-member-row">
-                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", RoleIcon(agent.Role))</span>
+                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
                             <div class="tool-assigned-agent-details">
                                 <strong>@agent.Name</strong>
                                 <p class="studio-profile-description">@(string.IsNullOrWhiteSpace(agent.Description) ? "No description added." : agent.Description)</p>

@@ -1,11 +1,15 @@
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using YuMes.Application.McpServers.Commands;
 using YuMes.Application.Tools.Mcp.Commands;
+using YuMes.Application.McpServers.Queries;
 using YuMes.Application.Tools.Mcp.Queries;
+using YuMes.Domain.Catalogs;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Web.Authentication;
+using YuMes.Web.ViewModels;
 
 namespace YuMes.Web.Controllers;
 
@@ -16,8 +20,9 @@ public sealed class McpServersController(
     McpRegistrationTicketProtector registrationTickets,
     ILogger<McpServersController> logger) : Controller
 {
-    private const string DiscoveryForm = "~/Views/Tools/Forms/_McpDiscoveryForm.cshtml";
-    private const string ToolForm = "~/Views/Tools/Forms/_McpToolForm.cshtml";
+    private const string DiscoveryForm = "~/Views/McpServers/Forms/_McpDiscoveryForm.cshtml";
+    private const string ToolForm = "~/Views/McpServers/Forms/_McpToolForm.cshtml";
+    private const string ButtonLoadingReturn = "McpButtonLoadingReturn";
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token, bool? enabled = null)
@@ -32,6 +37,29 @@ public sealed class McpServersController(
 
     [HttpGet("connect")]
     public IActionResult Connect() => RedirectToAction(nameof(Index));
+
+    [HttpPost("register"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(string name, string endpoint,
+        McpAuthenticationType authenticationType, string icon, CancellationToken token)
+    {
+        ViewData["Name"] = name;
+        ViewData["Endpoint"] = endpoint;
+        ViewData["AuthenticationType"] = authenticationType;
+        ViewData["Icon"] = icon;
+
+        if (ModelState.IsValid &&
+            !string.IsNullOrWhiteSpace(name) && name.Length <= McpServer.NameLimit &&
+            !string.IsNullOrWhiteSpace(endpoint) && endpoint.Length <= McpServer.EndpointLimit &&
+            Enum.IsDefined(authenticationType) && McpServerIcons.IsBrand(icon))
+        {
+            var id = await sender.Send(new RegisterMcpServerCommand(name, endpoint, authenticationType, icon), token);
+            if (id is { } serverId)
+                return Ok(new { redirect = Url.Action(nameof(Profile), new { id = serverId }) });
+        }
+
+        ViewData["Error"] = "Unable to add integration. Check the name, HTTPS endpoint on port 443, authentication type and choose a brand icon. The endpoint may already be registered.";
+        return PartialView("~/Views/McpServers/Forms/_McpRegistrationForm.cshtml");
+    }
 
     [HttpPost("discover"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Discover(
@@ -71,7 +99,7 @@ public sealed class McpServersController(
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             logger.LogWarning("MCP discovery failed: {ErrorType}", ex.GetType().Name);
-            ViewData["Error"] = "Discovery failed. Check that the server is reachable over public HTTPS (port 443) and supports Streamable HTTP.";
+            ViewData["Error"] = "Discovery failed. Check that the integration endpoint is reachable over public HTTPS (port 443) and supports Streamable HTTP.";
 
             return PartialView(ToolForm);
         }
@@ -121,7 +149,7 @@ public sealed class McpServersController(
 
         ViewData["Name"] = name;
         ViewData["Endpoint"] = endpoint;
-        ViewData["Error"] = "Import failed. Discover again and check for duplicate servers or invalid metadata.";
+        ViewData["Error"] = "Import failed. Discover again and check for duplicate integrations or invalid metadata.";
 
         return PartialView(ToolForm);
     }
@@ -134,8 +162,49 @@ public sealed class McpServersController(
             return NotFound();
 
         await PopulateToolCatalogAsync(id, token);
+        ViewData["SkipInitialPageLoader"] = Guid.TryParse(TempData[ButtonLoadingReturn]?.ToString(), out var target) &&
+            target == id;
 
         return View(server);
+    }
+
+    [HttpPost("{id:guid}/edit"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(Guid id, string name, string endpoint,
+        McpAuthenticationType authenticationType, string icon, CancellationToken token)
+    {
+        var result = ModelState.IsValid
+            ? await sender.Send(new UpdateMcpServerCommand(id, name, endpoint, authenticationType, icon), token)
+            : UpdateMcpServerResult.InvalidSettings;
+
+        if (result == UpdateMcpServerResult.Success)
+        {
+            SetToolNotice(true, "Integration updated.");
+            return RedirectToAction(nameof(Profile), new { id });
+        }
+
+        var server = await sender.Send(new GetMcpServerQuery(id), token);
+        if (server is null)
+            return NotFound();
+
+        ViewData["EditFields"] = new McpIntegrationFieldsModel("edit-mcp", name, endpoint, authenticationType, icon);
+        ViewData["EditError"] = result switch
+        {
+            UpdateMcpServerResult.EndpointInUse => "Remove imported tools before changing the endpoint.",
+            UpdateMcpServerResult.DuplicateEndpoint => "This endpoint is already registered.",
+            UpdateMcpServerResult.PersistenceConflict => "Integration changed concurrently. Review the settings and try again.",
+            _ => "Check the name, HTTPS endpoint on port 443, authentication type and brand icon."
+        };
+        await PopulateToolCatalogAsync(id, token);
+        return View(nameof(Profile), server);
+    }
+
+    [HttpGet("{id:guid}/tools")]
+    public async Task<IActionResult> CatalogTools(Guid id, CancellationToken token)
+    {
+        var server = await sender.Send(new GetMcpServerQuery(id), token);
+        if (server is null) return NotFound();
+        await PopulateToolCatalogAsync(id, token);
+        return View("CatalogTools", server);
     }
 
     [HttpPost("{id:guid}/discover-tools"), ValidateAntiForgeryToken]
@@ -158,7 +227,8 @@ public sealed class McpServersController(
             ViewData["DiscoveryError"] = "Discovery failed. Check connectivity and try again.";
         }
 
-        return View(nameof(Profile), server);
+        if (IsInlineAction) return PartialView("~/Views/McpServers/_ToolsPanel.cshtml", server);
+        return View("CatalogTools", server);
     }
 
     [HttpPost("{id:guid}/add-tools"), ValidateAntiForgeryToken]
@@ -172,15 +242,25 @@ public sealed class McpServersController(
         try
         {
             var imported = await sender.Send(new AddMcpServerToolsCommand(id, selected ?? []), token);
+            if (IsInlineAction)
+            {
+                if (!imported) return BadRequest();
+                var server = await sender.Send(new GetMcpServerQuery(id), token);
+                if (server is null) return NotFound();
+                await PopulateToolCatalogAsync(id, token);
+                ViewData["ImportNotice"] = "Tools imported.";
+                return PartialView("~/Views/McpServers/_ToolsPanel.cshtml", server);
+            }
             SetToolNotice(imported, imported ? "Tools imported." : failureMessage);
         }
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             logger.LogWarning("MCP tool import failed: {ErrorType}", ex.GetType().Name);
+            if (IsInlineAction) return BadRequest();
             SetToolNotice(false, failureMessage);
         }
 
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
+        return RedirectToAction(nameof(CatalogTools), new { id });
     }
 
     [HttpPost("{id:guid}/remove-tool"), ValidateAntiForgeryToken]
@@ -192,7 +272,7 @@ public sealed class McpServersController(
         var deleted = await sender.Send(new RemoveMcpServerToolCommand(id, toolId, confirmationName), token);
         SetToolNotice(deleted, deleted ? "Tool deleted." : "Unable to delete tool. Check the exact name and try again.");
 
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
+        return RedirectToAction(nameof(CatalogTools), new { id });
     }
 
     [HttpPost("{id:guid}/status"), ValidateAntiForgeryToken]
@@ -210,7 +290,9 @@ public sealed class McpServersController(
 
         var updated = await sender.Send(new SetMcpServerStatusCommand(id, enabled), token);
 
-        return updated ? RedirectToAction(nameof(Profile), new { id }) : BadRequest();
+        if (!updated) return BadRequest();
+        if (IsInlineAction) return Ok(new { enabled });
+        return RedirectAfterButtonAction(id);
     }
 
     [HttpPost("{id:guid}/authentication"), ValidateAntiForgeryToken]
@@ -260,11 +342,11 @@ public sealed class McpServersController(
             SetToolNotice(false, "Unable to update authentication.");
         }
 
-        return RedirectToAction(nameof(Profile), new { id, tab = "configuration" });
+        return RedirectToAction(nameof(Profile), new { id });
     }
 
     [HttpPost("{id:guid}/test"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Test(Guid id, CancellationToken token)
+    public async Task<IActionResult> Test(Guid id, CancellationToken token, bool temporary = false, string? bearerToken = null, string? username = null, string? password = null, string? apiKeyHeader = null, string? apiKey = null)
     {
         var server = await sender.Send(new GetMcpServerQuery(id), token);
         if (server is null)
@@ -272,20 +354,37 @@ public sealed class McpServersController(
 
         try
         {
-            var discovered = await sender.Send(new DiscoverMcpServerToolsQuery(server), token);
+            var pending = new PendingMcpConnection("", server.Endpoint, server.AuthenticationType, bearerToken, null)
+            { Username = username, Password = password, ApiKeyHeader = apiKeyHeader, ApiKey = apiKey };
+            var discovered = temporary
+                ? await sender.Send(new DiscoverMcpToolsQuery(server.Endpoint, server.AuthenticationType, bearerToken, null)
+                    { Credential = pending.CreateCredential() }, token)
+                : await sender.Send(new DiscoverMcpServerToolsQuery(server), token);
 
+            if (IsInlineAction) return Ok(new { success = true, message = $"{discovered.Count} tools discovered." });
             TempData["McpNotice"] = $"{discovered.Count} tools discovered.";
             TempData["McpNoticeSuccess"] = true;
         }
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             logger.LogWarning("MCP connection test failed: {ErrorType}", ex.GetType().Name);
-            TempData["McpNotice"] = ex is UnauthorizedAccessException
-                ? "The stored credential is unavailable, expired or unauthorized. Check Authentication in Configuration."
-                : "Check the server endpoint, authentication settings and connectivity, then try again.";
+            var message = ex is UnauthorizedAccessException
+                ? "The stored credential is unavailable, expired or unauthorized. Check the authentication settings."
+                : "Check the integration endpoint, authentication settings and connectivity, then try again.";
+            if (IsInlineAction) return Ok(new { success = false, message });
+            TempData["McpNotice"] = message;
             TempData["McpNoticeSuccess"] = false;
         }
 
+        TempData[ButtonLoadingReturn] = id.ToString("D");
+        return RedirectToAction(nameof(Profile), new { id, tab = "playground" });
+    }
+
+    private bool IsInlineAction => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
+    private IActionResult RedirectAfterButtonAction(Guid id)
+    {
+        TempData[ButtonLoadingReturn] = id.ToString("D");
         return RedirectToAction(nameof(Profile), new { id });
     }
 

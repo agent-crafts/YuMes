@@ -1,0 +1,46 @@
+@model IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata>
+<ol class="tool-discovery-steps" aria-label="Connection progress">
+    <li ><span>✓</span> Connection</li>
+    <li aria-current="step"><span>2</span> Select tools</li>
+</ol>
+<div class="tool-connected-summary">
+    <strong>@ViewData["Name"]</strong>
+    <span class="tool-connected-status">Connected</span>
+    <span class="tool-connected-endpoint">@ViewData["Endpoint"]</span>
+</div>
+@if (Model.Count == 0)
+{
+    <h3 class="tool-discovery-heading">Discovered tools (0)</h3>
+    <p>No tools were returned.</p>
+    <div class="studio-footer"><button type="button" class="btn" data-mcp-back>Back</button><button type="button" class="btn" data-close-add-tool>Cancel</button></div>
+}
+else
+{
+    <form class="studio-form" asp-controller="McpServers" asp-action="Import" method="post" data-add-tool-submit>
+        <input type="hidden" name="dialog" value="true" />
+        <input type="hidden" name="pendingConnection" value="@ViewData["PendingConnection"]" />
+        <input type="hidden" name="name" value="@ViewData["Name"]" />
+        <input type="hidden" name="endpoint" value="@ViewData["Endpoint"]" />
+        <div class="tool-discovery-header">
+            <h3 class="tool-discovery-heading">Discovered tools (@Model.Count)</h3>
+            <input type="search" class="tool-discovery-filter" data-discovery-filter aria-label="Filter tools by name" placeholder="Filter tools…" autocomplete="off" />
+            <label class="tool-discovery-select-all"><input type="checkbox" data-discovery-all /> Select all</label>
+        </div>
+        <div class="tool-discovery-list" role="group" aria-label="Discovered tools">
+        @foreach (var tool in Model)
+        {
+            <div class="tool-permission-option tool-discovery-option">
+                <div class="tool-discovery-details">
+                    <strong>@(System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(tool.Name.Replace('_', ' ')))</strong>
+                    <partial name="~/Views/McpServers/Forms/_DiscoveredToolSchema.cshtml" model="tool" />
+                    <span class="tool-discovery-description">@tool.Description</span>
+                </div>
+                <input type="checkbox" aria-label="Select @tool.Name" name="selected" value="@tool.Name" />
+            </div>
+        }
+        </div>
+        <p data-discovery-empty hidden role="status">No matching tools.</p>
+        <p class="tool-selection-count" aria-live="polite" data-selection-count>0 of @Model.Count tools selected</p>
+        <div class="studio-footer"><button type="button" class="btn" data-mcp-back>Back</button><button type="button" class="btn" data-close-add-tool>Cancel</button><button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" />Import</button></div>
+    </form>
+}

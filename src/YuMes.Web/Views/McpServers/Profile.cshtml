@@ -1,13 +1,10 @@
 @model YuMes.Domain.Entities.McpServer
 @{
     ViewData["Title"] = Model.Name;
-    ViewData["ShowToolsBreadcrumb"] = true;
+    ViewData["ShowIntegrationsBreadcrumb"] = true;
     var statusAction = Model.IsEnabled ? "Disable" : "Enable";
-    var tabs = new[] { "Overview", "Tools", "Configuration" };
+    var tabs = new[] { "Overview", "Playground" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
-    if (ViewData["ShowDiscovery"] is true) selected = "Tools";
-    var details = ((IReadOnlyList<YuMes.Domain.Entities.Tool>)ViewData["ToolDetails"]!).ToDictionary(t => t.Id);
-    var tools = (IReadOnlyList<YuMes.Domain.Entities.McpTool>)ViewData["RemoteTools"]!;
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="server-heading">
     @if (TempData["McpToolsNotice"] is string toolsNotice)
@@ -17,34 +14,89 @@
     }
     <div class="panel">
         <div class="panelhead studio-profile-hero flex-wrap border-0">
-            <div class="studio-person"><span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")</span><div><h1 id="server-heading">@Model.Name</h1><p class="studio-card-role">MCP Server · Streamable HTTP</p></div></div>
-            <span class="studio-pill" data-status="@(Model.IsEnabled ? "Active" : "Disabled")">@(Model.IsEnabled ? "Enabled" : "Disabled")</span>
+            <div class="studio-profile-identity">
+                <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", Model.Icon)</span>
+                <div>
+                    <h1 id="server-heading">@Model.Name</h1>
+                    <div class="studio-profile-labels"><span>Integration</span><span data-mcp-status-pill class="studio-pill" data-status="@(Model.IsEnabled ? "Active" : "Disabled")">@(Model.IsEnabled ? "Enabled" : "Disabled")</span></div>
+                </div>
+            </div>
+            <div class="studio-card-actions">
+                <button type="button" class="btn studio-icon-button" data-mcp-dialog-open aria-controls="mcp-edit-dialog" aria-haspopup="dialog" aria-label="Edit integration" title="Edit integration">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+            </div>
         </div>
-        <nav class="tool-profile-tabs" aria-label="Server profile sections">
+    </div>
+    <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" />
+    <div class="integration-settings-layout">
+        <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
             @foreach (var tab in tabs)
             {
-                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@tab</a>
+                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : "flask-conical")<span>@(tab == "Overview" ? "Overview" : "Connection Test")</span></a>
             }
         </nav>
-    </div>
-    @if (selected == "Overview")
-    {
-        <div class="studio-profile-grid tool-overview-grid">
-            <div class="studio-profile-stack">
-                <section class="panel studio-profile-panel">
-                    <h2>Server information</h2>
+        <div>
+            <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
+            <section class="panel studio-profile-panel" aria-labelledby="connection-heading">
+                <h2 id="connection-heading">Integration information</h2>
+                <dl class="studio-metadata">
+                    <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
+                    <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
+                    @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.None)
+                    {
+                        <div><dt>Authentication</dt><dd>Anonymous</dd></div>
+                    }
+                </dl>
+            </section>
+            @if (Model.AuthenticationType is YuMes.Domain.Enums.McpAuthenticationType.BearerToken or YuMes.Domain.Enums.McpAuthenticationType.Basic or YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
+            {
+                <section class="panel studio-profile-panel" aria-labelledby="authentication-heading">
+                    <h2 id="authentication-heading">Authentication</h2>
                     <dl class="studio-metadata">
-                        <div><dt>Host</dt><dd>@(new Uri(Model.Endpoint).Host)</dd></div>
-                        <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
-                        <div><dt>Imported tools</dt><dd>@tools.Count</dd></div>
+                        <div><dt>Type</dt><dd>@(Model.AuthenticationType switch { YuMes.Domain.Enums.McpAuthenticationType.Basic => "Basic authentication", YuMes.Domain.Enums.McpAuthenticationType.ApiKey => "API key", _ => "Bearer token" })</dd></div>
+                        <div><dt>Credential</dt><dd>@(Model.ProtectedCredential is null ? "Not configured" : Model.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured")</dd></div>
+                        <div><dt>Expiration (UTC)</dt><dd>@(Model.ExpiresAtUtc?.ToString("u") ?? "Not specified")</dd></div>
                     </dl>
-                    <a class="btn" asp-action="Profile" asp-route-id="@Model.Id" asp-route-tab="tools">View tools</a>
                 </section>
-            </div>
-            <div class="studio-profile-stack">
+            }
+
                 <section class="panel studio-profile-panel">
-                    <h2>Connection test</h2>
-                    <p class="studio-profile-description">Discover tools from the remote server to verify connectivity.</p>
+                    <h2>Manage integration</h2>
+                    <div class="studio-profile-management"><div>
+                        <p data-mcp-management-description>@(Model.IsEnabled ? "Disabling this integration prevents its tools from being available to agents. Assignments and permissions are retained." : "Allow authorized agents to access this integration's enabled tools again.")</p>
+                        <div class="studio-footer">
+                            <button type="button" class="btn" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">@statusAction integration</button>
+                        </div>
+                    </div></div>
+                </section>
+
+        <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
+            <form data-mcp-inline="status" class="studio-form" asp-action="Status" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="@(Model.IsEnabled ? "Disabling…" : "Enabling…")">
+                <input type="hidden" name="enabled" value="@((!Model.IsEnabled).ToString().ToLowerInvariant())" />
+                <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
+                <div data-mcp-confirmation-message class="@(Model.IsEnabled ? "studio-delete-message" : "studio-enable-message")">
+                    <p data-mcp-confirmation-description>@(Model.IsEnabled ? "This integration's tools will no longer be available to agents. Assignments and permissions are retained." : "Existing assignments and permissions will apply again to enabled tools.")</p>
+                    <dl class="studio-metadata studio-confirmation-details">
+                        <div><dt>Name</dt><dd>@Model.Name</dd></div>
+                        <div><dt>Host</dt><dd>@(new Uri(Model.Endpoint).Host)</dd></div>
+                    </dl>
+                </div>
+                <div class="studio-field studio-confirmation-field">
+                    <label for="mcp-confirmation-name">Type the integration’s exact name to confirm</label>
+                    <input id="mcp-confirmation-name" name="confirmationName" maxlength="@YuMes.Domain.Entities.McpServer.NameLimit" required autocomplete="off" spellcheck="false" data-expected-name="@Model.Name" autofocus />
+                </div>
+                <p data-mcp-status-error role="alert" hidden></p>
+                <div class="studio-footer">
+                    <button type="button" class="btn" data-mcp-manage-close>Cancel</button>
+                    <button type="submit" class="btn @(Model.IsEnabled ? "studio-danger" : "primary")" disabled><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Confirm @statusAction.ToLowerInvariant()</span></button>
+                </div>
+            </form>
+        </dialog>
+            </div>
+            <div class="studio-profile-stack" data-mcp-profile-panel="playground" hidden="@(selected != "Playground")">
+                <section class="panel studio-profile-panel">
+                    <h2>Connection settings</h2>
+                    <p class="studio-profile-description">Discover tools from the connected service to verify connectivity.</p>
+                    <div data-mcp-test-output aria-live="polite">
                     @if (TempData["McpNotice"] is string notice)
                     {
                         var success = TempData["McpNoticeSuccess"] is true;
@@ -57,211 +109,24 @@
                             <div><strong>@(success ? "Connection succeeded" : "Connection failed")</strong><p>@notice</p></div>
                         </div>
                     }
-                    <form class="mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" method="post" data-mcp-submit><button class="btn primary" type="submit">Test connection</button></form>
-                </section>
-                <section class="panel studio-profile-panel">
-                    <h2>Manage server</h2>
-                    <div class="studio-profile-management"><div>
-                        <p>@(Model.IsEnabled ? "Disabling this server prevents its tools from being available to agents. Assignments and permissions are retained." : "Allow authorized agents to access this server's enabled tools again.")</p>
-                        <button type="button" class="btn" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">@statusAction server</button>
-                    </div></div>
-                </section>
-            </div>
-        </div>
-        <dialog id="mcp-manage-dialog" class="studio-profile-dialog" aria-labelledby="mcp-manage-title">
-            <form class="studio-form" asp-action="Status" asp-route-id="@Model.Id" method="post" data-mcp-submit>
-                <input type="hidden" name="enabled" value="@((!Model.IsEnabled).ToString().ToLowerInvariant())" />
-                <div class="studio-dialog-heading"><h2 id="mcp-manage-title">@statusAction @Model.Name?</h2></div>
-                <div class="@(Model.IsEnabled ? "studio-delete-message" : "studio-enable-message")">
-                    <p>@(Model.IsEnabled ? "This server's tools will no longer be available to agents. Assignments and permissions are retained." : "Existing assignments and permissions will apply again to enabled tools.")</p>
-                    <dl class="studio-metadata studio-confirmation-details">
-                        <div><dt>Name</dt><dd>@Model.Name</dd></div>
-                        <div><dt>Host</dt><dd>@(new Uri(Model.Endpoint).Host)</dd></div>
-                    </dl>
-                </div>
-                <div class="studio-field studio-confirmation-field">
-                    <label for="mcp-confirmation-name">Type the server’s exact name to confirm</label>
-                    <input id="mcp-confirmation-name" name="confirmationName" maxlength="@YuMes.Domain.Entities.McpServer.NameLimit" required autocomplete="off" spellcheck="false" data-expected-name="@Model.Name" autofocus />
-                </div>
-                <div class="studio-footer">
-                    <button type="button" class="btn" data-mcp-manage-close>Cancel</button>
-                    <button type="submit" class="btn @(Model.IsEnabled ? "studio-danger" : "primary")" disabled><partial name="_SaveButtonIndicator" /> Confirm @statusAction.ToLowerInvariant()</button>
-                </div>
-            </form>
-        </dialog>
-    }
-    else if (selected == "Tools")
-    {
-        <section class="panel studio-profile-panel">
-            <div class="studio-profile-panel-heading">
-                <div><h2>Tools</h2><p class="studio-card-role">@tools.Count imported</p></div>
-                <form asp-action="DiscoverTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discover-trigger>
-                    <button class="btn primary" type="submit">Sync / Add tools</button>
-                </form>
-            </div>
-            @if (ViewData["DiscoveryError"] is string error) { <p role="alert">@error</p> }
-            @if (ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
-            {
-                <dialog id="mcp-discovered-tools" class="studio-profile-dialog" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>
-                    <form class="studio-form" asp-action="AddTools" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-discovery-selection>
-                        <div class="studio-dialog-heading"><h2 id="mcp-discovered-title">Add MCP tools</h2></div>
-                        <div class="tool-connected-summary">
-                            <strong>@Model.Name</strong>
-                            <span class="tool-connected-status">Connected</span>
-                            <span class="tool-connected-endpoint">@Model.Endpoint</span>
-                        </div>
-                        <div class="tool-discovery-header">
-                            <h3 class="tool-discovery-heading">Discovered tools (@discovered.Count)</h3>
-                            <input type="search" class="tool-discovery-filter" data-discovery-filter aria-label="Filter tools by name" placeholder="Filter tools…" autocomplete="off" />
-                            <label class="tool-discovery-select-all"><input type="checkbox" data-discovery-all /> Select all</label>
-                        </div>
-                        <div class="tool-discovery-list" role="group" aria-label="Discovered tools">
-                            @foreach (var item in discovered)
-                            {
-                                var imported = tools.Any(t => t.RemoteName == item.Name);
-                                <div class="tool-permission-option tool-discovery-option">
-                                    <div class="tool-discovery-details">
-                                        <strong>@(System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(item.Name.Replace('_', ' ')))</strong>
-                                        <partial name="~/Views/Tools/Forms/_DiscoveredToolSchema.cshtml" model="item" />
-                                        <span class="tool-discovery-description">@item.Description</span>
-                                        @if (imported) { <span class="tool-discovery-name">Already imported</span> }
-                                    </div>
-                                    <input type="checkbox" aria-label="Select @item.Name" name="selected" value="@item.Name" checked="@imported" disabled="@imported" />
-                                </div>
-                            }
-                        </div>
-                        @if (discovered.Count == 0) { <p>No tools were returned.</p> }
-                        @foreach (var missing in tools.Where(t => !discovered.Any(d => d.Name == t.RemoteName)))
-                        {
-                            <p>@missing.RemoteName — Unavailable remotely</p>
-                        }
-                        <p data-discovery-empty hidden role="status">No matching tools.</p>
-                        <p class="tool-selection-count" aria-live="polite" data-selection-count>0 tools selected</p>
-                        <div class="studio-footer">
-                            <button type="button" class="btn" data-mcp-discovery-close>Cancel</button>
-                            <button class="btn primary" type="submit" disabled><partial name="_SaveButtonIndicator" /> Import</button>
-                        </div>
-                    </form>
-                </dialog>
-            }
-            @if (tools.Count == 0) { <p>No tools imported. Discover available tools to get started.</p> }
-            <ul class="mcp-tool-list" role="list">
-                @foreach (var tool in tools)
-                {
-                    <li class="panel mcp-tool-row">
-                        <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
-                        <div class="mcp-tool-identity">
-                            <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId">@tool.RemoteName</a></h3>
-                            <p class="studio-card-role">MCP Tool</p>
-                        </div>
-                        <div class="mcp-tool-actions">
-                            <a class="btn studio-icon-button" asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
-                            <button type="button" class="btn studio-icon-button studio-danger-link" data-mcp-dialog-open aria-controls="remove-@tool.ToolId" aria-haspopup="dialog" aria-label="Delete tool" title="Delete tool">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
-                        </div>
-                    </li>
-                }
-            </ul>
-            @foreach (var tool in tools)
-            {
-                if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
-                <dialog id="remove-@tool.ToolId" class="studio-profile-dialog" aria-labelledby="remove-title-@tool.ToolId">
-                    <form class="studio-form" asp-action="RemoveTool" asp-route-id="@Model.Id" method="post" data-mcp-submit>
-                        <input type="hidden" name="toolId" value="@tool.ToolId" />
-                        <div class="studio-dialog-heading"><h2 id="remove-title-@tool.ToolId">Delete @detail.DisplayName?</h2></div>
-                        <div class="studio-delete-message">
-                            <p>This tool will be removed from the catalog and cannot be executed. Its record is retained.</p>
-                            <dl class="studio-metadata studio-confirmation-details">
-                                <div><dt>Name</dt><dd>@detail.DisplayName</dd></div>
-                            </dl>
-                        </div>
-                        <div class="studio-field studio-confirmation-field">
-                            <label for="confirm-@tool.ToolId">Type the tool’s exact name to confirm</label>
-                            <input id="confirm-@tool.ToolId" name="confirmationName" maxlength="100" required autocomplete="off" spellcheck="false" data-expected-name="@detail.DisplayName" autofocus />
-                        </div>
-                        <div class="studio-footer">
-                            <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
-                            <button type="submit" class="btn studio-danger" disabled><partial name="_SaveButtonIndicator" /> Confirm delete</button>
-                        </div>
-                    </form>
-                </dialog>
-            }
-        </section>
-    }
-    else
-    {
-        <div class="studio-profile-stack">
-            <section class="panel studio-profile-panel" aria-labelledby="connection-heading">
-                <h2 id="connection-heading">Connection configuration</h2>
-                <dl class="studio-metadata">
-                    <div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div>
-                    <div><dt>Transport</dt><dd>Streamable HTTP</dd></div>
-                </dl>
-            </section>
-            @if (Model.AuthenticationType is YuMes.Domain.Enums.McpAuthenticationType.BearerToken or YuMes.Domain.Enums.McpAuthenticationType.Basic or YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
-            {
-                <section class="panel studio-profile-panel" aria-labelledby="authentication-heading">
-                    <h2 id="authentication-heading">Authentication</h2>
-                    <dl class="studio-metadata">
-                        <div><dt>Type</dt><dd>@(Model.AuthenticationType switch { YuMes.Domain.Enums.McpAuthenticationType.Basic => "Basic authentication", YuMes.Domain.Enums.McpAuthenticationType.ApiKey => "API key", _ => "Bearer token" })</dd></div>
-                        <div><dt>Credential</dt><dd>@(Model.ProtectedCredential is null ? "Not configured" : Model.ExpiresAtUtc <= DateTimeOffset.UtcNow ? "Expired" : "Configured")</dd></div>
-                        <div><dt>Expiration (UTC)</dt><dd>@(Model.ExpiresAtUtc?.ToString("u") ?? "Not specified")</dd></div>
-                    </dl>
-                    <div class="studio-footer">
-                        @if (Model.ProtectedCredential is not null)
-                        {
-                            <button class="btn studio-danger" type="button" data-mcp-dialog-open aria-controls="mcp-remove-credential-dialog" aria-haspopup="dialog">Remove credential</button>
-                        }
-                        <button class="btn primary" type="button" data-mcp-dialog-open aria-controls="mcp-save-credential-dialog" aria-haspopup="dialog">Save credential</button>
                     </div>
-                    <dialog id="mcp-save-credential-dialog" class="studio-profile-dialog" aria-labelledby="mcp-save-credential-title" aria-describedby="mcp-save-credential-description">
-                        <form class="studio-form" asp-action="Authentication" asp-route-id="@Model.Id" method="post" data-mcp-submit>
-                            <input type="hidden" name="authenticationType" value="@Model.AuthenticationType" />
-                            <div class="studio-dialog-heading"><h2 id="mcp-save-credential-title">Save credential</h2></div>
-                            <p id="mcp-save-credential-description">@(Model.ProtectedCredential is null ? $"Add a credential for {Model.Name}." : $"Replace the existing credential for {Model.Name}.")</p>
-                            @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.Basic)
-                            {
-                                <div class="studio-field"><label for="mcp-username">Username</label><input id="mcp-username" name="username" maxlength="1024" required autocomplete="off" /></div>
-                                <div class="studio-field"><label for="mcp-password">Password or token</label><input id="mcp-password" name="password" type="password" autocomplete="new-password" maxlength="8192" required /></div>
-                            }
-                            else if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
-                            {
-                                <div class="studio-field"><label for="mcp-key-header">Header name</label><input id="mcp-key-header" name="apiKeyHeader" maxlength="128" placeholder="X-API-Key" required /></div>
-                                <div class="studio-field"><label for="mcp-key">API key</label><input id="mcp-key" name="apiKey" type="password" autocomplete="new-password" maxlength="8192" required /></div>
-                            }
-                            else
-                            {
-                                <div class="studio-field"><label for="mcp-token">New bearer token</label><input id="mcp-token" name="bearerToken" type="password" autocomplete="new-password" maxlength="8192" required /></div>
-                            }
-                            <div class="studio-field">
-                                <label for="mcp-expiration">Expiration (optional, UTC)</label>
-                                <input id="mcp-expiration" name="expirationDate" type="date" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" />
-                            </div>
-                            <div class="studio-footer">
-                                <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
-                                <button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" /> Save credential</button>
-                            </div>
-                        </form>
-                    </dialog>
-                    @if (Model.ProtectedCredential is not null)
-                    {
-                        <dialog id="mcp-remove-credential-dialog" class="studio-profile-dialog" aria-labelledby="mcp-remove-credential-title">
-                            <form class="studio-form" asp-action="Authentication" asp-route-id="@Model.Id" method="post" data-mcp-submit>
-                                <input type="hidden" name="authenticationType" value="@Model.AuthenticationType" />
-                                <input type="hidden" name="removeCredential" value="true" />
-                                <div class="studio-dialog-heading"><h2 id="mcp-remove-credential-title">Remove credential?</h2></div>
-                                <div class="studio-delete-message">
-                                    <p>Remove the stored credential for @Model.Name. Authenticated connections will require a new credential. This does not revoke the credential at its provider.</p>
-                                </div>
-                                <div class="studio-footer">
-                                    <button type="button" class="btn" data-mcp-dialog-close autofocus>Cancel</button>
-                                    <button class="btn studio-danger" type="submit"><partial name="_SaveButtonIndicator" /> Confirm removal</button>
-                                </div>
-                            </form>
-                        </dialog>
-                    }
+                    <form data-mcp-inline="test" class="studio-form mcp-test-action" asp-action="Test" asp-route-id="@Model.Id" method="post" data-mcp-submit data-mcp-button-loading="Testing…">
+                        <dl class="studio-metadata"><div><dt>Endpoint</dt><dd style="overflow-wrap:anywhere">@Model.Endpoint</dd></div><div><dt>Authentication type</dt><dd>@Model.AuthenticationType</dd></div></dl>
+                    @if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.BearerToken)
+                    { <div class="studio-field"><label for="test-token">Bearer token</label><input id="test-token" name="bearerToken" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
+                    else if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.Basic)
+                    { <div class="studio-field"><label for="test-user">Username</label><input id="test-user" name="username" required maxlength="1024" autocomplete="off" /></div><div class="studio-field"><label for="test-password">Password or token</label><input id="test-password" name="password" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
+                    else if (Model.AuthenticationType == YuMes.Domain.Enums.McpAuthenticationType.ApiKey)
+                    { <div class="studio-field"><label for="test-header">Header name</label><input id="test-header" name="apiKeyHeader" required maxlength="128" placeholder="X-API-Key" /></div><div class="studio-field"><label for="test-key">API key</label><input id="test-key" name="apiKey" type="password" required maxlength="8192" autocomplete="new-password" /></div> }
+                    <p class="studio-profile-description">Credentials are used for this test only and are not saved.</p>
+                    <input type="hidden" name="temporary" value="true" />
+                        <div class="studio-card-actions" style="justify-content: flex-end">
+                            <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Test connection</span></button>
+                        </div>
+                    </form>
                 </section>
-            }
+            </div>
         </div>
-    }
+    </div>
 </section>
 @section Scripts { <script defer src="~/js/tool-schema.js" asp-append-version="true"></script> <script defer src="~/js/delete-name-confirmation.js" asp-append-version="true"></script> <script defer src="~/js/mcp-catalog.js" asp-append-version="true"></script> }

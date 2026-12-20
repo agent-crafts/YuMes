@@ -2,7 +2,7 @@
 @{ var member = Model.Member; }
 <div class="td-member-card">
     <partial name="_OperationalStatus" model="member.Status.ToString()" />
-<div class="td-node"><span class="td-avatar" aria-hidden="true">@if (YuMes.Domain.Entities.TeamMemberAvatars.IsValid(member.Icon)) { <img src="@Url.Content("~/images/avatars/" + member.Icon + ".svg")" alt="" width="32" height="32" /> } else { <span>@(member.Name.Length > 0 ? member.Name.Substring(0, 1) : "?")</span> }</span><span><strong>@member.Name</strong><small class="td-member-title">@member.AgentName</small></span></div>
+<div class="td-node"><span class="td-avatar" aria-hidden="true">@if (YuMes.Domain.Catalogs.TeamMemberAvatars.IsValid(member.Icon)) { <img src="@Url.Content("~/images/avatars/" + member.Icon + ".svg")" alt="" width="32" height="32" /> } else { <span>@(member.Name.Length > 0 ? member.Name.Substring(0, 1) : "?")</span> }</span><span><strong>@member.Name</strong><small class="td-member-title">@member.AgentName</small></span></div>
     <div class="td-member-footer">
         <span class="td-member-department">@Model.DepartmentName</span>
                                     @if (Model.CanManage)

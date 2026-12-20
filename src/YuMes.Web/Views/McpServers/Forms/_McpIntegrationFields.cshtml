@@ -1,0 +1,19 @@
+@using YuMes.Domain.Entities
+@using YuMes.Domain.Enums
+@model YuMes.Web.ViewModels.McpIntegrationFieldsModel
+<div class="mcp-integration-fields">
+    <div class="icon-picker-row">
+        <div class="studio-field icon-picker-name"><label for="@(Model.IdPrefix)-name">Integration name</label><input id="@(Model.IdPrefix)-name" name="name" required maxlength="@McpServer.NameLimit" value="@Model.Name" /></div>
+        @await Html.PartialAsync("_IconPicker", YuMes.Web.ViewModels.IconPickerModel.ForMcpServer(Model.Icon))
+    </div>
+    <div class="studio-field"><label for="@(Model.IdPrefix)-endpoint">Endpoint</label><input id="@(Model.IdPrefix)-endpoint" name="endpoint" type="url" required maxlength="@McpServer.EndpointLimit" placeholder="https://example.com/mcp" value="@Model.Endpoint" /></div>
+    <div class="studio-field">
+        <label for="@(Model.IdPrefix)-auth">Authentication type</label>
+        <select id="@(Model.IdPrefix)-auth" name="authenticationType">
+            <option value="None" selected="@(Model.AuthenticationType == McpAuthenticationType.None)">Anonymous</option>
+            <option value="BearerToken" selected="@(Model.AuthenticationType == McpAuthenticationType.BearerToken)">Bearer token</option>
+            <option value="Basic" selected="@(Model.AuthenticationType == McpAuthenticationType.Basic)">Basic authentication</option>
+            <option value="ApiKey" selected="@(Model.AuthenticationType == McpAuthenticationType.ApiKey)">API key</option>
+        </select>
+    </div>
+</div>

@@ -25,10 +25,16 @@ public sealed class AddMcpServerToolsHandler(
         if (server is null)
             return false;
 
+        var endpoint = server.Endpoint;
         var discovered = await discovery.Handle(new DiscoverMcpServerToolsQuery(server), token);
 
         return await unitOfWork.ExecuteAsync(async ct =>
         {
+            // Re-read inside the serializable transaction so discovery from an old
+            // endpoint cannot be imported after an integration edit.
+            if (!string.Equals(await servers.GetEndpointAsync(command.ServerId, ct), endpoint, StringComparison.Ordinal))
+                return false;
+
             var existing = await remoteTools.ListByServerIdAsync(command.ServerId, ct);
             var entries = new List<(Tool Tool, McpTool Remote, McpTool? Previous)>();
 

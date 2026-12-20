@@ -32,11 +32,11 @@ public class AgentRepositoryTests
         }
         async Task<AgentSaveResult> SaveAsync() { await db.SaveChangesAsync(); return AgentSaveResult.Saved; }
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var agent = Agent.Create($"Mira {Guid.NewGuid():N}", AgentRole.Planner, "Draft a plan.");
+        var agent = Agent.Create($"Mira {Guid.NewGuid():N}", AgentRole.ProductManager, "Draft a plan.");
         agent.AddDraft("Draft a plan.", "test-model", 0.20m);
 
         Assert.Equal(AgentSaveResult.Saved, await AddAsync(agent, default));
-        var duplicate = Agent.Create(agent.Name.ToUpperInvariant(), AgentRole.Planner, null);
+        var duplicate = Agent.Create(agent.Name.ToUpperInvariant(), AgentRole.ProductManager, null);
         Assert.Equal(AgentSaveResult.DuplicateName, await AddAsync(duplicate, default));
         db.ChangeTracker.Clear();
         Assert.True(await repository.ExistAllAsync([]));
@@ -46,17 +46,17 @@ public class AgentRepositoryTests
         Assert.Null(draftSummary.ActiveVersionNumber);
         Assert.Null(draftSummary.ActiveModel);
         var loaded = Assert.IsType<Agent>(await repository.GetByIdAsync(agent.Id, default));
-        loaded.Update(loaded.Name, AgentRole.Planner, "Review the plan.", AgentStatus.Disabled);
+        loaded.Update(loaded.Name, AgentRole.ProductManager, "Review the plan.", AgentStatus.Disabled);
         Assert.Equal(AgentSaveResult.Saved, await SaveAsync());
         db.ChangeTracker.Clear();
         loaded = Assert.IsType<Agent>(await repository.GetByIdAsync(agent.Id, default));
         Assert.Equal(AgentStatus.Disabled, loaded.Status);
         Assert.True(await repository.ExistAllAsync([agent.Id]));
-        Assert.Equal(AgentRole.Planner, loaded.Role);
+        Assert.Equal(AgentRole.ProductManager, loaded.Role);
         Assert.Equal("Review the plan.", loaded.Description);
         Assert.Equal("Review the plan.", Assert.Single(await repository.ListAsync(default), a => a.Id == agent.Id).Description);
         Assert.Equal("Draft a plan.", Assert.Single(loaded.Versions).Instructions);
-        Assert.Equal(7, Assert.Single(await db.Database.SqlQuery<int>($"SELECT role FROM agents WHERE id = {agent.Id}").ToListAsync()));
+        Assert.Equal(8, Assert.Single(await db.Database.SqlQuery<int>($"SELECT role FROM agents WHERE id = {agent.Id}").ToListAsync()));
         Assert.Equal(1, Assert.Single(await db.Database.SqlQuery<int>($"SELECT status FROM agents WHERE id = {agent.Id}").ToListAsync()));
         Assert.Equal(0, Assert.Single(await db.Database.SqlQuery<int>($"SELECT status FROM agent_versions WHERE agent_id = {agent.Id}").ToListAsync()));
 
@@ -70,7 +70,7 @@ public class AgentRepositoryTests
         Assert.NotNull(retained.DeletedAtUtc);
         Assert.Null(await db.AgentVersions.SingleOrDefaultAsync(v => v.AgentId == agent.Id));
         Assert.NotNull(await db.AgentVersions.IgnoreQueryFilters().SingleOrDefaultAsync(v => v.AgentId == agent.Id));
-        Assert.Equal(AgentSaveResult.Saved, await AddAsync(Agent.Create(agent.Name, AgentRole.Planner, null), default));
+        Assert.Equal(AgentSaveResult.Saved, await AddAsync(Agent.Create(agent.Name, AgentRole.ProductManager, null), default));
         await transaction.RollbackAsync();
     }
 
@@ -94,7 +94,7 @@ public class AgentRepositoryTests
         }
         var activate = new ActivateAgentVersionHandler(repository, scope.ServiceProvider.GetRequiredService<IUnitOfWork>());
         var addDraft = new AddAgentDraftHandler(repository, scope.ServiceProvider.GetRequiredService<IUnitOfWork>());
-        var agent = Agent.Create($"Activation {Guid.NewGuid():N}", AgentRole.Planner, null);
+        var agent = Agent.Create($"Activation {Guid.NewGuid():N}", AgentRole.ProductManager, null);
         var first = agent.AddDraft("First", "test-model", 0.20m);
         try
         {

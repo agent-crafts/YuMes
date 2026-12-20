@@ -18,14 +18,14 @@ public class AgentManagementTests
     public async Task Roster_renders_filterable_cards_sorted_by_role_then_name()
     {
         var agents = new AgentsStub();
-        var zara = Agent.Create("Zara", AgentRole.Architect, null);
+        var zara = Agent.Create("Zara", AgentRole.SoftwareEngineer, null);
         zara.Update(zara.Name, zara.Role, zara.Description, AgentStatus.Disabled);
         await agents.AddAsync(zara, default);
-        var morgan = Agent.Create("Morgan", AgentRole.Planner, null);
+        var morgan = Agent.Create("Morgan", AgentRole.ProductManager, null);
         morgan.Activate(morgan.AddDraft("Make a plan.", "published-model", 0.2m));
         morgan.AddDraft("Make a revised plan.", "draft-model", 0.2m);
         await agents.AddAsync(morgan, default);
-        await agents.AddAsync(Agent.Create("Ada", AgentRole.Architect, null), default);
+        await agents.AddAsync(Agent.Create("Ada", AgentRole.SoftwareEngineer, null), default);
         var owner = User.CreateOwner("owner", "owner@example.org");
         await using var factory = CreateFactory(owner, agents);
         using var client = CreateClient(factory, owner);
@@ -33,22 +33,22 @@ public class AgentManagementTests
         var html = await client.GetStringAsync("/studio/agents");
         Assert.Matches("<div class=\"studio-roster-controls\">\\s*<span role=\"status\" data-agent-roster-count>2 active · 1 disabled</span>\\s*<select[^>]*aria-controls=\"studio-card-grid\" data-agent-role-filter hidden>", html);
         Assert.Contains("<option value=\"\">All roles</option>", html);
-        Assert.Contains("<option value=\"Architect\">Architect</option>", html);
-        Assert.Contains("<option value=\"Planner\">Planner</option>", html);
+        Assert.Contains("<option value=\"SoftwareEngineer\">Software Engineer</option>", html);
+        Assert.Contains("<option value=\"ProductManager\">Product Manager</option>", html);
         var cards = Regex.Matches(html, "(?s)<li class=\"panel studio-agent-card\".*?</li>");
         Assert.Equal(3, cards.Count);
-        Assert.Contains(">Ada</a>", cards[0].Value);
-        Assert.Contains("<span class=\"studio-model-badge\">No model</span>", cards[0].Value);
-        Assert.Contains("data-agent-role=\"Architect\" data-agent-status=\"Active\"", cards[0].Value);
-        Assert.Contains(">Zara</a>", cards[1].Value);
-        Assert.Contains("data-agent-role=\"Architect\" data-agent-status=\"Disabled\"", cards[1].Value);
-        Assert.Contains("data-status=\"Disabled\">Disabled</span>", cards[1].Value);
-        Assert.Contains("<p class=\"studio-card-role\">Architect</p>", cards[1].Value);
-        Assert.Contains(">Morgan</a>", cards[2].Value);
-        Assert.Contains($"href=\"/studio/agents/{morgan.Id}\">Morgan</a>", cards[2].Value);
-        Assert.Contains("data-agent-role=\"Planner\"", cards[2].Value);
-        Assert.Contains("<span class=\"studio-model-badge\">Model: published-model</span>", cards[2].Value);
-        Assert.DoesNotContain("draft-model", cards[2].Value);
+        Assert.Contains(">Ada</a>", cards[1].Value);
+        Assert.Contains("<span class=\"studio-model-badge\">No model</span>", cards[1].Value);
+        Assert.Contains("data-agent-role=\"SoftwareEngineer\" data-agent-status=\"Active\"", cards[1].Value);
+        Assert.Contains(">Zara</a>", cards[2].Value);
+        Assert.Contains("data-agent-role=\"SoftwareEngineer\" data-agent-status=\"Disabled\"", cards[2].Value);
+        Assert.Contains("data-status=\"Disabled\">Disabled</span>", cards[2].Value);
+        Assert.Contains("<p class=\"studio-card-role\">Software Engineer</p>", cards[2].Value);
+        Assert.Contains(">Morgan</a>", cards[0].Value);
+        Assert.Contains($"href=\"/studio/agents/{morgan.Id}\">Morgan</a>", cards[0].Value);
+        Assert.Contains("data-agent-role=\"ProductManager\"", cards[0].Value);
+        Assert.Contains("<span class=\"studio-model-badge\">Model: published-model</span>", cards[0].Value);
+        Assert.DoesNotContain("draft-model", cards[0].Value);
     }
 
     [Fact]
@@ -259,14 +259,14 @@ public class AgentManagementTests
     public async Task Archived_versions_can_be_activated_directly_and_published_versions_can_be_copied_to_new_drafts()
     {
         var agents = new AgentsStub();
-        var agent = Agent.Create("Morgan", AgentRole.Planner, null);
+        var agent = Agent.Create("Morgan", AgentRole.ProductManager, null);
         var first = agent.AddDraft("Original plan.", "original-model", 0.35m);
         agent.Activate(first);
         var publishedAt = first.ActivatedAtUtc;
         var second = agent.AddDraft("Updated plan.", "updated-model", 0.2m);
         agent.Activate(second);
         await agents.AddAsync(agent, default);
-        var other = Agent.Create("Ada", AgentRole.Planner, null);
+        var other = Agent.Create("Ada", AgentRole.ProductManager, null);
         var foreignVersion = other.AddDraft("Foreign instructions.", "test-model", 0.2m);
         await agents.AddAsync(other, default);
         var owner = User.CreateOwner("owner", "owner@example.org");
@@ -350,7 +350,7 @@ public class AgentManagementTests
     public async Task Profile_shows_published_configuration_separately_from_drafts_and_history()
     {
         var agents = new AgentsStub();
-        var agent = Agent.Create("Morgan", AgentRole.Planner, "Coordinates release plans.");
+        var agent = Agent.Create("Morgan", AgentRole.ProductManager, "Coordinates release plans.");
         agent.Activate(agent.AddDraft("Previous instructions.", "archived-model", 0.2m));
         agent.Activate(agent.AddDraft("Review <script> examples.", "published-model", 0.35m));
         var draft = agent.AddDraft("Unpublished instructions.", "draft-model", 0.2m);
@@ -460,7 +460,7 @@ public class AgentManagementTests
         if (name is not null)
         {
             values["Name"] = name;
-            values["Role"] = "Planner";
+            values["Role"] = "ProductManager";
             values["Description"] = "Coordinates plans.";
         }
         using var content = new FormUrlEncodedContent(values);

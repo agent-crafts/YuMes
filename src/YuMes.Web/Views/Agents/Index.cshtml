@@ -4,20 +4,7 @@
 @{
     ViewData["Title"] = "Agents";
     var activeCount = Model.Count(agent => agent.Status == AgentStatus.Active);
-    static string RoleLabel(AgentRole role) => role switch
-    {
-        AgentRole.Qa => "QA",
-        AgentRole.Docs => "Documentation",
-        _ => role.ToString()
-    };
-    static string RoleIcon(AgentRole role) => role switch
-    {
-        AgentRole.Planner => "agent-planner",
-        AgentRole.Architect => "office",
-        AgentRole.Coder => "agent-coder",
-        AgentRole.Reviewer => "agent-reviewer",
-        _ => "agents"
-    };
+    static string RoleLabel(AgentRole role) => role.GetDisplayName();
     var roles = Model.Select(agent => agent.Role).Distinct().OrderBy(RoleLabel, StringComparer.CurrentCultureIgnoreCase);
     var agents = Model.OrderBy(agent => RoleLabel(agent.Role), StringComparer.CurrentCultureIgnoreCase)
         .ThenBy(agent => agent.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(agent => agent.Id);
@@ -74,7 +61,7 @@
                     var versionLabel = agent.ActiveVersionNumber is int number ? $"Published version {number}" : "No published version";
                     <li class="panel studio-agent-card" data-agent-role="@agent.Role" data-agent-status="@agent.Status">
                         <div class="studio-person">
-                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", RoleIcon(agent.Role))</span>
+                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
                             <div>
                                 <h3><a asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
                                 <p class="studio-card-role">@RoleLabel(agent.Role)</p>

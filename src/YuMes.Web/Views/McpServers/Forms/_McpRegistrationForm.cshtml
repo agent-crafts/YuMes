@@ -1,0 +1,12 @@
+@using YuMes.Domain.Enums
+@{
+    var authenticationType = ViewData["AuthenticationType"] is McpAuthenticationType selectedType ? selectedType : McpAuthenticationType.None;
+    var fields = new YuMes.Web.ViewModels.McpIntegrationFieldsModel("add-mcp", ViewData["Name"] as string,
+        ViewData["Endpoint"] as string, authenticationType, ViewData["Icon"] as string);
+}
+@if (ViewData["Error"] is string error) { <p class="studio-error-message" role="alert">@error</p> }
+<form class="studio-form" asp-controller="McpServers" asp-action="Register" method="post" data-add-tool-submit>
+    <partial name="~/Views/McpServers/Forms/_McpIntegrationFields.cshtml" model="fields" />
+    <p class="studio-profile-description">Manage credentials, connectivity, and tools in the integration profile.</p>
+    <div class="studio-footer"><button type="button" class="btn" data-close-add-tool>Cancel</button><button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" />Save</button></div>
+</form>

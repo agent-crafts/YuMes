@@ -19,7 +19,7 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
     {
         if (string.IsNullOrWhiteSpace(query)) return [];
         var term = query.Trim().ToLowerInvariant();
-        var roles = Enum.GetValues<AgentRole>().Where(role => role.ToString().Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var roles = Enum.GetValues<AgentRole>().Where(role => role.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) || role.GetDisplayName().Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
         return await context.Agents.AsNoTracking()
             .Where(a => a.Status == AgentStatus.Active && (a.Name.ToLower().Contains(term) || roles.Contains(a.Role)))
             .OrderBy(a => a.Name).ThenBy(a => a.Id).Take(30)

@@ -508,6 +508,11 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 #add-tool-dialog [data-add-tool-panel] .studio-form > .studio-field + .studio-field {
     margin-block-start: 10px;
 }
+.mcp-integration-fields {
+    display: grid;
+    gap: var(--modal-gap, 8px);
+}
+#mcp-edit-dialog .studio-profile-description { margin-block: var(--modal-gap, 8px) 0; }
 #add-tool-dialog [data-add-tool-panel] .studio-profile-description {
     margin-block: 8px 0;
 }
@@ -586,14 +591,6 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 /* Add Tool: segmented type selection and two-step MCP discovery. */
 :is(#add-tool-dialog, #mcp-discovered-tools) { --modal-width: 560px; width: min(calc(100% - 24px), var(--modal-width)); }
-#add-tool-dialog .tool-type-segments {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px;
-}
-#add-tool-dialog .tool-type-segments .btn { justify-content: center; border-color: transparent; }
-#add-tool-dialog .tool-type-segments [aria-pressed="true"] {
-    background: #edf5ef; color: #174b39; border-color: #648c7b; font-weight: 600;
-}
 :is(#add-tool-dialog, #mcp-discovered-tools) .tool-discovery-steps {
     display: flex; align-items: center; gap: 12px; list-style: none;
     padding: 0; margin: 12px 0; font-size: 12px; flex-wrap: wrap;
@@ -640,34 +637,6 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 
 /* Catalog navigation and cards: scoped to the tool workspace. */
-.tool-catalog-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 6px 10px;
-    border-top: 1px solid var(--line);
-}
-.tool-catalog-tabs a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    color: var(--muted);
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 500;
-}
-.tool-catalog-tabs a svg { width: 16px; height: 16px; }
-.tool-catalog-tabs a:hover { border-color: var(--line); color: inherit; }
-.tool-catalog-tabs a[aria-current="page"] {
-    background: #eaf2e6;
-    color: var(--green);
-    font-weight: 600;
-}
-.tool-catalog-tabs a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .mcp-server-identity { min-width: 0; overflow-wrap: anywhere; }
 .mcp-server-card .studio-pill { align-self: start; }
 .mcp-server-card .studio-card-footer { align-items: center; }
@@ -675,7 +644,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-server-empty { display: grid; justify-items: center; gap: 8px; padding-block: 28px; text-align: center; }
 .mcp-server-empty p { margin: 0; }
 @media (pointer: coarse) {
-    .tool-catalog-tabs a, .mcp-server-card .studio-card-actions .btn { min-height: 44px; }
+    .mcp-server-card .studio-card-actions .btn { min-height: 44px; }
 }
 
 /* MCP connection test feedback */
@@ -693,7 +662,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-test-success { background: #eef8ef; border-color: #bfdcc9; color: #245b3d; }
 .mcp-test-failure { background: #fdf1ef; border-color: #efcbc6; color: #813027; }
 
-.mcp-test-action { margin-block-start: 16px; }
+.studio-form.mcp-test-action { margin-block-start: 16px; padding: 0; }
 
 .mcp-tool-list { display: grid; gap: 0; list-style: none; padding: 0; margin: 8px 0 0; }
 .mcp-tool-list > .mcp-tool-row { margin: 0; display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; transition: background-color 150ms ease; }
@@ -788,3 +757,14 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 #mcp-save-credential-dialog .studio-dialog-heading h2 { font-size: 18px; }
 #mcp-save-credential-dialog .studio-form > p { margin: 0; }
 #mcp-save-credential-dialog .studio-footer { margin-block-start: 8px; padding-block-start: 12px; }
+
+/* Integration profile settings navigation */
+.integration-settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.integration-settings-nav { display: grid; gap: 4px; padding: 8px; }
+.integration-settings-nav a { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 6px; color: inherit; text-decoration: none; font-weight: 500; }
+.integration-settings-nav a[aria-current="page"] { background: #ccec98; color: #173421; }
+.integration-settings-nav a:hover:not([aria-current="page"]) { background: rgba(100, 120, 100, .08); }
+@media (max-width: 720px) { .integration-settings-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Integration profile sections switch locally without navigation. */
+[data-mcp-profile-panel][hidden] { display: none; }

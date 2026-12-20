@@ -1,4 +1,4 @@
--- Development fixture. Run in pgAdmin or psql after StoreAgentEnumsAsIntegers.
+-- Development fixture. Run in pgAdmin or psql after initMigrations.
 -- Dates span the preceding year. Model identifiers are synthetic; no provider is called.
 -- Reruns skip existing agents and never reset their metadata, version history, or deletion status.
 BEGIN;
@@ -15,8 +15,8 @@ WITH roster (n, name, role, status, age, retired_days_ago, mission, stages) AS (
          'Map acceptance criteria to test cases and report reproducible failures.', ARRAY['archived','active']),
         (5, 'Demo · Ava Brooks', 'reviewer', 'disabled', interval '8 months', 32,
          'Review proposed changes and separate blocking findings from suggestions.', ARRAY['archived','active']),
-        (6, 'Demo · Sam Reed', 'researcher', 'active', interval '7 months', NULL,
-         'Compare alternatives and separate sourced findings from assumptions.', ARRAY['active','draft']),
+        (6, 'Demo · Sam Reed', 'designer', 'active', interval '7 months', NULL,
+         'Design accessible user journeys and validate interface assumptions.', ARRAY['active','draft']),
         (7, 'Demo · Elena Torres', 'docs', 'active', interval '4 months', NULL,
          'Draft release notes and check examples against the documented behavior.', ARRAY['active']),
         (8, 'Demo · Noah Shah', 'devops', 'active', interval '12 days', NULL,
@@ -44,8 +44,8 @@ WITH roster (n, name, role, status, age, retired_days_ago, mission, stages) AS (
 ), inserted_agents AS (
     INSERT INTO public.agents (id, name, role, description, status, created_at_utc, updated_at_utc, deleted_at_utc)
     SELECT a.id, a.name, CASE a.role
-               WHEN 'architect' THEN 0 WHEN 'coder' THEN 1 WHEN 'qa' THEN 2 WHEN 'reviewer' THEN 3
-               WHEN 'researcher' THEN 4 WHEN 'docs' THEN 5 WHEN 'devops' THEN 6 WHEN 'planner' THEN 7 END,
+               WHEN 'architect' THEN 10 WHEN 'coder' THEN 10 WHEN 'qa' THEN 11 WHEN 'reviewer' THEN 13
+               WHEN 'designer' THEN 9 WHEN 'docs' THEN 8 WHEN 'devops' THEN 12 WHEN 'planner' THEN 8 END,
            a.mission, CASE a.status WHEN 'active' THEN 0 WHEN 'disabled' THEN 1 END, a.created_at,
            COALESCE(a.retired_at, (SELECT max(h.version_updated_at) FROM history h WHERE h.id = a.id)),
            CASE WHEN a.n = 9 THEN a.retired_at END

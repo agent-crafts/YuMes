@@ -1,12 +1,8 @@
 @model YuMes.Application.Agents.Queries.AgentDetails
 @using YuMes.Domain.Enums
 @{
-    var role = Model.Role switch { AgentRole.Qa => "QA", AgentRole.Docs => "Documentation", _ => Model.Role.ToString() };
-    var icon = Model.Role switch
-    {
-        AgentRole.Planner => "agent-planner", AgentRole.Architect => "office", AgentRole.Coder => "agent-coder",
-        AgentRole.Reviewer => "agent-reviewer", _ => "agents"
-    };
+    var role = Model.Role.GetDisplayName();
+    var icon = Model.Role.GetIconName();
 }
 <div class="studio-profile-identity">
     <span class="studio-icon" data-role="@Model.Role" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", icon)</span>

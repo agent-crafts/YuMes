@@ -1,7 +1,7 @@
 using Mediator;
 using YuMes.Agentic;
 using YuMes.Application;
-using YuMes.Application.Tools.Mcp.Queries;
+using YuMes.Application.McpServers.Queries;
 using YuMes.Infrastructure;
 using YuMes.Domain.Services;
 using YuMes.Web.Authentication;

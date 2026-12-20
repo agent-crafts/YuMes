@@ -1,0 +1,17 @@
+@model bool
+@{ var fromServers = Model; }
+<dialog id="add-tool-dialog" class="studio-profile-dialog" aria-labelledby="add-tool-title" data-from-servers="@fromServers.ToString().ToLowerInvariant()">
+    <div class="studio-form">
+        <div class="studio-dialog-heading"><h2 id="add-tool-title">@(fromServers ? "Add integration" : "Add native tool")</h2></div>
+        @if (fromServers)
+        {
+            <div data-add-tool-panel="Mcp"><partial name="~/Views/McpServers/Forms/_McpRegistrationForm.cshtml" /></div>
+        }
+        else
+        {
+            <div data-add-tool-panel="Native" data-native-url="@Url.Action("AvailableNative", "Tools")"></div>
+        }
+        <p class="studio-error-message" role="alert" data-add-tool-error hidden></p>
+        <div class="studio-footer" data-add-tool-fallback><button type="button" class="btn" data-close-add-tool>Cancel</button></div>
+    </div>
+</dialog>

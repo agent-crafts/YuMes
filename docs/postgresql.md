@@ -15,22 +15,24 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-`InitialUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, duty-independent account activation, and UTC timestamps. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
+The fresh-database migration sequence is `initUsers`, `initMcpServers`, `initTools`, and `initMigrations`. These migrations define the current schema directly. They do not convert prior column types, migrate existing role values, or backfill records.
 
-`InitialUsers` creates `role` as a PostgreSQL `integer` constrained to `0` or `1`. The current application enum uses `Owner = 0` and `Member = 1`. `AddUserPictureUrl` adds the optional profile photo URL.
+`initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
-`AddAgents` creates the `agents` table for **Agent Studio → Agents**. It does not seed agents. Deleting an agent sets `deleted_at_utc`, retaining its record while hiding it from the management list and edit pages.
+`initMcpServers` creates the MCP server table with its current authentication, protected credential, icon and audit fields. It does not connect to servers, import tools, or insert server data.
 
-`AddAgentVersions` moves existing instructions into version 1 drafts (including for soft-deleted agents). Those drafts require a model identifier before activation. Recognized legacy roles are normalized; unmapped roles are recorded in the description and the agent is disabled until an Owner selects the correct role. Before applying the migration, rename any non-deleted agents whose names differ only by case. Downgrading flattens each agent to its active version's instructions (or its latest version if none is active) and discards version history and settings; back up first.
+`initTools` creates the shared `tools` catalog and the MCP tool association table. The `tools` table has native and MCP schema constraints; it starts empty.
 
-`StoreAgentEnumsAsIntegers` converts `agents.role`, `agents.status`, and `agent_versions.status` to PostgreSQL `integer` columns. Agent roles are Architect = 0, Coder = 1, QA = 2, Reviewer = 3, Researcher = 4, Docs = 5, DevOps = 6, and Planner = 7. Agent statuses are Active = 0 and Disabled = 1; version statuses are Draft = 0, Active = 1, and Archived = 2. The migration preserves existing values and restores their original labels on rollback. Run it before starting the updated app; older binaries expect text columns.
+`initMigrations` creates agents, versions, departments, team members, projects and tool permissions for **Agent Studio** and the rest of the application. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
+
+Agent statuses are Active = 0 and Disabled = 1; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
 
 For local Users page fixtures, run `scripts/postgresql/seed-users-view.sql` in pgAdmin or psql. It seeds 20 synthetic accounts: 2 active Owners, 14 active Members, and 4 inactive Members. Reruns skip existing subjects. Sign in as an existing real Owner to view them; the fixtures are not Google credentials.
 
-For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying `StoreAgentEnumsAsIntegers`. It adds nine demo agents across all eight roles, including one visible disabled agent, one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and does not edit existing agents or versions on reruns.
+For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying all four migrations. It adds nine demo agents across all six roles, including one visible disabled agent, one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and skips existing fixture records on reruns.
 
-This baseline is for fresh databases. If a database already applied the previous migrations, EF will not rerun `InitialUsers` under the same ID. Verify its schema and migration history before deploying; use a fresh database for disposable development data and plan reconciliation separately for data you need to keep.
-`AddDepartmentDescription` adds a nullable `departments.description` column limited to 1000 characters. Existing departments retain their names and have no description until edited. Downgrading removes stored department descriptions.
+These migrations are the fresh-database baseline. No previous migration history or stored records are expected. Applying them to a database with existing objects is unsupported.
 
-`RemoveTeamMemberJobTitle` drops `team_members.job_title`. The directory displays the linked agent name instead. Downgrading restores the column with empty values; previously stored titles cannot be recovered without a backup.
+The team directory uses the linked agent name; the schema does not include the retired `team_members.job_title` column.
 
+Server registration stores configuration without discovering tools or saving credentials; profile actions manage credentials, connection testing and tool import separately.

@@ -42,6 +42,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify integration brand sprite
+        run: python3 src/YuMes.Web/Styles/generate-brand-sprite.py --check
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:

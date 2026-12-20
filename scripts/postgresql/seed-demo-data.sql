@@ -1,6 +1,7 @@
 -- Fictional operating-workspace fixtures for an isolated, migrated development database.
 -- Project delivery narratives and duty states are illustrative, not execution or deployment evidence.
 -- No real identities, owner changes, or execution history. Do not run against production.
+-- Requires initMigrations. Existing fixture records are not overwritten.
 BEGIN;
 
 INSERT INTO users (id, google_subject, display_name, email, role, is_active, created_at_utc)
@@ -14,14 +15,21 @@ ON CONFLICT DO NOTHING;
 INSERT INTO departments (id,name,description,is_active,created_at_utc)
 SELECT md5('yumes-workspace-department-' || n)::uuid,name,description,true,
        now() - interval '5 months' + n * interval '1 day'
-FROM (VALUES (1,'Software Engineering','Owns implementation and service maintenance.'),(2,'Quality Engineering','Owns regression coverage and release validation.'),(3,'Platform Engineering','Owns delivery pipelines and operational reliability.'),(4,'Architecture','Owns technical design and engineering standards.'),(5,'Product Engineering','Owns delivery planning and acceptance criteria.')) data(n,name,description)
+FROM (VALUES
+    (1,'Engineering','Builds and maintains software systems.'),
+    (2,'Quality Assurance','Tests products to ensure they work as expected.'),
+    (3,'DevOps','Manages deployment and development infrastructure.'),
+    (4,'Design','Shapes user experiences and interfaces.'),
+    (5,'Product','Defines product goals and priorities.'),
+    (6,'Security','Protects systems, data, and access.')
+) data(n,name,description)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO projects (id,name,description,logo_url,is_active,created_at_utc,updated_at_utc)
 SELECT md5('yumes-workspace-project-' || n)::uuid,name,description,NULL,true,
        now() - interval '14 months' + n * interval '25 days',now() - n * interval '2 days'
 FROM (VALUES
-(1,'AgentForge','Agent orchestration platform in ongoing service. Delivered agent registry and tool catalog; current focus is execution reliability and context budgets.'),
+(1,'YuMes','A workspace for organizing teams, projects, and AI-powered work.'),
 (2,'Atlas','Modernization program with migrated service boundaries and contract tests; current work covers remaining legacy integrations.'),
 (3,'Nexus','Established integration platform with versioned API contracts and gateway policies; current work covers partner onboarding.'),
 (4,'Sentinel','Operational monitoring platform with alert routing and service dashboards; current work covers trace coverage and incident readiness.'),
@@ -38,32 +46,32 @@ CROSS JOIN (SELECT n,id,created_at_utc FROM generate_series(1,15) n JOIN users O
 WHERE mod(u.n+p.n,5) IN (0,1)
 ON CONFLICT DO NOTHING;
 
--- AgentRole: Architect=0, Coder=1, Qa=2, Reviewer=3,
--- Researcher=4, Docs=5, DevOps=6, Planner=7. Active=0.
+-- AgentRole: ProductManager=8, Designer=9, SoftwareEngineer=10,
+-- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13. Active=0.
 INSERT INTO agents (id,name,description,role,status,created_at_utc,updated_at_utc)
 SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,0,
        now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
 FROM (VALUES
-(1,'Engineering Planner','Engineering planning and task decomposition.',7),
-(2,'Backend Engineer','Backend implementation and API development.',1),
-(3,'Code Reviewer','Code quality and maintainability reviews.',3),
-(4,'Test Engineer','Automated testing and regression analysis.',2),
-(5,'Solution Architect','Architecture design and technical decisions.',0),
-(6,'DevOps Engineer','CI/CD and deployment workflows.',6),
-(7,'Security Analyst','Security analysis and risk assessment.',3),
-(8,'Technical Writer','Engineering documentation.',5),
-(9,'Database Engineer','Database design and query optimization.',1),
-(10,'API Engineer','API contracts and integration.',1),
-(11,'Performance Analyst','Performance and scalability analysis.',4),
-(12,'Integration Tester','Integration and contract testing.',2),
-(13,'Cloud Architect','Cloud infrastructure architecture.',0),
-(14,'Release Engineer','Release management and delivery.',6),
-(15,'Dependency Auditor','Dependency and vulnerability reviews.',3),
-(16,'Knowledge Assistant','Engineering knowledge management.',4),
-(17,'Sprint Planner','Sprint planning and prioritization.',7),
-(18,'Refactoring Engineer','Code modernization and refactoring.',1),
-(19,'Quality Reviewer','Engineering quality assessment.',3),
-(20,'Reliability Engineer','Reliability and operational readiness.',6)
+(1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',8),
+(2,'Backend Engineer','Backend implementation and API development.',10),
+(3,'Code Reviewer','Code quality and maintainability reviews.',10),
+(4,'Test Engineer','Automated testing and regression analysis.',11),
+(5,'Solution Architect','Architecture design and technical decisions.',10),
+(6,'DevOps Engineer','CI/CD and deployment workflows.',12),
+(7,'Security Analyst','Security analysis and risk assessment.',13),
+(8,'UX/UI Designer','Designs accessible interfaces and user journeys.',9),
+(9,'Database Engineer','Database design and query optimization.',10),
+(10,'API Engineer','API contracts and integration.',10),
+(11,'Performance Analyst','Performance and scalability analysis.',10),
+(12,'Integration Tester','Integration and contract testing.',11),
+(13,'Cloud Architect','Cloud infrastructure architecture.',10),
+(14,'Release Engineer','Release management and delivery.',12),
+(15,'Dependency Auditor','Dependency and vulnerability reviews.',13),
+(16,'UX Researcher','Studies user needs and validates experience assumptions.',9),
+(17,'Sprint Planner','Sprint planning and prioritization.',8),
+(18,'Refactoring Engineer','Code modernization and refactoring.',10),
+(19,'Quality Reviewer','Engineering quality assessment.',11),
+(20,'Reliability Engineer','Reliability and operational readiness.',12)
 ) data(n,name,description,role)
 ON CONFLICT DO NOTHING;
 
@@ -80,7 +88,7 @@ FROM (SELECT n,id,name,description,created_at_utc FROM generate_series(1,20) n J
 CROSS JOIN generate_series(1,3) v(n)
 ON CONFLICT DO NOTHING;
 
--- Six established project teams, each with a planner, architect, engineers and quality specialists.
+-- Six fictional project teams, each covering Product, Design, Engineering, Quality Assurance, DevOps, and Security.
 -- Duty states are fictional fixture values, not evidence of running agent executions.
 -- Insert leaders first so reporting references always exist.
 INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,department_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
@@ -108,13 +116,14 @@ FROM generate_series(1,6) n
 JOIN projects p0 ON p0.id=md5('yumes-workspace-project-' || n)::uuid
 CROSS JOIN LATERAL (SELECT n AS n,p0.id,p0.name) p
 CROSS JOIN (VALUES
- (2,'Alex',5,4,'Maintains architecture decisions and reviews service boundaries.'),
+ (2,'Alex',5,1,'Maintains architecture decisions and reviews service boundaries.'),
  (3,'Sam',2,1,'Implements backlog items and maintains service APIs.'),
  (4,'Jamie',10,1,'Owns integration contracts and partner interfaces.'),
  (5,'Drew',4,2,'Maintains regression suites and validates acceptance criteria.'),
- (6,'Robin',3,2,'Reviews changes and tracks engineering quality.'),
+ (6,'Robin',3,1,'Reviews changes and tracks engineering quality.'),
  (7,'Cameron',6,3,'Maintains delivery pipelines and release readiness.'),
- (8,'Avery',8,5,'Maintains engineering documentation and release notes.')
+ (8,'Avery',8,4,'Designs user journeys and reviews interface usability.'),
+ (9,'Blair',7,6,'Reviews security risks and recommends safeguards.')
 ) s(slot,member_name,agent_number,department_number,responsibility)
 JOIN agents a ON a.id=md5('yumes-workspace-agent-' || s.agent_number)::uuid
 JOIN departments d ON d.id=md5('yumes-workspace-department-' || s.department_number)::uuid
@@ -133,14 +142,14 @@ ON CONFLICT DO NOTHING;
 UPDATE tools SET input_schema = '{"type":"object","properties":{}}'::jsonb
 WHERE name = 'list_engineering_agents' AND type = 0 AND deleted_at_utc IS NULL AND input_schema IS NULL;
 
--- Assign only fixture architects; never grant access to real agents.
+-- Assign only the two fixture software engineers responsible for architecture; never grant access to real agents.
 INSERT INTO agent_tools (id, agent_id, tool_id, created_at_utc)
 SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uuid,
        a.id, t.id, CURRENT_TIMESTAMP
 FROM (VALUES (5), (13)) fixture(n)
 JOIN agents a ON a.id = md5('yumes-workspace-agent-' || fixture.n)::uuid
 JOIN tools t ON t.name = 'list_engineering_agents' AND t.type = 0
-WHERE a.role = 0 AND a.deleted_at_utc IS NULL AND t.deleted_at_utc IS NULL
+WHERE a.role = 10 AND a.deleted_at_utc IS NULL AND t.deleted_at_utc IS NULL
 ON CONFLICT DO NOTHING;
 
 -- User-role permissions remain explicit; no automatic grants.

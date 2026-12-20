@@ -1,14 +1,14 @@
 @model IReadOnlyList<YuMes.Domain.Entities.McpServer>
-@{ ViewData["Title"] = "Tools"; var enabled = ViewData["EnabledFilter"] as bool?; }
-<section class="agent-studio" aria-labelledby="tools-heading">
-    @await Html.PartialAsync("_ToolCatalogHeader", "McpServers")
-    <partial name="~/Views/Tools/_AddToolDialog.cshtml" />
+@{ ViewData["Title"] = "Integrations"; var enabled = ViewData["EnabledFilter"] as bool?; }
+<section class="agent-studio" aria-labelledby="integrations-heading">
+    @await Html.PartialAsync("_StudioCatalogHeader", "Integrations")
+    @await Html.PartialAsync("_AddToolDialog", true)
     <section class="studio-roster" aria-labelledby="server-list-heading">
         <div class="studio-group-heading">
-            <h2 id="server-list-heading">Workspace MCP Servers</h2>
+            <h2 id="server-list-heading">Workspace Integrations</h2>
             <form class="studio-roster-controls" asp-action="Index" method="get" data-mcp-filter-form>
                 <span role="status">@Model.Count @(enabled.HasValue ? "matching" : "registered")</span>
-                <select name="enabled" class="studio-role-filter" aria-label="Filter servers by status" data-mcp-status-filter>
+                <select name="enabled" class="studio-role-filter" aria-label="Filter integrations by status" data-mcp-status-filter>
                     <option value="" selected="@(!enabled.HasValue)">All statuses</option>
                     <option value="true" selected="@(enabled == true)">Enabled</option>
                     <option value="false" selected="@(enabled == false)">Disabled</option>
@@ -23,7 +23,7 @@
                 {
                     <li class="panel studio-agent-card mcp-server-card">
                         <div class="studio-person">
-                            <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")</span>
+                            <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", server.Icon)</span>
                             <div class="mcp-server-identity">
                                 <h3><a asp-action="Profile" asp-route-id="@server.Id">@server.Name</a></h3>
                                 <p class="studio-card-role">@(new Uri(server.Endpoint).Host)</p>
@@ -33,7 +33,7 @@
                         <div class="studio-card-footer">
                             <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
                             <div class="studio-card-actions">
-                                <a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@server.Id" aria-label="View server" title="View server">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
+                                <a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@server.Id" aria-label="View integration" title="View integration">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
                             </div>
                         </div>
                     </li>
@@ -44,15 +44,15 @@
         {
             <div class="panel studio-empty mcp-server-empty">
                 <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")</span>
-                <strong>@(enabled.HasValue ? "No matching MCP servers" : "No MCP servers registered")</strong>
+                <strong>@(enabled.HasValue ? "No matching integrations" : "No integrations registered")</strong>
                 @if (enabled.HasValue)
                 {
                     <a class="btn" asp-action="Index">Clear filter</a>
                 }
                 else
                 {
-                    <p>Connect a server to discover and import its tools.</p>
-                    <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">Connect MCP server</button>
+                    <p>Add an integration, then configure its connection and tools.</p>
+                    <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">Add integration</button>
                 }
             </div>
         }
