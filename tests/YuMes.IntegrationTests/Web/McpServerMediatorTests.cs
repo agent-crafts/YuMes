@@ -165,7 +165,7 @@ public sealed class McpServerMediatorTests
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.Equal(profile, response.Headers.Location?.OriginalString);
             var enabledProfile = await client.GetStringAsync(profile);
-            Assert.True(enabledProfile.Contains("data-skip-initial-loader=\"true\""), $"Layout: {Regex.Match(enabledProfile, @"<html[^>]*>").Value}; response cookies: {string.Join(", ", response.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies.Select(c => c.Split('=', 2)[0]) : [])}");
+            Assert.Contains("data-skip-initial-loader=\"true\"", enabledProfile);
             Assert.DoesNotContain("data-skip-initial-loader=\"true\"", await client.GetStringAsync(profile));
             Assert.Contains(name, await client.GetStringAsync($"{catalog}?enabled=true"));
             Assert.DoesNotContain(name, await client.GetStringAsync($"{catalog}?enabled=false"));
@@ -330,7 +330,6 @@ public sealed class McpServerMediatorTests
 
     private static HttpClient CreateOwnerClient(WebApplicationFactory<Program> factory, User owner)
     {
-        var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         const string scheme = CookieAuthenticationDefaults.AuthenticationScheme;
         var options = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(scheme);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
@@ -338,8 +337,26 @@ public sealed class McpServerMediatorTests
             scheme));
         var cookie = options.TicketDataFormat.Protect(new AuthenticationTicket(principal, scheme));
 
-        client.DefaultRequestHeaders.Add("Cookie", $"{options.Cookie.Name}={cookie}");
-
+        var origin = new Uri("https://localhost");
+        var cookies = new CookieContainer();
+        cookies.SetCookies(origin, $"{options.Cookie.Name}={cookie}");
+        var client = factory.CreateDefaultClient(new TestCookieHandler(cookies));
+        client.BaseAddress = origin;
         return client;
     }
+    private sealed class TestCookieHandler(CookieContainer cookies) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var uri = request.RequestUri!;
+            request.Headers.Remove("Cookie");
+            request.Headers.TryAddWithoutValidation("Cookie", cookies.GetCookieHeader(uri));
+            var response = await base.SendAsync(request, cancellationToken);
+            if (response.Headers.TryGetValues("Set-Cookie", out var values))
+                foreach (var value in values)
+                    cookies.SetCookies(uri, value);
+            return response;
+        }
+    }
+
 }
