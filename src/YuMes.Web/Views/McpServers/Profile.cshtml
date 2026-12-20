@@ -97,7 +97,9 @@
                 <section class="panel studio-profile-panel">
                     <h2>Project availability</h2>
                     <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
+                    <div class="studio-footer">
                     <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
+                    </div>
                 </section>
             }
             else
@@ -109,7 +111,9 @@
                 <section class="panel studio-profile-panel">
                     <h2>Delete integration</h2>
                     <p>Remove this integration from the workspace catalog. Its tools will become unavailable in every project.</p>
+                    <div class="studio-footer">
                     <button type="button" class="btn studio-danger" data-mcp-manage-open aria-haspopup="dialog" aria-controls="mcp-manage-dialog">Delete integration</button>
+                    </div>
                 </section>
             }
             </div>
