@@ -41,6 +41,6 @@ else
         </div>
         <p data-discovery-empty hidden role="status">No matching tools.</p>
         <p class="tool-selection-count" aria-live="polite" data-selection-count>0 of @Model.Count tools selected</p>
-        <div class="studio-footer"><button type="button" class="btn" data-mcp-back>Back</button><button type="button" class="btn" data-close-add-tool>Cancel</button><button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" />Import</button></div>
+        <div class="studio-footer"><button type="button" class="btn" data-mcp-back>Back</button><button type="button" class="btn" data-close-add-tool>Cancel</button><partial name="_ActionButton" model='ActionButtonModel.Confirm("Import", "Importing…")' /></div>
     </form>
 }

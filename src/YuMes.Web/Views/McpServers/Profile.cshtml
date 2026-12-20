@@ -65,7 +65,7 @@
                 <p data-mcp-status-error role="alert" hidden></p>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-mcp-manage-close>Cancel</button>
-                    <button type="submit" class="btn studio-danger" disabled><partial name="_SaveButtonIndicator" /> Confirm @statusAction.ToLowerInvariant()</button>
+                    <partial name="_ActionButton" model='(ActionButtonModel.Delete("Confirm " + statusAction.ToLowerInvariant()) with { Disabled = true })' />
                 </div>
             </form>
         </dialog>
@@ -91,7 +91,7 @@
                 </div>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-integration-dialog-close>Cancel</button>
-                    <button type="submit" class="btn @(enable ? "primary" : "studio-danger")" disabled><partial name="_SaveButtonIndicator" /> Confirm @(enable ? "enable" : "disable")</button>
+                    <partial name="_ActionButton" model='(ActionButtonModel.Confirm(enable ? "Confirm enable" : "Confirm disable", enable ? "Enabling…" : "Disabling…") with { Variant = enable ? "primary" : "studio-danger", Disabled = true })' />
                 </div>
             </form>
         </dialog>
@@ -199,7 +199,7 @@
                                     </div>
                                     <div class="studio-footer">
                                         <button class="btn" type="button" data-integration-dialog-close autofocus>Cancel</button>
-                                        <button class="btn studio-danger" type="submit"><partial name="_SaveButtonIndicator" /> Confirm removal</button>
+                                        <partial name="_ActionButton" model='(ActionButtonModel.Delete("Confirm removal") with { LoadingLabel = "Removing…" })' />
                                     </div>
                                 </form>
                             </dialog>

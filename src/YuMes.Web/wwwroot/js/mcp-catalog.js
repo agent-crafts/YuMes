@@ -195,7 +195,7 @@
             if (sharedButton) window.YuMesActionButton.start(button);
             button.disabled = true;
             form.setAttribute('aria-busy', 'true');
-            if (!loadingLabel || !label || !spinner) {
+            if (!sharedButton && (!loadingLabel || !label || !spinner)) {
                 button.textContent = 'Working…';
                 return;
             }

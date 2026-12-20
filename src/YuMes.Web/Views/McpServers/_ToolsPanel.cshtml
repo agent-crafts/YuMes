@@ -53,7 +53,7 @@
                         <p data-mcp-status-error role="alert" hidden></p>
                         <div class="studio-footer">
                             <button type="button" class="btn" data-mcp-discovery-close>Cancel</button>
-                            <button class="btn primary" type="submit" disabled><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Import</span></button>
+                            <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Import", "Importing…") with { Disabled = true })' />
                         </div>
                     </form>
                 </dialog>
@@ -94,7 +94,7 @@
                         </div>
                         <div class="studio-footer">
                             <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
-                            <button type="submit" class="btn studio-danger" disabled><partial name="_SaveButtonIndicator" /> Confirm delete</button>
+                            <partial name="_ActionButton" model='(ActionButtonModel.Delete("Confirm delete") with { Disabled = true })' />
                         </div>
                     </form>
                 </dialog>

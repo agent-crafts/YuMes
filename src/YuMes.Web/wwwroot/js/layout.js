@@ -33,6 +33,16 @@ document.querySelectorAll('.user-avatar img').forEach(image => {
 
 const savingButtons = new WeakMap();
 function setSaving(form, button, saving) {
+    if (button.matches('[data-action-button]')) {
+        if (saving) {
+            window.YuMesActionButton.start(button);
+            form.setAttribute('aria-busy', 'true');
+        } else {
+            window.YuMesActionButton.stop(button);
+            form.removeAttribute('aria-busy');
+        }
+        return;
+    }
     if (saving) {
         const label = form.dataset.loadingLabel || 'Saving changes';
         savingButtons.set(button, {
@@ -72,7 +82,7 @@ document.addEventListener('submit', event => {
 window.addEventListener('pageshow', () => {
     document.querySelectorAll(saveFormSelector).forEach(form => {
         const button = form.querySelector('button[type="submit"]');
-        if (savingButtons.has(button)) setSaving(form, button, false);
+        if (savingButtons.has(button) || button?.matches('[data-action-button]')) setSaving(form, button, false);
     });
 });
 

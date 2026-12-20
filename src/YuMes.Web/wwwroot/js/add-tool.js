@@ -100,6 +100,8 @@
         busy = true;
         error.hidden = true;
         const button = form.querySelector('button[type="submit"]');
+        const sharedButton = button.matches('[data-action-button]');
+        if (sharedButton) window.YuMesActionButton.start(button);
         button.disabled = true;
         const icon = button.querySelector('[data-save-icon]');
         const spinner = button.querySelector('.save-spinner');
@@ -120,6 +122,7 @@
             error.hidden = false;
         } finally {
             busy = false;
+            if (sharedButton) window.YuMesActionButton.stop(button);
             button.disabled = false;
             if (icon) icon.style.display = '';
             if (spinner) spinner.hidden = true;

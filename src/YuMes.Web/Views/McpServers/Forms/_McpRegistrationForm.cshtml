@@ -8,5 +8,5 @@
 <form class="studio-form" asp-controller="McpServers" asp-action="Register" method="post" data-add-tool-submit>
     <partial name="~/Views/McpServers/Forms/_McpIntegrationFields.cshtml" model="fields" />
     <p class="studio-profile-description">Manage credentials, connectivity, and tools in the integration profile.</p>
-    <div class="studio-footer"><button type="button" class="btn" data-close-add-tool>Cancel</button><button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" />Save</button></div>
+    <div class="studio-footer"><button type="button" class="btn" data-close-add-tool>Cancel</button><partial name="_ActionButton" model="ActionButtonModel.Save()" /></div>
 </form>
