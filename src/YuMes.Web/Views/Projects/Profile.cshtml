@@ -2,6 +2,7 @@
 @model YuMes.Web.ViewModels.Projects.ProjectProfileViewModel
 @{
     var project = Model.Project;
+    var canManage = ViewData["CanManageProject"] is true;
 
     ViewData["Title"] = project.Name;
     ViewData["ShowProjectsBreadcrumb"] = true;
@@ -25,9 +26,12 @@
                 </span>
                 <div><h1 id="project-heading">@project.Name</h1><span class="studio-pill" data-status="Active">Active</span></div>
             </div>
+            @if (canManage)
+            {
             <div class="studio-row-actions">
                 <button class="btn studio-icon-button" type="button" data-project-dialog="project-edit-@project.Id" aria-label="Edit project" title="Edit project" aria-haspopup="dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
             </div>
+            }
         </profile-header>
     </div>
     <profile-layout>
@@ -60,7 +64,7 @@
             </div>
             <div class="studio-profile-stack" data-project-profile-panel="members" hidden="@(selected != "Members")">
     <section class="panel studio-profile-panel" aria-labelledby="assigned-heading">
-        <div class="studio-profile-panel-heading"><h2 id="assigned-heading">Assigned members</h2><div class="studio-row-actions"><span class="project-member-count">@Model.Members.Count members</span><button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button></div></div>
+        <div class="studio-profile-panel-heading"><h2 id="assigned-heading">Assigned members</h2><div class="studio-row-actions"><span class="project-member-count">@Model.Members.Count members</span>@if (canManage) { <button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button> }</div></div>
         @if (Model.Members.Count == 0) { <p>No members assigned yet.</p> }
         <ul class="project-member-list project-assigned-list" role="list" tabindex="0" aria-label="Assigned members list">
             @foreach (var member in Model.Members)
@@ -75,7 +79,7 @@
                             <button class="btn" type="submit" title="Transfers project management from the current manager">Make project manager</button>
                         </form>
                     }
-                    @if (member.Role != UserRole.ProjectManager)
+                    @if (canManage && member.Role != UserRole.ProjectManager)
                     {
                     <button class="btn studio-icon-button studio-danger-link" type="button" data-project-dialog="project-remove-@member.UserId" aria-label="Remove @member.DisplayName" aria-haspopup="dialog" aria-controls="project-remove-@member.UserId" title="Remove member">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
                     }
@@ -93,6 +97,8 @@
             </div>
         </div>
     </profile-layout>
+    @if (canManage)
+    {
     @foreach (var member in Model.Members)
     {
         <dialog class="studio-profile-dialog" id="project-remove-@member.UserId" aria-labelledby="project-remove-title-@member.UserId">
@@ -180,6 +186,7 @@
             </div>
         </form>
     </dialog>
+    }
     @if (User.IsInRole("Owner"))
     {
     <dialog class="studio-profile-dialog" id="project-delete-@project.Id" aria-labelledby="project-delete-title-@project.Id">
