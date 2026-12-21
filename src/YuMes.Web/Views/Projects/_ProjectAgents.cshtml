@@ -7,14 +7,14 @@
     {
         <p>No agents registered.</p>
     }
-    <ul class="studio-profile-stack" role="list" aria-label="Project agents">
+    <ul class="grid grid-cols-1 gap-3 md:grid-cols-2" role="list" aria-label="Project agents">
         @foreach (var agent in Model)
         {
             <li class="panel studio-agent-card">
                 <div class="studio-person">
                     <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                     <div>
-                        <h3>@agent.Name</h3>
+                        <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
                         <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
                     </div>
                 </div>
