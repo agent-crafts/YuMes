@@ -10,7 +10,7 @@ internal sealed class McpToolRepository(YuMesDbContext context) : GenericReposit
     public async Task<IReadOnlyList<(McpTool RemoteTool, Tool Detail)>> ListCatalogByServerIdAsync(Guid serverId, CancellationToken token = default)
     {
         var rows = await (from remote in context.McpTools.AsNoTracking()
-                          join tool in context.Tools.AsNoTracking() on remote.ToolId equals tool.Id
+                          join tool in context.Tools.AsNoTracking().Include(t => t.Permissions) on remote.ToolId equals tool.Id
                           where remote.McpServerId == serverId && tool.Type == YuMes.Domain.Enums.ToolType.Mcp
                           orderby remote.RemoteName, remote.Id
                           select new { RemoteTool = remote, Detail = tool }).ToListAsync(token);

@@ -113,6 +113,9 @@
                                 <span class="studio-pill" data-status="@status">@(status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
                             }
                             <div class="studio-card-footer">
+                                <div class="mcp-card-badges">
+                                    <span class="studio-model-badge" title="Agents assigned to this tool in the workspace catalog">Agents: @detail.Permissions.Select(p => p.AgentId).Distinct().Count()</span>
+                                </div>
                                 <div class="studio-card-actions">
                                     @if (canManageStatus)
                                     {
