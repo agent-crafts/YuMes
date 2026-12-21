@@ -350,7 +350,7 @@ public sealed class McpServerMediatorTests
             var profileHtml = await client.GetStringAsync($"{profile}?projectId={project.Id}");
             Assert.Contains("id=\"tool-heading\"", profileHtml);
             Assert.Contains(agent.Name, await client.GetStringAsync($"{profile}/agents/search?query={suffix}"));
-            Assert.Contains("Available native tools", await client.GetStringAsync($"{catalog}/native/available"));
+            Assert.Contains("Available native tools", await client.GetStringAsync("/studio/tools/native/available"));
 
             var token = Regex.Match(profileHtml, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
             Assert.NotEmpty(token);
