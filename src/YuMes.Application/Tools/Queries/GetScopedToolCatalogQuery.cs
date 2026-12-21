@@ -8,14 +8,14 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Tools.Queries;
 
-public sealed record GetScopedToolCatalogQuery(ToolType Type, Guid? ServerId, Guid? ProjectId, bool IsOwner)
-    : IQuery<ScopedToolCatalog?>;
-public sealed record ScopedToolCatalog(Project? Project, ToolCatalogResult Catalog, McpToolSyncAvailability? SyncAvailability);
+public sealed record GetToolCatalogQuery(ToolType Type, Guid? ServerId, Guid? ProjectId, bool IsOwner)
+    : IQuery<ToolCatalogPage?>;
+public sealed record ToolCatalogPage(Project? Project, ToolCatalogResult Catalog, McpToolSyncAvailability? SyncAvailability);
 
-public sealed class GetScopedToolCatalogHandler(ISender sender, IApplicationContext application)
-    : IQueryHandler<GetScopedToolCatalogQuery, ScopedToolCatalog?>
+public sealed class GetToolCatalogPageHandler(ISender sender, IApplicationContext application)
+    : IQueryHandler<GetToolCatalogQuery, ToolCatalogPage?>
 {
-    public async ValueTask<ScopedToolCatalog?> Handle(GetScopedToolCatalogQuery query, CancellationToken token)
+    public async ValueTask<ToolCatalogPage?> Handle(GetToolCatalogQuery query, CancellationToken token)
     {
         var project = await sender.Send(new GetProjectToolScopeQuery(query.ProjectId, query.IsOwner), token);
         if (project is null && (query.ProjectId.HasValue || !query.IsOwner)) return null;
