@@ -84,11 +84,11 @@
                         <span class="studio-pill" data-status="@agent.Status">@agent.Status</span>
                         <div class="studio-card-footer">
                             <div class="mcp-card-badges">
-                                <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "No model")</span>
-                                <span class="studio-model-badge">@(agent.ActiveVersionNumber is int activeVersion ? $"Version {activeVersion}" : "No active version")</span>
+                                <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
+                                <span class="studio-model-badge">@(agent.ActiveVersionNumber is int activeVersion ? $"Version: {activeVersion}" : "Version: None")</span>
                                 @if (toolCounts is not null && toolCounts.TryGetValue(agent.Id, out var count))
                                 {
-                                    <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">@count @(count == 1 ? "tool" : "tools")</span>
+                                    <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">Tools: @count</span>
                                 }
                             </div>
                             <div class="studio-card-actions">
