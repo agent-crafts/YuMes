@@ -110,7 +110,7 @@
                                                 <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
                                             </div>
                                         </div>
-                                        <span class="studio-pill" data-status="@agent.Status">@agent.Status</span>
+                                        <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>
                                         <div class="studio-card-footer">
                                             <div class="mcp-card-badges">
                                                 <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
