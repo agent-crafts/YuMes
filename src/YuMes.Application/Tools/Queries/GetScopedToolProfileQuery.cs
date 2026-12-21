@@ -15,8 +15,12 @@ public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools,
 {
     public async ValueTask<ToolProfilePage?> Handle(GetToolProfileQuery query, CancellationToken token)
     {
-        var project = await sender.Send(new GetProjectToolScopeQuery(query.ProjectId, query.IsOwner), token);
-        if (project is null && (query.ProjectId.HasValue || !query.IsOwner)) return null;
+        Project? project = null;
+        if (query.ProjectId.HasValue || !query.IsOwner)
+        {
+            project = await sender.Send(new GetProjectToolScopeQuery(query.ProjectId, query.IsOwner), token);
+            if (project is null) return null;
+        }
         var tool = await tools.GetByIdAsync(query.ToolId, token);
         if (tool is null) return null;
         var statuses = project is not null
