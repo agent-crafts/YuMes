@@ -23,7 +23,7 @@
         <input type="hidden" name="projectId" value="@Model.Agent.ProjectId" />
         <input type="hidden" name="status" value="@(enable ? AgentStatus.Active : AgentStatus.Disabled)" />
     }
-    <div class="studio-dialog-heading"><h2 id="agent-profile-title">@(activate ? $"{Model.ActionLabel}?" : $"{verb} {Model.Agent.Name}?")</h2></div>
+    <partial name="_ModalHeading" model='new ModalModel("agent-profile-title", activate ? $"{Model.ActionLabel}?" : $"{verb} {Model.Agent.Name}?", delete ? "trash" : "check")' />
     <div class="@(enable || activate ? "studio-enable-message" : "studio-delete-message")">
         <p>@Model.Effect</p>
         <dl class="studio-metadata studio-confirmation-details">
@@ -41,8 +41,8 @@
             <span id="confirmation-name-error" class="field-validation-error" role="alert">The name must match the agent’s current name exactly.</span>
         }
     </div>
-    <div class="studio-footer">
+    <modal-footer>
         <a class="btn" asp-action="@(activate ? "Versions" : "Profile")" asp-route-id="@Model.Agent.Id" asp-route-versionId="" data-close-agent-dialog>Cancel</a>
-        <button class="btn @(enable || activate ? "primary" : "studio-danger")" type="submit"><partial name="_SaveButtonIndicator" /> @(activate ? "Confirm activation" : $"Confirm {verb.ToLowerInvariant()}")</button>
-    </div>
+        <partial name="_ActionButton" model='(ActionButtonModel.Confirm(activate ? "Confirm activation" : $"Confirm {verb.ToLowerInvariant()}") with { Variant = enable || activate ? "primary" : "studio-danger" })' />
+    </modal-footer>
 </form>

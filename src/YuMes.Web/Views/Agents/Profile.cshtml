@@ -35,7 +35,7 @@
     </div>
 
     <dialog id="agent-playground-dialog" class="studio-profile-dialog studio-playground" aria-label="Agent Playground"></dialog>
-    <dialog id="agent-profile-dialog" class="studio-profile-dialog" aria-labelledby="agent-profile-title"></dialog>
+    <shared-modal id="agent-profile-dialog" class="studio-profile-dialog" aria-labelledby="agent-profile-title"></shared-modal>
     @if (ViewData["OpenAgentForm"] is AgentForm profile)
     {
         <div class="panel studio-profile-fallback" data-agent-profile-fallback><partial name="_ProfileForm" model="profile" /></div>
@@ -43,11 +43,10 @@
 
     @if (disabled) { <p class="studio-notice studio-warning">@(Model.ProjectId is null ? "Select a project to run this agent." : "This agent is disabled in the selected project.")</p> }
 
-    <profile-layout>
+    <profile-layout data-profile-tabs>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : "directory", Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
-        @if (selected == "Overview")
-        {
+        <div data-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
                 <div class="studio-profile-panel-heading">
                     <h2 id="configuration-heading">Agent Configuration</h2>
@@ -69,9 +68,8 @@
 
             <partial name="_AgentManagementCards" model="Model" />
 
-        }
-        @if (selected == "Tools")
-        {
+        </div>
+        <div data-profile-panel="tools" hidden="@(selected != "Tools")">
             <section class="panel studio-profile-panel" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
                     <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
@@ -99,9 +97,8 @@
                     </ul>
                 }
             </section>
-        }
-        @if (selected == "About")
-        {
+        </div>
+        <div data-profile-panel="about" hidden="@(selected != "About")">
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
                 <h2 id="about-heading">About</h2>
                 <p class="studio-profile-description">@(Model.Description ?? "No description added.")</p>
@@ -114,7 +111,7 @@
                 </dl>
             </section>
 
-        }
+        </div>
         </div>
     </profile-layout>
 </section>
@@ -122,5 +119,6 @@
 @section Scripts {
     <script type="module" src="~/js/playground-rich-content.js" asp-append-version="true"></script>
     <script defer src="~/js/agent-playground.js" asp-append-version="true"></script>
+    <script defer src="~/js/profile-tabs.js" asp-append-version="true"></script>
     <script defer src="~/js/agents.js" asp-append-version="true"></script>
 }

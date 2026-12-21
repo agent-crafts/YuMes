@@ -35,7 +35,7 @@
     </div>
     <partial name="_AgentToast" />
     <dialog id="agent-playground-dialog" class="studio-profile-dialog studio-playground" aria-label="Agent Playground"></dialog>
-    <dialog id="agent-profile-dialog" class="studio-profile-dialog" aria-labelledby="agent-profile-title"></dialog>
+    <shared-modal id="agent-profile-dialog" class="studio-profile-dialog" aria-labelledby="agent-profile-title"></shared-modal>
     @if (ViewData["OpenAgentForm"] is AgentForm profile)
     {
         <div class="panel studio-profile-fallback" data-agent-profile-fallback>
