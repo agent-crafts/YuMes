@@ -79,7 +79,7 @@ public sealed class ToolsController(ISender sender) : Controller
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/user-permissions")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UserPermissions(Guid id, [FromForm] UserRole[] roles, CancellationToken token, Guid? projectId = null)
+    public async Task<IActionResult> UserPermissions(Guid id, [FromForm] UserRole[] roles, CancellationToken token, Guid? projectId = null, string? tab = null)
     {
         if (!ModelState.IsValid) return BadRequest();
         var result = await sender.Send(new SetToolUserPermissionsCommand(id, roles ?? []), token);
@@ -87,7 +87,7 @@ public sealed class ToolsController(ISender sender) : Controller
         if (result == SetToolPermissionsResult.Invalid) return BadRequest();
         if (result == SetToolPermissionsResult.Conflict) return Conflict("Permissions changed concurrently. Reload and retry.");
         TempData["ToolNotice"] = "User permissions saved.";
-        return RedirectToAction(nameof(Profile), new { id, projectId });
+        return RedirectToAction(nameof(Profile), new { id, projectId, tab });
     }
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/rename")]
