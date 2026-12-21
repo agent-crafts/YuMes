@@ -14,7 +14,7 @@ public sealed class DiscoverNativeToolsHandler(NativeToolDefinitions definitions
         foreach (var definition in definitions.List())
         {
             var existing = await tools.GetNativeByNameIncludingDeletedAsync(definition.Name, token);
-            if (existing is null || (existing.Type == ToolType.Native && existing.DeletedAtUtc is not null))
+            if (existing is null || (existing.Type == ToolType.Native && !existing.IsActive))
                 available.Add(definition);
         }
         return available;
