@@ -12,6 +12,8 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
     {
         if (context.CurrentProjectId is not Guid projectId) return [];
         var allowed = context.Tools.AsNoTracking().Where(t => context.Projects.Any(p => p.Id == projectId)
+            && context.Agents.Any(a => a.Id == agentId)
+            && context.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active)
             && context.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
             && t.Permissions.Any(p => p.AgentId == agentId)
             && context.Set<User>().Any(u => u.Id == userId && u.IsActive && t.UserPermissions.Any(p => p.Role == u.Role)
@@ -35,6 +37,8 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
         return await readContext.Tools.AnyAsync(t => t.Id == tool.Id && t.Name == tool.Name
             && t.Description == tool.Description && t.Type == tool.Type
             && readContext.Projects.Any(p => p.Id == projectId)
+            && readContext.Agents.Any(a => a.Id == agentId)
+            && readContext.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active)
             && readContext.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
             && t.Permissions.Any(p => p.AgentId == agentId)
             && readContext.Set<User>().Any(u => u.Id == userId && u.IsActive && t.UserPermissions.Any(p => p.Role == u.Role)

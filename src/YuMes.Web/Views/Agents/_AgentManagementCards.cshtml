@@ -7,18 +7,28 @@
 <div class="mcp-management-grid">
     <section class="panel studio-profile-panel" aria-labelledby="agent-availability-heading">
         <h2 id="agent-availability-heading">Agent availability</h2>
-        <p>@(disabled
-            ? "This agent is disabled. Enable it to allow version activation and new runs with a configured active version."
-            : "Disable this agent to prevent new runs and version activation while retaining its configuration and version history.")</p>
-        <div class="mcp-management-actions">
-            <a class="btn @(disabled ? "outline-primary" : "outline-danger")" asp-action="@statusAction" asp-route-id="@Model.Id" data-agent-dialog-link aria-controls="agent-profile-dialog">@statusAction agent</a>
-        </div>
+        @if (Model.ProjectId is null)
+        {
+            <p>Select a project to manage agent availability.</p>
+        }
+        else
+        {
+            <p>@Model.ProjectName · @(disabled
+                ? "This agent is disabled in this project. Enable it to allow new runs with a configured active version."
+                : "Disable this agent to prevent new runs in this project without affecting other projects or version history.")</p>
+            <div class="mcp-management-actions">
+                <a class="btn @(disabled ? "outline-primary" : "outline-danger")" asp-action="@statusAction" asp-route-id="@Model.Id" data-agent-dialog-link aria-controls="agent-profile-dialog">@statusAction agent</a>
+            </div>
+        }
     </section>
+    @if (User.IsInRole("Owner"))
+    {
     <section class="panel studio-profile-panel" aria-labelledby="agent-deletion-heading">
         <h2 id="agent-deletion-heading">Delete agent</h2>
-        <p>Remove this agent from Agent Studio. Its record and version history are retained.</p>
+        <p>Remove this agent from the catalog and all projects. Its record and version history are retained.</p>
         <div class="mcp-management-actions">
             <a class="btn studio-danger" asp-action="Delete" asp-route-id="@Model.Id" data-agent-dialog-link aria-controls="agent-profile-dialog">Delete agent</a>
         </div>
     </section>
+    }
 </div>

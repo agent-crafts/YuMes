@@ -20,13 +20,11 @@ public partial class InitAgent : Migration
                 name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                 normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
-                role = table.Column<int>(type: "integer", nullable: false),
-                status = table.Column<int>(type: "integer", nullable: false)
+                role = table.Column<int>(type: "integer", nullable: false)
             },
             constraints: table =>
             {
                 table.PrimaryKey("pk_agents", x => x.id);
-                table.CheckConstraint("ck_agents_status", "status IN (0,1)");
             });
 
         migrationBuilder.CreateIndex(

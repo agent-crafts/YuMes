@@ -64,11 +64,6 @@ namespace YuMes.Infrastructure.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("integer")
                         .HasColumnName("role");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone")
@@ -86,10 +81,7 @@ namespace YuMes.Infrastructure.Migrations
                         .HasDatabaseName("ux_agents_live_name")
                         .HasFilter("is_active");
 
-                    b.ToTable("agents", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_agents_status", "status IN (0,1)");
-                        });
+                    b.ToTable("agents", (string)null);
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.AgentTool", b =>

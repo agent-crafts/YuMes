@@ -25,7 +25,10 @@
         <profile-header>
             <partial name="_AgentIdentity" model="Model" />
             <div class="studio-row-actions">
+                @if (User.IsInRole("Owner"))
+                {
                 <a class="btn studio-icon-button" asp-action="Edit" asp-route-id="@Model.Id" aria-label="Edit profile" title="Edit profile" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "edit")</a>
+                }
                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = Model.Id })" aria-label="Open Playground" title="Open Playground" aria-haspopup="dialog" aria-controls="agent-playground-dialog">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
             </div>
         </profile-header>
@@ -38,7 +41,7 @@
         <div class="panel studio-profile-fallback" data-agent-profile-fallback><partial name="_ProfileForm" model="profile" /></div>
     }
 
-    @if (disabled) { <p class="studio-notice studio-warning">This agent is disabled. Enable it before activating a version.</p> }
+    @if (disabled) { <p class="studio-notice studio-warning">@(Model.ProjectId is null ? "Select a project to run this agent." : "This agent is disabled in the selected project.")</p> }
 
     <profile-layout>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "About" ? "directory" : "sliders-horizontal", Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
@@ -60,7 +63,7 @@
                 }
                 <div class="studio-profile-history">
                     <span>@draftCount @(draftCount == 1 ? "draft" : "drafts") · @archivedCount archived</span>
-                    <a class="studio-link" asp-action="Versions" asp-route-id="@Model.Id">Version history →</a>
+                    @if (User.IsInRole("Owner")) { <a class="studio-link" asp-action="Versions" asp-route-id="@Model.Id">Version history →</a> }
                 </div>
             </section>
 

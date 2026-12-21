@@ -14,7 +14,7 @@ public sealed record AgentDraftResult(AgentSelectionStatus Status, AgentDetails?
     AgentVersionDetails? Source = null, string Instructions = "", string Model = "",
     decimal Temperature = AgentVersion.DefaultTemperature);
 
-public sealed class GetAgentDraftHandler(IAgentRepository agents, IConfigService config)
+public sealed class GetAgentDraftHandler(ISender sender, IConfigService config)
     : IQueryHandler<GetAgentDraftQuery, AgentDraftResult>
 {
     public async ValueTask<AgentDraftResult> Handle(GetAgentDraftQuery query, CancellationToken token)
@@ -22,10 +22,8 @@ public sealed class GetAgentDraftHandler(IAgentRepository agents, IConfigService
         if (query.VersionId.HasValue && query.SourceVersionId.HasValue)
             return new(AgentSelectionStatus.InvalidSelection);
 
-        var entity = await agents.GetByIdAsync(query.AgentId, token);
-        if (entity is null) return new(AgentSelectionStatus.NotFound);
-
-        var agent = AgentDetails.From(entity);
+        var agent = await sender.Send(new GetAgentQuery(query.AgentId), token);
+        if (agent is null) return new(AgentSelectionStatus.NotFound);
         var selectedId = query.VersionId ?? query.SourceVersionId;
         var version = selectedId.HasValue ? agent.Versions.SingleOrDefault(v => v.Id == selectedId) : null;
         // An invalid submitted form can still be redisplayed if its optional copy source disappeared.

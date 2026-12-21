@@ -13,7 +13,7 @@ public sealed class UpdateAgentHandler(IAgentRepository agents, IUnitOfWork work
     {
         var agent = await agents.GetByIdAsync(command.AgentId, ct);
         if (agent is null) return AgentSaveResult.NotFound;
-        agent.Update(command.Name, command.Role, command.Description, agent.Status);
+        agent.Update(command.Name, command.Role, command.Description);
         return AgentSaveResult.Saved;
     }, AgentSaveResult.Saved, failure => failure == PersistenceFailure.DuplicateAgentName ? AgentSaveResult.DuplicateName : AgentSaveResult.Conflict, token);
 }

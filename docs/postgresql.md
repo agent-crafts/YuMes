@@ -15,7 +15,7 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-The eight fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initProjectTools`, `initAgent`, and `initMigrations`. Each creates its final schema directly; no data backfill or legacy conversion is required.
+The nine fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initProjectTools`, `initAgent`, `initProjectAgents`, and `initMigrations`. Each creates its final schema directly; no data backfill or legacy conversion is required.
 
 `initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
@@ -27,11 +27,11 @@ The eight fresh-database migrations run in order: `initUsers`, `initMcpServers`,
 
 `initAgent` creates agents, agent versions and agent-tool assignments for **Agent Studio**. `initMigrations` remains the final initialization migration and creates departments, team members and user-role tool permissions. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
 
-Agents use `is_active` for soft deletion (false hides the record and its versions); `status` remains independent, with Active = 0 and Disabled = 1; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
+Agents use `is_active` for soft deletion (false hides the record and its versions); project availability lives in `project_agents` created by `initProjectAgents`, with Active = 0 and Disabled = 1. Missing assignments are disabled, even for owners; the same catalog agent may be enabled in one project and disabled in another. Version publication does not require a project grant; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
 
 For local Users page fixtures, run `scripts/postgresql/seed-users-view.sql` in pgAdmin or psql. It seeds 20 synthetic accounts: 2 active Owners, 14 active Members, and 4 inactive Members. Reruns skip existing subjects. Sign in as an existing real Owner to view them; the fixtures are not Google credentials.
 
-For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying all migrations. It adds nine demo agents across all six roles, including one visible disabled agent, one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and skips existing fixture records on reruns.
+For local **Agent Studio → Agents** fixtures, run `scripts/postgresql/seed-agents-view.sql` in pgAdmin or psql after applying all migrations. It adds nine demo agents across all six roles, including eight visible catalog agents (disabled until explicitly enabled for a project), one soft-deleted agent, and draft, active, and archived versions spanning the preceding year. It uses synthetic model identifiers and skips existing fixture records on reruns.
 
 `initProjectTools` creates the empty `project_tools` table with unique `(project_id, tool_id)`, UUID foreign keys and status (Active = 0, Disabled = 1). Missing project assignments are disabled, new imports and registrations grant no access, and agent/user permissions and enabled MCP integration checks still apply. Native re-registration clears old project assignments. Its downgrade drops only the association table.
 

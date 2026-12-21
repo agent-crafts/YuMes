@@ -9,6 +9,7 @@
 @using YuMes.Web.ViewModels.Teams
 @{
     ViewData["Title"] = "Agents";
+    var project = ViewData["AgentProject"] as YuMes.Domain.Entities.Project;
     var activeCount = Model.Count(agent => agent.Status == AgentStatus.Active);
     static string RoleLabel(AgentRole role) => role.GetDisplayName();
     var roles = Model.Select(agent => agent.Role).Distinct().OrderBy(RoleLabel, StringComparer.CurrentCultureIgnoreCase);
@@ -22,10 +23,13 @@
                 <span class="tile" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                 <div>
                     <h1 id="agents-heading" class="m-0 text-[18px] tracking-tight">Agents</h1>
-                    <p class="studio-roster-description">Manage YuMes OS agents.</p>
+                    <p class="studio-roster-description">@(project is null ? "Manage the agent catalog. Select a project to manage availability." : $"Manage the agent catalog · {project.Name}")</p>
                 </div>
             </div>
+            @if (User.IsInRole("Owner"))
+            {
             <a class="btn primary studio-add-agent studio-icon-button" aria-label="Add agent" title="Add agent" asp-action="Create" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "plus")</a>
+            }
         </div>
     </div>
     <partial name="_AgentToast" />
@@ -42,16 +46,19 @@
         <div class="panel studio-empty mcp-server-empty">
             <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
             <strong>No agents registered</strong>
-            <p>Add an agent to define its role, then open its profile to create the first draft.</p>
-            <a class="btn primary" asp-action="Create" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "agents") Add agent</a>
+            @if (User.IsInRole("Owner"))
+            {
+                <p>Add an agent to define its role, then open its profile to create the first draft.</p>
+                <a class="btn primary" asp-action="Create" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "agents") Add agent</a>
+            }
         </div>    }
     else
     {
         <section class="studio-roster" aria-labelledby="roster-heading">
             <div class="studio-group-heading">
-                <h2 id="roster-heading">Workspace Agents</h2>
+                <h2 id="roster-heading">Agent Catalog</h2>
                 <div class="studio-roster-controls">
-                    <span role="status" data-agent-roster-count>@activeCount active · @(Model.Count - activeCount) disabled</span>
+                    <span role="status" data-agent-roster-count>@activeCount enabled · @(Model.Count - activeCount) disabled</span>
                     <select class="studio-role-filter" aria-label="Filter agents by role" aria-controls="studio-card-grid" data-agent-role-filter hidden>
                         <option value="">All roles</option>
                         @foreach (var role in roles)
@@ -77,10 +84,13 @@
                         <div class="studio-card-footer">
                             <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "No model")</span>
                             <div class="studio-card-actions">
+                                @if (User.IsInRole("Owner"))
+                                {
                                 <a class="btn studio-version-button" asp-action="Versions" asp-route-id="@agent.Id" aria-label="Versions for @agent.Name: @versionLabel" title="@versionLabel">
                                     @await Html.PartialAsync("_SidebarIcon", "versions")
                                     <span>@(agent.ActiveVersionNumber is int version ? $"v{version}" : "—")</span>
                                 </a>
+                                }
                                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = agent.Id })" aria-haspopup="dialog" aria-controls="agent-playground-dialog" aria-label="Open Playground for @agent.Name" title="Open Playground">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
                             </div>
                         </div>

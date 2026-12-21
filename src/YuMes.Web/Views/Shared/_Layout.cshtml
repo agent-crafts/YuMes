@@ -104,6 +104,7 @@
             <div class="pt-[12px]">
                 <div id="integration-studio-heading" class="navlabel">AGENT STUDIO</div>
                 <nav aria-labelledby="integration-studio-heading">
+                    <a asp-controller="Agents" asp-action="Index" class="@navLink" aria-current="@(isAgents ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "agents")<span>Agents</span></a>
                     <a asp-controller="Tools" asp-action="Index" class="@navLink" aria-current="@(isTools ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tools")<span>Tools</span></a>
                     <a asp-controller="McpServers" asp-action="Index" class="@navLink" aria-current="@(isIntegrations ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")<span>Integrations</span></a>
                 </nav>
@@ -204,7 +205,7 @@
             <a asp-controller="TeamDirectory" asp-action="Index" aria-current="@(isTeamDirectory ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "directory")</span><span>Team</span></a>
             }
             <button type="button" class="mobile-approvals" disabled aria-label="Approvals (coming soon)"><span class="mobile-approval-circle">@await Html.PartialAsync("_SidebarIcon", "approvals")<span class="mobile-approval-badge" aria-hidden="true">0</span></span><span>Approvals</span></button>
-            @if (User.IsInRole("Owner"))
+            @if (canManageProjects)
             {
                 <a asp-controller="Agents" asp-action="Index" aria-current="@(isAgents ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "agents")</span><span>Agents</span></a>
             }

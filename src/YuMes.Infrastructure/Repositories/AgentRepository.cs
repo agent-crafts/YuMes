@@ -10,7 +10,9 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
 {
     public async Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) =>
         await context.Agents.AsNoTracking().OrderBy(a => a.Name).ThenBy(a => a.Id)
-            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, a.Status,
+            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, context.ProjectAgents
+                    .Where(p => p.ProjectId == context.CurrentProjectId && p.AgentId == a.Id)
+                    .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled,
                 a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
                 a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault(), a.Description))
             .ToListAsync(token);
@@ -21,9 +23,11 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
         var term = query.Trim().ToLowerInvariant();
         var roles = Enum.GetValues<AgentRole>().Where(role => role.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) || role.GetDisplayName().Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
         return await context.Agents.AsNoTracking()
-            .Where(a => a.Status == AgentStatus.Active && (a.Name.ToLower().Contains(term) || roles.Contains(a.Role)))
+            .Where(a => a.Name.ToLower().Contains(term) || roles.Contains(a.Role))
             .OrderBy(a => a.Name).ThenBy(a => a.Id).Take(30)
-            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, a.Status, null, null, a.Description))
+            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, context.ProjectAgents
+                    .Where(p => p.ProjectId == context.CurrentProjectId && p.AgentId == a.Id)
+                    .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled, null, null, a.Description))
             .ToListAsync(token);
     }
 

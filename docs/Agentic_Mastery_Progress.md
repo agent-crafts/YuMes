@@ -1,6 +1,6 @@
 # Agentic Mastery Progress
 
-Last reviewed: 2026-12-21 | Baseline v0.2
+Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
@@ -11,6 +11,8 @@ Last reviewed: 2026-12-21 | Baseline v0.2
 - Main gap: evidence of intelligent, reliable agent execution beyond platform management.
 - Next milestone: a context-aware, instrumented MAF agent run with authorized tools, explicit context budget and repeatable evaluation.
 - Assessment boundary: repository README, engineering instructions, learning tracker and recent commit metadata reviewed. Full source, runtime versions, builds and tests not independently verified. No mastery gate certified.
+
+- Engineering update (2026-12-22): PR #53 moves operational AgentStatus to the ProjectAgent association, preserving the global catalog IsActive soft deletion flag and independent version publication. Selected-project availability defaults to disabled; owner and authorized project manager can enable/disable through CQRS and the existing confirmation flow. Playground and per-tool authorization require a live agent, enabled project assignment and authorized user; Playground rejects requests after a project switch. Added the fresh-database initProjectAgents migration before initMigrations, updating the agent baseline, model snapshots and synthetic SQL fixtures. No test projects changed. Production build, PostgreSQL migration execution, browser verification and runtime evaluation are pending; Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-21): Agent Profile removes the Capabilities placeholder and adds a Tools tab with the existing sidebar tools icon. The tab lists active catalog tools assigned to the agent and links to each Tool Profile; application query owns assignment resolution. No test projects changed. Added a Tools subtitle clarifying project availability and user permission gates. UI verification and CI pending.
 

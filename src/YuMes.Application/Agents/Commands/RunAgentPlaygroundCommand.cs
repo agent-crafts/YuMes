@@ -15,7 +15,7 @@ public sealed record RunAgentPlaygroundCommand(Guid AgentId, string? Prompt, IRe
 public sealed record PlaygroundResult(PlaygroundResultStatus Status, string? Output = null, Guid? ActiveVersionId = null);
 
 public sealed class RunAgentPlaygroundHandler(IAgentRepository agents, IAgentRunner runtime,
-    AuthorizedToolProvider toolProvider, IApplicationContext context) : ICommandHandler<RunAgentPlaygroundCommand, PlaygroundResult>
+    AuthorizedToolProvider toolProvider, IApplicationContext context, IProjectAgentRepository projectAgents) : ICommandHandler<RunAgentPlaygroundCommand, PlaygroundResult>
 {
     public async ValueTask<PlaygroundResult> Handle(RunAgentPlaygroundCommand command, CancellationToken token)
     {
@@ -34,7 +34,9 @@ public sealed class RunAgentPlaygroundHandler(IAgentRepository agents, IAgentRun
 
         var version = agent.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
 
-        if (agent.Status != AgentStatus.Active || version is null
+        if (context.ProjectId is not Guid projectId || context.UserId is not Guid userId
+            || !await projectAgents.IsEnabledForUserAsync(projectId, agent.Id, userId, token)
+            || version is null
             || !version.HasConfiguredModel || string.IsNullOrWhiteSpace(version.Instructions))
             return new(PlaygroundResultStatus.Unavailable);
 
@@ -43,7 +45,6 @@ public sealed class RunAgentPlaygroundHandler(IAgentRepository agents, IAgentRun
 
         var instructions = PlaygroundInstructions.Compose(version.Instructions);
 
-        var userId = context.UserId ?? Guid.Empty;
         var tools = await toolProvider.ResolveAsync(agent.Id, userId, token);
 
         var result = await runtime.RunAsync(new AgentRunRequest

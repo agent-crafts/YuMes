@@ -15,7 +15,7 @@
                     else disabled++;
                 }
             }
-            rosterCount.textContent = `${active} active · ${disabled} disabled`;
+            rosterCount.textContent = `${active} enabled · ${disabled} disabled`;
         };
         roleFilter.addEventListener('change', filterCards);
         filterCards();
