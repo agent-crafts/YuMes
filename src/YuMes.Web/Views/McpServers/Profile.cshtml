@@ -121,7 +121,7 @@
                             <h2>Project availability</h2>
                             <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
                             <div class="mcp-management-actions">
-                                <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
+                                <button class="btn @(projectItem.IsEnabled ? "outline-danger" : "outline-primary")" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
                             </div>
                         </section>
                     }
