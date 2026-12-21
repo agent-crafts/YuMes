@@ -6,6 +6,7 @@ using YuMes.Agentic.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Agents.Commands;
+using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
 using YuMes.Application.ProjectAgents.Queries;
@@ -47,8 +48,26 @@ public sealed class AgentsController(ISender sender) : Controller
         if (!IsOwner && await GetScopeAsync(token) is null) return NotFound();
         var agent = await sender.Send(new GetAgentQuery(id), token);
         if (agent is null) return NotFound();
-        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id), token);
+        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, agent.ProjectId), token);
         return View(agent);
+    }
+
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    [HttpPost("{id:guid}/tools/{toolId:guid}/remove")]
+    public async Task<IActionResult> RemoveTool(Guid id, Guid toolId, [FromForm] string? confirmationName, CancellationToken token)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        if (await sender.Send(new GetAgentQuery(id), token) is null) return NotFound();
+        var result = await sender.Send(new RemoveToolAgentCommand(toolId, id, confirmationName), token);
+        if (result == SetToolPermissionsResult.NotFound) return NotFound();
+        TempData["AgentNoticeError"] = result != SetToolPermissionsResult.Saved;
+        TempData["AgentNotice"] = result switch
+        {
+            SetToolPermissionsResult.Saved => "Tool assignment removed.",
+            SetToolPermissionsResult.Invalid => "The name must match the tool’s current display name exactly.",
+            _ => "Assignments changed concurrently. Reload and retry."
+        };
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
     }
 
     [HttpGet("{id:guid}/playground")]

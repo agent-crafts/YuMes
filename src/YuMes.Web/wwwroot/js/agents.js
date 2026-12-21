@@ -22,6 +22,17 @@
         roleFilter.hidden = false;
     }
 
+    document.querySelectorAll('[data-agent-tool-remove-open]').forEach(button => {
+        button.addEventListener('click', () => {
+            const modal = document.getElementById(button.getAttribute('aria-controls'));
+            modal?.querySelector('form')?.reset();
+            modal?.showModal();
+        });
+    });
+    document.querySelectorAll('[data-agent-tool-remove-close]').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog')?.close());
+    });
+
     const dialog = document.getElementById('agent-profile-dialog');
     if (!dialog || typeof dialog.showModal !== 'function') return;
 

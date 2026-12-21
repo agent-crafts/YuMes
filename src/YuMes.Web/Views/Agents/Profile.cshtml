@@ -94,9 +94,42 @@
                                         <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool</p>
                                     </div>
                                 </div>
+                                @if (Model.ProjectId.HasValue)
+                                {
+                                    <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
+                                }
+                                @if (User.IsInRole("Owner"))
+                                {
+                                    <div class="studio-card-footer">
+                                        <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span>
+                                        <div class="studio-card-actions">
+                                            <button type="button" class="btn studio-icon-button studio-danger-link" data-agent-tool-remove-open aria-controls="remove-agent-tool-@tool.Id" aria-haspopup="dialog" aria-label="Remove tool assignment" title="Remove tool assignment">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
+                                        </div>
+                                    </div>
+                                }
                             </li>
                         }
                     </ul>
+                    @if (User.IsInRole("Owner"))
+                    {
+                        @foreach (var tool in assignedTools)
+                        {
+                            <shared-modal id="remove-agent-tool-@tool.Id" aria-labelledby="remove-agent-tool-title-@tool.Id">
+                                <form class="studio-form" asp-action="RemoveTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" data-agent-save>
+                                    <partial name="_ModalHeading" model='new ModalModel($"remove-agent-tool-title-{tool.Id}", $"Remove {tool.DisplayName}?", "trash")' />
+                                    <div class="studio-delete-message"><p>Remove this tool assignment from @Model.Name across all projects. The tool and its other agent assignments will remain unchanged.</p></div>
+                                    <div class="studio-field studio-confirmation-field">
+                                        <label for="remove-agent-tool-name-@tool.Id">Type the tool’s exact name to confirm</label>
+                                        <input id="remove-agent-tool-name-@tool.Id" name="confirmationName" required maxlength="100" autocomplete="off" spellcheck="false" autofocus />
+                                    </div>
+                                    <modal-footer>
+                                        <button type="button" class="btn" data-agent-tool-remove-close>Cancel</button>
+                                        <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Remove assignment") with { Variant = "studio-danger" })' />
+                                    </modal-footer>
+                                </form>
+                            </shared-modal>
+                        }
+                    }
                 }
             </section>
         </div>

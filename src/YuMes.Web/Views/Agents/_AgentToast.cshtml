@@ -1,4 +1,4 @@
 @if (TempData["AgentNotice"] is string notice)
 {
-    <partial name="_Toast" model="(notice, false)" />
+    <partial name="_Toast" model="(notice, TempData["AgentNoticeError"] is true)" />
 }
