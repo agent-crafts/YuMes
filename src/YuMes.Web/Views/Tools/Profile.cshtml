@@ -11,7 +11,7 @@
     ViewData["ShowToolsBreadcrumb"] = true;
     var disabled = tool.Status == YuMes.Domain.Enums.ToolStatus.Disabled;
     var statusAction = disabled ? "Enable" : "Disable";
-    var tabs = new[] { "Overview", "About", "Schema" };
+    var tabs = owner ? new[] { "Overview", "Manage Agents", "Manage Permissions", "Schema", "About" } : new[] { "Overview", "Schema", "About" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="tool-heading">
@@ -39,115 +39,112 @@
     <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
     <profile-layout>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "directory" : "tools", Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Manage Agents" => "users", "Manage Permissions" => "shield", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
         <div>
-    <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
-        <div class="studio-profile-grid tool-overview-grid">
-        <div class="studio-profile-stack">
-        <section class="panel studio-profile-panel" aria-labelledby="information-heading">
-            <h2 id="information-heading">Tool information</h2>
-            <dl class="studio-metadata">
-                <div><dt>Identifier</dt><dd><code>@tool.Name</code></dd></div>
-                <div><dt>Provider</dt><dd>@tool.Type</dd></div>
-            </dl>
-        </section>
-        @if (owner)
-        {
-        <section class="panel studio-profile-panel" aria-labelledby="permissions-heading">
-            <div class="studio-profile-panel-heading">
-                <h2 id="permissions-heading">Assigned agents</h2>
-                <button type="button" class="btn studio-icon-button" data-tool-permissions-open aria-label="Edit assigned agents" title="Edit assigned agents" aria-haspopup="dialog" aria-controls="tool-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+            <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
+                <div class="studio-profile-grid tool-overview-grid">
+                    <section class="panel studio-profile-panel" aria-labelledby="information-heading">
+                        <h2 id="information-heading">Tool information</h2>
+                        <dl class="studio-metadata">
+                            <div><dt>Identifier</dt><dd><code>@tool.Name</code></dd></div>
+                            <div><dt>Provider</dt><dd>@tool.Type</dd></div>
+                        </dl>
+                    </section>
+                    <section class="panel studio-profile-panel" aria-labelledby="manage-heading">
+                        <h2 id="manage-heading">Manage Tool</h2>
+                        <div class="studio-profile-management">
+                            @if (Model.CanManageStatus)
+                            {
+                                <div>
+                                    <p>@(disabled ? "Allow authorized agents and users to use this tool in the selected project." : "Prevent tool execution in the selected project while retaining assignments and permissions.")</p>
+                                    <button type="button" class="btn @(disabled ? "primary" : "studio-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction tool</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <p>@(project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability.")</p>
+                            }
+                            @if (owner)
+                            {
+                                <div>
+                                    <p>Delete this tool from the workspace catalog and all projects.</p>
+                                    <button type="button" class="btn studio-danger-link" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-Delete">Delete tool</button>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                </div>
             </div>
-            <p>@assigned.Length agents assigned</p>
-            @if (assigned.Length == 0)
+            @if (owner)
             {
-                <p>No agents have access to this tool.</p>
+                <div data-tool-profile-panel="manage-agents" hidden="@(selected != "Manage Agents")">
+                    <section class="panel studio-profile-panel" aria-labelledby="agents-heading">
+                        <div class="studio-profile-panel-heading">
+                            <h2 id="agents-heading">Manage Agents</h2>
+                            <button type="button" class="btn studio-icon-button" data-tool-permissions-open aria-label="Edit assigned agents" title="Edit assigned agents" aria-haspopup="dialog" aria-controls="tool-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+                        </div>
+                        <p>@assigned.Length agents assigned</p>
+                        @if (assigned.Length == 0)
+                        {
+                            <p>No agents have access to this tool.</p>
+                        }
+                        else
+                        {
+                            <ul class="project-member-list project-assigned-list tool-assigned-agents" role="list" tabindex="0" aria-label="Assigned agents list">
+                                @foreach (var agent in assigned)
+                                {
+                                    <li class="project-member-row">
+                                        <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
+                                        <div class="tool-assigned-agent-details">
+                                            <strong>@agent.Name</strong>
+                                            <p class="studio-profile-description">@(string.IsNullOrWhiteSpace(agent.Description) ? "No description added." : agent.Description)</p>
+                                        </div>
+                                        <span class="studio-pill" data-status="@agent.Status">@agent.Status</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                </div>
+                <div data-tool-profile-panel="manage-permissions" hidden="@(selected != "Manage Permissions")">
+                    <section class="panel studio-profile-panel" aria-labelledby="user-permissions-heading">
+                        <div class="studio-profile-panel-heading">
+                            <h2 id="user-permissions-heading">Manage Permissions</h2>
+                            <button type="button" class="btn studio-icon-button" data-user-permissions-open aria-label="Edit user permissions" aria-haspopup="dialog" aria-controls="user-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+                        </div>
+                        <p>Authorized user roles</p>
+                        <div class="tool-permission-badges">
+                            @foreach (var role in tool.AllowedUserRoles) { <span class="studio-pill" data-status="Active">@role</span> }
+                            @if (tool.AllowedUserRoles.Count == 0) { <p>No user roles authorized.</p> }
+                        </div>
+                    </section>
+                </div>
             }
-            else
+            <div data-tool-profile-panel="schema" hidden="@(selected != "Schema")">
+                <partial name="_ToolSchema" model="tool" />
+            </div>
+            <div data-tool-profile-panel="about" hidden="@(selected != "About")">
+                <section class="panel studio-profile-panel" aria-labelledby="about-heading">
+                    <h2 id="about-heading">About</h2>
+                    <p class="studio-profile-description">@tool.Description</p>
+                    <dl class="studio-metadata">
+                        <div><dt>Created (UTC)</dt><dd><time datetime="@tool.CreatedAtUtc.ToString("O")">@tool.CreatedAtUtc.ToString("MMM d, yyyy")</time></dd></div>
+                        @if (tool.UpdatedAtUtc is { } updated)
+                        {
+                            <div><dt>Last updated (UTC)</dt><dd><time datetime="@updated.ToString("O")">@updated.ToString("MMM d, yyyy")</time></dd></div>
+                        }
+                    </dl>
+                </section>
+            </div>
+            @foreach (var operation in new[] { statusAction, "Delete" }.Where(action => action == "Delete" ? owner : Model.CanManageStatus))
             {
-                <ul class="project-member-list project-assigned-list tool-assigned-agents" role="list" tabindex="0" aria-label="Assigned agents list">
-                    @foreach (var agent in assigned)
-                    {
-                        <li class="project-member-row">
-                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
-                            <div class="tool-assigned-agent-details">
-                                <strong>@agent.Name</strong>
-                                <p class="studio-profile-description">@(string.IsNullOrWhiteSpace(agent.Description) ? "No description added." : agent.Description)</p>
-                            </div>
-                            <span class="studio-pill" data-status="@agent.Status">@agent.Status</span>
-                        </li>
-                    }
-                </ul>
+                <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
             }
-        </section>
-        }
-        </div>
-        <div class="studio-profile-stack">
-        @if (owner)
-        {
-        <section class="panel studio-profile-panel" aria-labelledby="user-permissions-heading">
-            <div class="studio-profile-panel-heading">
-                <h2 id="user-permissions-heading">Permissions</h2>
-                <button type="button" class="btn studio-icon-button" data-user-permissions-open aria-label="Edit user permissions" aria-haspopup="dialog" aria-controls="user-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
-            </div>
-            <p>Authorized user roles</p>
-            <div class="tool-permission-badges">
-                @foreach (var role in tool.AllowedUserRoles) { <span class="studio-pill" data-status="Active">@role</span> }
-                @if (tool.AllowedUserRoles.Count == 0) { <p>No user roles authorized.</p> }
-            </div>
-        </section>
-        }
-        <section class="panel studio-profile-panel" aria-labelledby="manage-heading">
-            <h2 id="manage-heading">Manage Tool</h2>
-            <div class="studio-profile-management">
-                @if (Model.CanManageStatus)
-                {
-                    <div>
-                        <p>@(disabled ? "Allow authorized agents and users to use this tool in the selected project." : "Prevent tool execution in the selected project while retaining assignments and permissions.")</p>
-                        <button type="button" class="btn @(disabled ? "primary" : "studio-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction tool</button>
-                    </div>
-                }
-                else
-                {
-                    <p>@(project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability.")</p>
-                }
-                @if (owner)
-                {
-                    <div>
-                        <p>Delete this tool from the workspace catalog and all projects.</p>
-                        <button type="button" class="btn studio-danger-link" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-Delete">Delete tool</button>
-                    </div>
-                }
-            </div>
-        </section>
-        </div>
-        </div>
-        @foreach (var operation in new[] { statusAction, "Delete" }.Where(action => action == "Delete" ? owner : Model.CanManageStatus))
-        {
-            <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
-        }
-        @if (owner)
-        {
-        <partial name="~/Views/Tools/Forms/_ToolUserPermissionsDialog.cshtml" model="Model" />
-        <partial name="~/Views/Tools/Forms/_ToolPermissionsDialog.cshtml" model="Model" />
-        }
-    </div>
-    <div data-tool-profile-panel="about" hidden="@(selected != "About")">
-        <section class="panel studio-profile-panel" aria-labelledby="about-heading">
-            <h2 id="about-heading">About</h2>
-            <p class="studio-profile-description">@tool.Description</p>
-            <dl class="studio-metadata">
-                <div><dt>Created (UTC)</dt><dd><time datetime="@tool.CreatedAtUtc.ToString("O")">@tool.CreatedAtUtc.ToString("MMM d, yyyy")</time></dd></div>
-                @if (tool.UpdatedAtUtc is { } updated)
-                {
-                    <div><dt>Last updated (UTC)</dt><dd><time datetime="@updated.ToString("O")">@updated.ToString("MMM d, yyyy")</time></dd></div>
-                }
-            </dl>
-        </section>
-    </div>
-    <div data-tool-profile-panel="schema" hidden="@(selected != "Schema")">
-        <partial name="_ToolSchema" model="tool" />
-    </div>
+            @if (owner)
+            {
+                <partial name="~/Views/Tools/Forms/_ToolUserPermissionsDialog.cshtml" model="Model" />
+                <partial name="~/Views/Tools/Forms/_ToolPermissionsDialog.cshtml" model="Model" />
+            }
         </div>
     </profile-layout>
 </section>
