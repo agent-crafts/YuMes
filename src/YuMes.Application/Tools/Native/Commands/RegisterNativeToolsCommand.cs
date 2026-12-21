@@ -30,7 +30,7 @@ public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions
             foreach (var entry in entries)
             {
                 var existing = await tools.GetNativeByNameIncludingDeletedAsync(entry.Name, ct);
-                if (existing is not null && (existing.Type != ToolType.Native || existing.DeletedAtUtc is null))
+                if (existing is not null && (existing.Type != ToolType.Native || existing.IsActive))
                     return false;
                 registrations.Add((entry, existing));
             }
