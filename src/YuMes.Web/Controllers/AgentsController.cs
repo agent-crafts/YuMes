@@ -32,6 +32,12 @@ public sealed class AgentsController(ISender sender) : Controller
         var project = await GetScopeAsync(token);
         if (!IsOwner && project is null) return NotFound();
         ViewData["AgentProject"] = project;
+        if (project is not null)
+        {
+            var summaries = await sender.Send(new YuMes.Application.ProjectAgents.Queries.ListProjectAgentsQuery(project.Id, IsOwner), token);
+            if (summaries is null) return NotFound();
+            ViewData["ProjectAgentToolCounts"] = summaries.ToDictionary(a => a.Id, a => a.ActiveToolCount);
+        }
         return View(await sender.Send(new ListAgentsQuery(), token));
     }
 
