@@ -96,8 +96,8 @@ public class FreshMigrationTests
                 Assert.False(await reader.ReadAsync());
             }
 
-            await db.GetService<IMigrator>().MigrateAsync("20261217160000_initMigrations");
-            Assert.Contains("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
+            await db.GetService<IMigrator>().MigrateAsync("20261217150000_initTools");
+            Assert.DoesNotContain("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
 
             // The rollback drops only the project association; it never recreates a global status.
             Assert.Null(await columns.ExecuteScalarAsync());
