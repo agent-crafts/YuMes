@@ -16,7 +16,7 @@
         <partial name="_Toast" model="(notice, error)" />
     }
     <div class="panel">
-        <div class="panelhead studio-profile-hero flex-wrap border-0">
+        <profile-header>
             <div class="studio-person">
                 <span class="studio-icon">
                     @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.Projects.ProjectForm.IsSafeLogo(project.LogoUrl))
@@ -28,7 +28,7 @@
             <div class="studio-row-actions">
                 <button class="btn studio-icon-button" type="button" data-project-dialog="project-edit-@project.Id" aria-label="Edit project" title="Edit project" aria-haspopup="dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
             </div>
-        </div>
+        </profile-header>
     </div>
     <div class="integration-settings-layout">
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Project profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp", Url.Action("Profile", new { id = project.Id, tab = tab.ToLowerInvariant() })!, selected == tab, ProjectTab: tab.ToLowerInvariant())).ToArray()))

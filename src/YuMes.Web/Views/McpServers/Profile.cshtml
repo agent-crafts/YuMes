@@ -25,7 +25,7 @@
         <partial name="_Toast" model='("Integration configuration saved.", false)' />
     }
     <div class="panel">
-        <div class="panelhead studio-profile-hero flex-wrap border-0">
+        <profile-header>
             <div class="studio-profile-identity">
                 <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", Model.Icon)</span>
                 <div>
@@ -45,7 +45,7 @@
                     <button type="button" class="btn studio-icon-button" data-mcp-dialog-open aria-haspopup="dialog" aria-controls="mcp-edit-dialog" aria-label="Edit integration" title="Edit integration">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                 </div>
             }
-        </div>
+        </profile-header>
     </div>
     @if (User.IsInRole("Owner")) { <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" /> }
     @if (User.IsInRole("Owner"))
