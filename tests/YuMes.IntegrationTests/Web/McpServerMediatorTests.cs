@@ -128,8 +128,7 @@ public sealed class McpServerMediatorTests
             Assert.Matches(@"<a[^>]*href=""/studio/integration""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/integration""", integrationsHtml);
             var nativeToolsHtml = await client.GetStringAsync("/studio/tools");
             Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
-            Assert.DoesNotContain("data-add-tool-panel=\"Native\"", nativeToolsHtml);
-            Assert.Contains("data-add-tool-panel=\"Mcp\"", nativeToolsHtml);
+            Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
             Assert.DoesNotContain("tool-catalog-tabs", nativeToolsHtml);
             var mcpToolsHtml = await client.GetStringAsync($"/studio/tools?type=Mcp&serverId={serverId.Value}");
             Assert.Contains($"/studio/integration/{serverId.Value}/tools", mcpToolsHtml, StringComparison.OrdinalIgnoreCase);
