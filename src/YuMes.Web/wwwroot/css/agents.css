@@ -179,7 +179,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .studio-published-stats dt { font-weight: 600; }
 .studio-published-stats dd { margin-block-start: 4px; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 .studio-published-stats code { font-size: 13px; }
-.studio-profile-panel p, .studio-capabilities dd { margin: 8px 0 0; color: var(--muted); }
+.studio-profile-panel p, .studio-capabilities dd { margin: 4px 0 12px; color: var(--muted); }
 .studio-profile-description { white-space: pre-wrap; }
 .studio-profile-history { margin-block-start: 14px; padding-block-start: 8px; border-top: 1px solid var(--line); }
 .studio-profile-history > span { margin-inline-end: auto; color: var(--muted); }
