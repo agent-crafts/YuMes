@@ -780,6 +780,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 @media (max-width: 720px) { .integration-settings-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Integration profile sections switch locally without navigation. */
+[data-profile-panel][hidden],
+[data-project-profile-panel][hidden],
 [data-mcp-profile-panel][hidden] { display: none; }
 
 .mcp-management-grid {
