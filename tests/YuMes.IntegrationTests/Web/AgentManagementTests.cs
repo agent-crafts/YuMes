@@ -119,7 +119,8 @@ public class AgentManagementTests
         var initialProfile = await client.GetStringAsync(profile);
         Assert.Contains("No published version yet", initialProfile);
         Assert.Contains($"href=\"{edit}\"", initialProfile);
-        Assert.Contains($"href=\"{delete}\"", initialProfile);
+        var managementProfile = await client.GetStringAsync($"{profile}?tab=management");
+        Assert.Contains($"href=\"{delete}\"", managementProfile);
         Assert.Contains($"data-playground-url=\"{profile}/playground\"", initialProfile);
         var editForm = await client.GetStringAsync(edit);
         Assert.Contains("Mira Chen", editForm);
