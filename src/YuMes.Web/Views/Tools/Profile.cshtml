@@ -24,7 +24,7 @@
         <profile-header>
             <div class="studio-profile-identity">
                 <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", toolIcon)</span>
-                <div><h1 id="tool-heading">@tool.DisplayName</h1><div class="studio-profile-labels"><span>@tool.Type Tool</span>@if (project is not null) { <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span> }</div></div>
+                <div><h1 id="tool-heading">@tool.DisplayName</h1><div class="studio-profile-labels"><span>@tool.Type Tool</span>@if (Model.IntegrationId.HasValue && Model.IntegrationName is not null) { <a class="text-primary" asp-controller="McpServers" asp-action="Profile" asp-route-id="@Model.IntegrationId" asp-route-projectId="@project?.Id">@Model.IntegrationName</a> }@if (project is not null) { <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span> }</div></div>
             </div>
             @if (owner)
             {
