@@ -59,8 +59,8 @@
                             @if (badges is not null && badges.TryGetValue(project.Id, out var summary))
                             {
                                 <div class="mcp-card-badges">
-                                    <span class="studio-model-badge">@summary.Agents enabled @(summary.Agents == 1 ? "agent" : "agents")</span>
-                                    <span class="studio-model-badge">@summary.Integrations enabled @(summary.Integrations == 1 ? "integration" : "integrations")</span>
+                                    <span class="studio-model-badge">@summary.Agents @(summary.Agents == 1 ? "agent" : "agents")</span>
+                                    <span class="studio-model-badge">@summary.Integrations @(summary.Integrations == 1 ? "integration" : "integrations")</span>
                                     <span class="studio-model-badge" style="overflow-wrap: anywhere">@(string.IsNullOrEmpty(summary.Models) ? "No models" : $"Models: {summary.Models}")</span>
                                 </div>
                             }
