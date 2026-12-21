@@ -15,7 +15,6 @@
                             <div><dt>Name</dt><dd>@tool.DisplayName</dd></div>
                             @if (operation != "Delete")
                             {
-                                <div><dt>Description</dt><dd>@(string.IsNullOrWhiteSpace(tool.Description) ? "No description added." : tool.Description)</dd></div>
                                 <div><dt>Project</dt><dd>@project?.Name</dd></div>
                             }
                         </dl>
