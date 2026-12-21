@@ -87,7 +87,7 @@
                 <div data-tool-profile-panel="manage-agents" hidden="@(selected != "Manage Agents")">
                     <section class="panel studio-profile-panel" aria-labelledby="agents-heading">
                         <div class="studio-profile-panel-heading">
-                            <h2 id="agents-heading">Manage Agents</h2>
+                            <h2 id="agents-heading">Agents</h2>
                             <button type="button" class="btn studio-icon-button" data-tool-permissions-open aria-label="Edit assigned agents" title="Edit assigned agents" aria-haspopup="dialog" aria-controls="tool-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                         </div>
                         <p class="studio-profile-description">Choose which agents can access this tool.</p>
@@ -117,7 +117,7 @@
                 <div data-tool-profile-panel="manage-permissions" hidden="@(selected != "Manage Permissions")">
                     <section class="panel studio-profile-panel" aria-labelledby="user-permissions-heading">
                         <div class="studio-profile-panel-heading">
-                            <h2 id="user-permissions-heading">Manage Permissions</h2>
+                            <h2 id="user-permissions-heading">Permissions</h2>
                         </div>
                         <p class="studio-profile-description">Choose which user roles can use this tool, then save your changes.</p>
                         <form class="studio-form tool-inline-permissions-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" asp-route-tab="manage-permissions" method="post" data-user-role-save>
