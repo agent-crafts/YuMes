@@ -460,6 +460,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
     accent-color: #174b39;
 }
 
+.tool-integration-link { color: #13231d; }
+.tool-integration-link:hover, .tool-integration-link:focus-visible { color: #13231d; }
 .tool-overview-grid { align-items: start; }
 .tool-overview-management { margin-block-start: var(--studio-card-gap); }
 .tool-permission-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
