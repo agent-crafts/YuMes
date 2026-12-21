@@ -344,8 +344,8 @@ public sealed class McpServerMediatorTests
         try
         {
             using var client = CreateOwnerClient(factory, owner);
-            const string catalog = "/studio/tools";
-            var profile = $"{catalog}/{tool.Id}";
+            const string catalog = "/studio/tools?type=Native";
+            var profile = $"/studio/tools/{tool.Id}";
             Assert.Contains(tool.DisplayName, await client.GetStringAsync(catalog));
             var profileHtml = await client.GetStringAsync($"{profile}?projectId={project.Id}");
             Assert.Contains("id=\"tool-heading\"", profileHtml);
