@@ -25,7 +25,9 @@ public sealed class AgentsController(ISender sender) : Controller
     public async Task<IActionResult> Profile(Guid id, CancellationToken token)
     {
         var agent = await sender.Send(new GetAgentQuery(id), token);
-        return agent is null ? NotFound() : View(agent);
+        if (agent is null) return NotFound();
+        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id), token);
+        return View(agent);
     }
 
     [HttpGet("{id:guid}/playground")]
