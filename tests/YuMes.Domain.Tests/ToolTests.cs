@@ -92,10 +92,10 @@ public class ToolTests
     {
         var tool = Tool.Create("list_agents", "List agents", "Lists agents", ToolType.Native);
         tool.SoftDelete();
-        var deleted = tool.DeletedAtUtc;
-        Assert.NotNull(deleted);
+        var active = tool.IsActive;
+        Assert.False(active);
         tool.SoftDelete();
-        Assert.Equal(deleted, tool.DeletedAtUtc);
+        Assert.Equal(active, tool.IsActive);
         Assert.Throws<InvalidOperationException>(() => tool.Rename("Other"));
     }
 
@@ -111,7 +111,7 @@ public class ToolTests
         tool.RestoreNativeRegistration("Read", "New description", """{"type":"object"}""");
 
         Assert.Equal(id, tool.Id);
-        Assert.Null(tool.DeletedAtUtc);
+        Assert.True(tool.IsActive);
         Assert.Empty(tool.Permissions);
         Assert.Empty(tool.UserPermissions);
         Assert.Equal("New description", tool.Description);
