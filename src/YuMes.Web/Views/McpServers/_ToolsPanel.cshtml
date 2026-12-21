@@ -12,7 +12,7 @@
     var details = ((IReadOnlyList<YuMes.Domain.Entities.Tool>)ViewData["ToolDetails"]!).ToDictionary(t => t.Id);
     var tools = (IReadOnlyList<YuMes.Domain.Entities.McpTool>)ViewData["RemoteTools"]!;
 }
-<section class="panel studio-profile-panel" data-mcp-tools-panel>
+<section class="panel studio-profile-panel studio-roster" data-mcp-tools-panel>
             <div class="studio-profile-panel-heading">
                 <div><h2>Tools</h2><p class="studio-card-role">@tools.Count imported</p></div>
                 @if (owner)
@@ -89,34 +89,50 @@
                     </form>
                 </shared-modal>
             }
-            @if (tools.Count == 0) { <p>@(canSync ? "No tools imported. Discover available tools to get started." : "No tools imported.")</p> }
-            <ul class="mcp-tool-list" role="list">
-                @foreach (var tool in tools)
-                {
-                    if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
-                    var status = statuses.GetValueOrDefault(tool.ToolId, YuMes.Domain.Enums.ToolStatus.Disabled);
-                    var statusAction = status == YuMes.Domain.Enums.ToolStatus.Disabled ? "Enable" : "Disable";
-                    <li class="panel mcp-tool-row">
-                        <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
-                        <div class="mcp-tool-identity">
-                            <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" asp-route-projectId="@projectId">@detail.DisplayName</a></h3>
-                            <p class="studio-card-role">@tool.RemoteName</p>
-                            @if (projectId.HasValue) { <span class="studio-pill" data-status="@status">@(status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span> }
-                        </div>
-                        <div class="mcp-tool-actions">
-                            <a class="btn studio-icon-button" asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" asp-route-projectId="@projectId" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
-                            @if (canManageStatus)
+            @if (tools.Count == 0)
+            {
+                <div class="panel studio-empty">
+                    <strong>No tools imported</strong>
+                    @if (canSync) { <p>Discover available tools to get started.</p> }
+                </div>
+            }
+            else
+            {
+                <ul class="studio-card-grid" role="list">
+                    @foreach (var tool in tools)
+                    {
+                        if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
+                        var status = statuses.GetValueOrDefault(tool.ToolId, YuMes.Domain.Enums.ToolStatus.Disabled);
+                        var statusAction = status == YuMes.Domain.Enums.ToolStatus.Disabled ? "Enable" : "Disable";
+                        <li class="panel studio-agent-card mcp-server-card">
+                            <div class="studio-person">
+                                <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
+                                <div class="mcp-server-identity">
+                                    <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" asp-route-projectId="@projectId">@detail.DisplayName</a></h3>
+                                    <p class="studio-card-role">@tool.RemoteName</p>
+                                </div>
+                            </div>
+                            @if (projectId.HasValue)
                             {
-                            <button type="button" class="btn" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
+                                <span class="studio-pill" data-status="@status">@(status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
                             }
-                            @if (owner)
-                            {
-                            <button type="button" class="btn studio-icon-button studio-danger-link" data-mcp-dialog-open aria-controls="remove-@tool.ToolId" aria-haspopup="dialog" aria-label="Delete tool" title="Delete tool">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
-                            }
-                        </div>
-                    </li>
-                }
-            </ul>
+                            <div class="studio-card-footer">
+                                <div class="studio-card-actions">
+                                    <a class="btn studio-icon-button" asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" asp-route-projectId="@projectId" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
+                                    @if (canManageStatus)
+                                    {
+                                        <button type="button" class="btn" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
+                                    }
+                                    @if (owner)
+                                    {
+                                        <button type="button" class="btn studio-icon-button studio-danger-link" data-mcp-dialog-open aria-controls="remove-@tool.ToolId" aria-haspopup="dialog" aria-label="Delete tool" title="Delete tool">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
+                                    }
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
             @foreach (var tool in tools)
             {
                 if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
