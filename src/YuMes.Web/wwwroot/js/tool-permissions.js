@@ -88,4 +88,35 @@
         dialog.querySelector('[data-tool-manage-close]').addEventListener('click', () => dialog.close());
         dialog.addEventListener('close', () => { reset(); opener.focus(); });
     }
+    for (const form of document.querySelectorAll('[data-user-role-save]')) {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = event.submitter || form.querySelector('button[type="submit"]');
+            const error = form.querySelector('[data-user-role-error]');
+            if (!button || button.disabled) return;
+            error.hidden = true;
+            button.disabled = true;
+            const label = button.querySelector('[data-mcp-button-label]');
+            const original = label?.textContent;
+            if (label) label.textContent = 'Saving…';
+            button.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!response.ok || !response.redirected || new URL(response.url).origin !== location.origin)
+                    throw new Error('The permissions could not be saved. Please retry.');
+                location.assign(response.url);
+            } catch (exception) {
+                error.textContent = exception.message || 'The permissions could not be saved. Please retry.';
+                error.hidden = false;
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                if (label) label.textContent = original || 'Save';
+            }
+        });
+    }
 })();
