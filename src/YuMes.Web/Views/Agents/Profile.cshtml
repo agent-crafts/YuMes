@@ -74,10 +74,11 @@
         {
             <section class="panel studio-profile-panel" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
-                    <h2 id="agent-tools-heading">Tools</h2>
+                    <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
+                        <p class="studio-profile-description">Tools assigned to this agent. Project availability and user permissions determine whether they can run.</p>
+                    </div>
                     <span class="studio-pill">@assignedTools.Count assigned</span>
                 </div>
-                <p class="studio-profile-description">Tools assigned to this agent. Project availability and user permissions determine whether they can run.</p>
                 @if (assignedTools.Count == 0)
                 {
                     <p>No tools are assigned to this agent.</p>
