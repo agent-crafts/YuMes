@@ -118,17 +118,10 @@
                                 <form class="studio-form" asp-action="RemoveTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" data-agent-save>
                                     <partial name="_ModalHeading" model='new ModalModel($"remove-agent-tool-title-{tool.Id}", $"Remove {tool.DisplayName}?", "trash")' />
                                     <div class="studio-delete-message">
-                                        <p>Removing this assignment prevents the agent from executing this tool in all projects, including projects where both the agent and tool are enabled.</p>
-                                        <p>The tool remains registered in the workspace. Other agent assignments, project availability and user permissions are not affected. A workspace owner can assign the tool to this agent again later.</p>
+                                        <p>This tool will be unassigned from the agent across all projects and can no longer be executed by this agent. The tool and its other agent assignments are retained.</p>
                                         <dl class="studio-metadata studio-confirmation-details">
+                                            <div><dt>Name</dt><dd>@tool.DisplayName</dd></div>
                                             <div><dt>Agent</dt><dd>@Model.Name</dd></div>
-                                            <div><dt>Tool</dt><dd>@tool.DisplayName</dd></div>
-                                            <div><dt>Type</dt><dd>@(tool.Type == ToolType.Mcp ? "MCP" : "Native")</dd></div>
-                                            @if (!string.IsNullOrWhiteSpace(tool.IntegrationName))
-                                            {
-                                                <div><dt>Integration</dt><dd>@tool.IntegrationName</dd></div>
-                                            }
-                                            <div><dt>Scope</dt><dd>All projects</dd></div>
                                         </dl>
                                     </div>
                                     <div class="studio-field studio-confirmation-field">
