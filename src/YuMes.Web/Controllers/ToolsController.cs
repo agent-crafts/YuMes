@@ -21,6 +21,7 @@ public sealed class ToolsController(ISender sender) : Controller
         var result = await sender.Send(new GetScopedToolCatalogQuery(type, serverId, projectId, User.IsInRole("Owner")), token);
         if (result is null) return NotFound();
         ViewData["ToolProject"] = result.Project;
+        ViewData["ToolSyncAvailability"] = result.SyncAvailability;
         return View(result.Catalog);
     }
 

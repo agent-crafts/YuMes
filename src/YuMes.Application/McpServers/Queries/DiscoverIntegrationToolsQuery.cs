@@ -7,7 +7,7 @@ namespace YuMes.Application.McpServers.Queries;
 
 public sealed record DiscoverIntegrationToolsQuery(Guid ServerId, Guid? ProjectId, bool IsOwner)
     : IQuery<IntegrationToolDiscovery?>;
-public sealed record IntegrationToolDiscovery(IntegrationProfile Profile, IReadOnlyList<McpToolMetadata>? Tools);
+public sealed record IntegrationToolDiscovery(IntegrationProfile Profile, IReadOnlyList<McpToolMetadata>? Tools, string? Error = null);
 
 public sealed class DiscoverIntegrationToolsHandler(ISender sender, ILogger<DiscoverIntegrationToolsHandler> logger)
     : IQueryHandler<DiscoverIntegrationToolsQuery, IntegrationToolDiscovery?>
@@ -16,6 +16,7 @@ public sealed class DiscoverIntegrationToolsHandler(ISender sender, ILogger<Disc
     {
         var profile = await sender.Send(new GetIntegrationProfileQuery(query.ServerId, query.ProjectId, query.IsOwner), token);
         if (profile is null) return null;
+        if (!profile.SyncAvailability.CanSync) return new(profile, null, profile.SyncAvailability.Reason);
 
         try
         {
@@ -25,7 +26,7 @@ public sealed class DiscoverIntegrationToolsHandler(ISender sender, ILogger<Disc
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             logger.LogWarning("MCP tool discovery failed: {ErrorType}", ex.GetType().Name);
-            return new(profile, null);
+            return new(profile, null, "Discovery failed. Check connectivity and try again.");
         }
     }
 }

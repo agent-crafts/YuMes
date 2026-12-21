@@ -6,6 +6,7 @@
     var selected = Model.SelectedServer;
     var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
     var owner = User.IsInRole("Owner");
+    var sync = ViewData["ToolSyncAvailability"] as YuMes.Application.McpServers.Models.McpToolSyncAvailability;
 }
 <section class="agent-studio" aria-labelledby="tools-heading">
     @await Html.PartialAsync("_StudioCatalogHeader", "Tools")
@@ -44,7 +45,21 @@
             </div>
             @if (selected is not null && owner)
             {
-                <a class="btn" asp-controller="McpServers" asp-action="CatalogTools" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id">Sync / Add tools</a>
+                @if (sync?.CanSync == true)
+                {
+                    <a class="btn" asp-controller="McpServers" asp-action="CatalogTools" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id">Sync / Add tools</a>
+                }
+                else
+                {
+                    <button class="btn" type="button" disabled aria-describedby="tool-sync-reason">Sync / Add tools</button>
+                    <p class="studio-profile-description" id="tool-sync-reason">
+                        @(sync?.Reason ?? "Tool sync is unavailable.")
+                        @if (sync?.NeedsCredentialConfiguration == true)
+                        {
+                            <a asp-controller="McpServers" asp-action="Profile" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id" asp-route-tab="configurations">Configure credentials</a>
+                        }
+                    </p>
+                }
             }
             <ul id="tool-card-grid" class="studio-card-grid" role="list">
                 @foreach (var tool in Model.Tools)

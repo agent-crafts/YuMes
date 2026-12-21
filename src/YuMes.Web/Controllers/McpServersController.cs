@@ -215,7 +215,7 @@ public sealed class McpServersController(
         if (result.Tools is not null)
             ViewData["DiscoveredTools"] = result.Tools;
         else
-            ViewData["DiscoveryError"] = "Discovery failed. Check connectivity and try again.";
+            ViewData["DiscoveryError"] = result.Error;
 
         if (IsInlineAction) return PartialView("~/Views/McpServers/_ToolsPanel.cshtml", result.Profile.Server);
         return View(nameof(Profile), result.Profile.Server);
@@ -232,7 +232,7 @@ public sealed class McpServersController(
 
         try
         {
-            var imported = await sender.Send(new ImportIntegrationToolsCommand(id, selected ?? []), token);
+            var imported = await sender.Send(new ImportIntegrationToolsCommand(id, selected ?? [], projectId, User.IsInRole("Owner")), token);
             if (IsInlineAction)
             {
                 if (!imported) return BadRequest();
@@ -334,6 +334,7 @@ public sealed class McpServersController(
 
     private void ApplyProfile(IntegrationProfile profile)
     {
+        ViewData["ToolSyncAvailability"] = profile.SyncAvailability;
         if (profile.Project is not null)
         {
             ViewData["SelectedProjectIntegration"] = profile.Integration;

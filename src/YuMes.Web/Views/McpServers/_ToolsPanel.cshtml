@@ -5,6 +5,8 @@
     var integration = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
     var canManageStatus = projectId.HasValue && integration?.IsEnabled == true;
     var owner = User.IsInRole("Owner");
+    var sync = ViewData["ToolSyncAvailability"] as YuMes.Application.McpServers.Models.McpToolSyncAvailability;
+    var canSync = sync?.CanSync == true;
     var statuses = ViewData["ProjectToolStatuses"] as IReadOnlyDictionary<Guid, YuMes.Domain.Enums.ToolStatus>
         ?? new Dictionary<Guid, YuMes.Domain.Enums.ToolStatus>();
     var details = ((IReadOnlyList<YuMes.Domain.Entities.Tool>)ViewData["ToolDetails"]!).ToDictionary(t => t.Id);
@@ -16,7 +18,7 @@
                 @if (owner)
                 {
                 <form asp-controller="McpServers" asp-action="DiscoverTools" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-discover-trigger data-mcp-inline="discover" data-mcp-button-loading="Discovering…">
-                    <button class="btn primary" type="submit"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Sync / Add tools</span></button>
+                    <button class="btn primary" type="submit" disabled="@(!canSync)" aria-describedby="@(!canSync ? "mcp-sync-reason" : null)"><span class="save-spinner" aria-hidden="true" hidden></span><span data-mcp-button-label>Sync / Add tools</span></button>
                 </form>
                 }
             </div>
@@ -25,14 +27,24 @@
             {
                 <p>Enable the integration for this project to change tool availability.</p>
             }
-            @if (owner && Model.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
+            @if (owner && !canSync)
+            {
+                <p id="mcp-sync-reason" class="studio-profile-description">
+                    @(sync?.Reason ?? "Tool sync is unavailable.")
+                    @if (sync?.NeedsCredentialConfiguration == true)
+                    {
+                        <a asp-controller="McpServers" asp-action="Profile" asp-route-id="@Model.Id" asp-route-projectId="@projectId" asp-route-tab="configurations">Configure credentials</a>
+                    }
+                </p>
+            }
+            else if (owner && Model.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
             {
                 <p class="studio-profile-description">Discovery uses stored credentials from the active workspace project.</p>
             }
             <p data-mcp-tools-error role="alert" hidden></p>
             @if (ViewData["ImportNotice"] is string importNotice) { <p role="status" data-mcp-import-notice>@importNotice</p> }
             @if (ViewData["DiscoveryError"] is string error) { <p role="alert" data-mcp-discovery-error>@error</p> }
-            @if (ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
+            @if (canSync && ViewData["DiscoveredTools"] is IReadOnlyList<YuMes.Agentic.Mcp.McpToolMetadata> discovered)
             {
                 <shared-modal id="mcp-discovered-tools" aria-labelledby="mcp-discovered-title" data-mcp-discovery-dialog>
                     <form class="studio-form" asp-controller="McpServers" asp-action="AddTools" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-discovery-selection data-mcp-inline="import" data-mcp-button-loading="Importing…">
@@ -77,7 +89,7 @@
                     </form>
                 </shared-modal>
             }
-            @if (tools.Count == 0) { <p>No tools imported. Discover available tools to get started.</p> }
+            @if (tools.Count == 0) { <p>@(canSync ? "No tools imported. Discover available tools to get started." : "No tools imported.")</p> }
             <ul class="mcp-tool-list" role="list">
                 @foreach (var tool in tools)
                 {
