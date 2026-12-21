@@ -60,7 +60,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         var item = await project.HandleAsync(id, token);
         if (item is null) return NotFound();
         var assigned = await members.HandleAsync(id, token);
-        var candidates = assignMembers && !string.IsNullOrWhiteSpace(search)
+        var candidates = canManage
             ? await users.HandleAsync(search.Trim(), UserSort.Account, false, page, token, unassignedToProjectId: id)
             : null;
         ViewData["OpenAssignMembers"] = assignMembers;
@@ -108,6 +108,26 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         var response = Notice(result, "Member assigned.", id, "members");
         return result is ProjectSaveResult.Saved or ProjectSaveResult.NotFound ? response :
             RedirectToAction(nameof(Profile), new { id, search, page, assignMembers = true, tab = "members" });
+    }
+
+    [HttpPost]
+    [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
+    public async Task<IActionResult> AssignMembers(Guid id, [FromForm] Guid[] userIds, UserRole role,
+        [FromServices] AssignProjectMemberHandler handler, CancellationToken token)
+    {
+        if (!ModelState.IsValid || id == Guid.Empty || userIds is null || userIds.Length == 0 ||
+            userIds.Any(userId => userId == Guid.Empty) || (role != UserRole.User && role != UserRole.ProjectManager)) return BadRequest();
+        if (!await CanManageAsync(id, token)) return NotFound();
+        if (role == UserRole.ProjectManager && !User.IsInRole("Owner")) return Forbid();
+        var ids = userIds.Distinct().ToArray();
+        if (role == UserRole.ProjectManager && ids.Length != 1) return BadRequest();
+        var saved = 0;
+        foreach (var userId in ids)
+        {
+            var result = await handler.HandleAsync(new(id, userId, role), token);
+            if (result == ProjectSaveResult.Saved) saved++;
+        }
+        return Message(saved == ids.Length ? "Members assigned." : $"{saved} of {ids.Length} members assigned. Reload and retry the remaining accounts.", saved != ids.Length, id, "members");
     }
 
     [HttpPost]

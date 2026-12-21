@@ -64,7 +64,7 @@
             </div>
             <div class="studio-profile-stack" data-project-profile-panel="members" hidden="@(selected != "Members")">
     <section class="panel studio-profile-panel" aria-labelledby="assigned-heading">
-        <div class="studio-profile-panel-heading"><h2 id="assigned-heading">Assigned members</h2><div class="studio-row-actions"><span class="project-member-count">@Model.Members.Count members</span>@if (canManage) { <button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button> }</div></div>
+        <div class="studio-profile-panel-heading"><div class="studio-profile-heading-copy"><h2 id="assigned-heading">Assigned members</h2><p class="studio-profile-description">Workspace members assigned to this project.</p></div><div class="studio-row-actions">@if (canManage) { <button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button> }</div></div>
         @if (Model.Members.Count == 0) { <p>No members assigned yet.</p> }
         <ul class="project-member-list project-assigned-list" role="list" tabindex="0" aria-label="Assigned members list">
             @foreach (var member in Model.Members)
@@ -120,59 +120,51 @@
             </form>
         </dialog>
     }
-    <dialog class="studio-profile-dialog" id="project-assign" aria-labelledby="available-heading" data-open-on-load="@(ViewData["OpenAssignMembers"] is true ? "true" : "false")">
+    <shared-modal id="project-assign" aria-labelledby="available-heading" data-open-on-load="@(ViewData["OpenAssignMembers"] is true ? "true" : "false")">
         <div class="project-assign-body">
-        <div class="studio-dialog-heading"><h2 id="available-heading">Assign members</h2><p class="studio-help">Choose accounts to add to @project.Name.</p></div>
-        <form method="get" asp-action="Profile" asp-route-id="@Model.Project.Id" class="project-member-search">
+        <partial name="_ModalHeading" model='new ModalModel("available-heading", "Assign members", "users")' />
+        <p>Select workspace members to assign to @project.Name.</p>
+        <form method="get" asp-action="Profile" asp-route-id="@project.Id" class="project-member-search">
             <input type="hidden" name="assignMembers" value="true" />
             <input type="hidden" name="tab" value="members" />
-            <input type="hidden" name="id" value="@Model.Project.Id" />
-            <div class="studio-field"><label for="member-search">Search accounts</label><input id="member-search" name="search" value="@Model.Users?.Search" placeholder="Enter name or email" required /></div>
-            <button class="btn primary studio-icon-button" type="submit" aria-label="Search" title="Search" data-member-search-button>
-                <svg data-member-search-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
-            </button>
+            <input type="hidden" name="id" value="@project.Id" />
+            <div class="studio-field"><label for="member-search">Search accounts</label><input id="member-search" name="search" value="@Model.Users?.Search" placeholder="Enter name or email" /></div>
+            <button class="btn primary studio-icon-button" type="submit" aria-label="Search" title="Search" data-member-search-button><svg data-member-search-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg></button>
         </form>
         <p data-member-search-error role="alert" hidden></p>
-        <div data-member-search-results aria-live="polite">
-        @if (Model.Users is { } results)
-        {
-            var pagination = results.Results.Pagination;
-            @if (results.Results.Items.Count == 0) { <p>No matching unassigned accounts.</p> }
-            <ul class="project-member-list" role="list">
-                @foreach (var user in results.Results.Items)
+        <form class="studio-form" asp-action="AssignMembers" asp-route-id="@project.Id" method="post" data-agent-save data-member-assign-form>
+            <div class="studio-field"><label for="member-role">Project role</label><select id="member-role" name="role"><option value="User">User</option>@if (User.IsInRole("Owner")) { <option value="ProjectManager">Project Manager</option> }</select></div>
+            <p>Only one project manager can be assigned. Assigning a new manager transfers project management.</p>
+            <div class="tool-discovery-header"><h3>Workspace members</h3><label><input type="checkbox" data-member-select-all /> Select all</label></div>
+            <div data-member-search-results aria-live="polite">
+                @if (Model.Users is { } results)
                 {
-                    <li class="project-member-row">
-                        <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email</small></div></div>
-                        @if (!user.IsActive) { <span class="studio-pill">Inactive</span> }
-                        else
-                        {
-                            <form asp-action="Assign" asp-route-id="@Model.Project.Id" method="post" data-agent-save>
-                                <input type="hidden" name="userId" value="@user.Id" />
-                                <input type="hidden" name="search" value="@results.Search" />
-                                <input type="hidden" name="page" value="@pagination.Page" />
-                                <label>Project role
-                                    <select name="role">
-                                        <option value="User">User</option>
-                                        @if (User.IsInRole("Owner")) { <option value="ProjectManager">Project Manager</option> }
-                                    </select>
-                                </label>
-                                <button class="btn primary" type="submit" aria-label="Assign @user.DisplayName">Assign</button>
-                            </form>
-                        }
-                    </li>
+                    var pagination = results.Results.Pagination;
+                    @if (results.Results.Items.Count == 0) { <p>No matching unassigned accounts.</p> }
+                    <ul class="project-member-list" role="list">
+                    @foreach (var user in results.Results.Items)
+                    {
+                        <li class="project-member-row">
+                            <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email</small></div></div>
+                            @if (!user.IsActive) { <span class="studio-pill">Inactive</span> }
+                            else { <input type="checkbox" value="@user.Id" data-member-option aria-label="Select @user.DisplayName" /> }
+                        </li>
+                    }
+                    </ul>
+                    <div class="project-member-pagination">
+                        @if (pagination.Page > 1) { <a class="btn" asp-action="Profile" asp-route-id="@project.Id" asp-route-assignMembers="true" asp-route-tab="members" asp-route-search="@results.Search" asp-route-page="@(pagination.Page - 1)">Previous</a> }
+                        <span>Page @pagination.Page of @pagination.LastPage</span>
+                        @if (pagination.Page < pagination.LastPage) { <a class="btn" asp-action="Profile" asp-route-id="@project.Id" asp-route-assignMembers="true" asp-route-tab="members" asp-route-search="@results.Search" asp-route-page="@(pagination.Page + 1)">Next</a> }
+                    </div>
                 }
-            </ul>
-            <div class="project-member-pagination">
-                @if (pagination.Page > 1) { <a class="btn" asp-action="Profile" asp-route-id="@Model.Project.Id" asp-route-assignMembers="true" asp-route-tab="members" asp-route-search="@results.Search" asp-route-page="@(pagination.Page - 1)">Previous</a> }
-                <span>Page @pagination.Page of @pagination.LastPage</span>
-                @if (pagination.Page < pagination.LastPage) { <a class="btn" asp-action="Profile" asp-route-id="@Model.Project.Id" asp-route-assignMembers="true" asp-route-tab="members" asp-route-search="@results.Search" asp-route-page="@(pagination.Page + 1)">Next</a> }
             </div>
-    
-        }
+            <div data-member-selected-inputs></div>
+            <p>Assignments apply to this project only. Other project memberships remain unchanged.</p>
+            <p data-member-selection-count aria-live="polite">0 selected</p>
+            <modal-footer><button type="button" class="btn" data-close-project-dialog>Cancel</button><partial name="_ActionButton" model='(ActionButtonModel.Confirm("Assign", "Assigning…") with { Disabled = true })' /></modal-footer>
+        </form>
         </div>
-        <div class="studio-footer"><button type="button" class="btn" data-close-project-dialog>Close</button></div>
-        </div>
-    </dialog>
+    </shared-modal>
     <dialog class="studio-profile-dialog" id="project-edit-@project.Id" aria-labelledby="project-edit-title-@project.Id">
         <form class="studio-form" asp-action="Edit" asp-route-id="@project.Id" method="post" data-agent-save>
             <div class="studio-dialog-heading"><h2 id="project-edit-title-@project.Id">Edit project</h2></div>

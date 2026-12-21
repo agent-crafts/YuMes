@@ -10,7 +10,7 @@ document.querySelectorAll('[data-close-project-dialog]').forEach(button => {
     button.addEventListener('click', () => button.closest('dialog')?.close());
 });
 
-document.querySelector('dialog[data-open-on-load="true"]')?.showModal();
+document.querySelector('[data-open-on-load="true"]')?.showModal();
 
 const assignDialog = document.getElementById('project-assign');
 const searchForm = assignDialog?.querySelector('.project-member-search');
@@ -24,6 +24,45 @@ if (searchForm) {
     button.append(spinner);
     const results = assignDialog.querySelector('[data-member-search-results]');
     const error = assignDialog.querySelector('[data-member-search-error]');
+
+    const form = assignDialog.querySelector('[data-member-assign-form]');
+    const selected = new Set();
+    const role = form.querySelector('[name="role"]');
+    const all = form.querySelector('[data-member-select-all]');
+    const submit = form.querySelector('[data-action-button]');
+    const refresh = () => {
+        const options = [...results.querySelectorAll('[data-member-option]')];
+        options.forEach(option => option.checked = selected.has(option.value));
+        all.disabled = role.value === 'ProjectManager' || !options.length;
+        all.checked = options.length > 0 && options.every(option => option.checked);
+        all.indeterminate = !all.checked && options.some(option => option.checked);
+        const inputs = [...selected].map(value => {
+            const input = document.createElement('input');
+            input.type = 'hidden'; input.name = 'userIds'; input.value = value;
+            return input;
+        });
+        form.querySelector('[data-member-selected-inputs]').replaceChildren(...inputs);
+        form.querySelector('[data-member-selection-count]').textContent = selected.size + ' selected';
+        submit.disabled = selected.size === 0;
+    };
+    results.addEventListener('change', event => {
+        const option = event.target.closest('[data-member-option]');
+        if (!option) return;
+        if (option.checked) {
+            if (role.value === 'ProjectManager') selected.clear();
+            selected.add(option.value);
+        } else selected.delete(option.value);
+        refresh();
+    });
+    role.addEventListener('change', () => { selected.clear(); refresh(); });
+    all.addEventListener('change', () => {
+        results.querySelectorAll('[data-member-option]').forEach(option => {
+            if (all.checked) selected.add(option.value); else selected.delete(option.value);
+        });
+        refresh();
+    });
+    assignDialog.addEventListener('close', () => { selected.clear(); refresh(); });
+    refresh();
 
     async function search(url) {
         if (button.disabled) return;
@@ -40,6 +79,7 @@ if (searchForm) {
             const incoming = page.querySelector('[data-member-search-results]');
             if (!incoming) throw new Error('Search results unavailable');
             results.replaceChildren(...incoming.childNodes);
+            refresh();
         } catch {
             error.textContent = 'Could not search accounts. Please try again.';
             error.hidden = false;
