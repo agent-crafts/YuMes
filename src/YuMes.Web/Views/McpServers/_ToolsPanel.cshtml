@@ -37,10 +37,6 @@
                     }
                 </p>
             }
-            else if (owner && Model.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
-            {
-                <p class="studio-profile-description">Discovery uses stored credentials from the active workspace project.</p>
-            }
             <p data-mcp-tools-error role="alert" hidden></p>
             @if (ViewData["ImportNotice"] is string importNotice) { <p role="status" data-mcp-import-notice>@importNotice</p> }
             @if (ViewData["DiscoveryError"] is string error) { <p role="alert" data-mcp-discovery-error>@error</p> }
@@ -118,10 +114,9 @@
                             }
                             <div class="studio-card-footer">
                                 <div class="studio-card-actions">
-                                    <a class="btn studio-icon-button" asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.ToolId" asp-route-projectId="@projectId" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a>
                                     @if (canManageStatus)
                                     {
-                                        <button type="button" class="btn" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
+                                        <button type="button" class="btn @(statusAction == "Enable" ? "primary" : "studio-danger")" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
                                     }
                                     @if (owner)
                                     {
