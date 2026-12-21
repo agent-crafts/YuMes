@@ -26,7 +26,7 @@ public sealed class McpTool : Base
     {
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(server);
-        if (tool.Type != ToolType.Mcp || tool.DeletedAtUtc is not null)
+        if (tool.Type != ToolType.Mcp || !tool.IsActive)
             throw new ArgumentException("A non-deleted MCP tool is required.", nameof(tool));
         return new(tool.Id, server.Id, remoteName);
     }
