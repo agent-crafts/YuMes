@@ -145,7 +145,7 @@
                     @foreach (var user in results.Results.Items)
                     {
                         <li class="project-member-row">
-                            <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email</small></div></div>
+                            <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email · @(user.Role == UserRole.ProjectManager ? "Project Manager" : user.Role.ToString())</small></div></div>
                             @if (!user.IsActive) { <span class="studio-pill">Inactive</span> }
                             else { <input type="checkbox" value="@user.Id" data-member-option aria-label="Select @user.DisplayName" /> }
                         </li>
