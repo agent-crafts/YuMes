@@ -99,6 +99,8 @@
             </form>
         </shared-modal>
     }
+    @if (projectItem?.IsEnabled != true) { <p class="studio-notice studio-warning">@(!projectId.HasValue ? "Select a project to use this integration." : "This integration is disabled in the selected project.")</p> }
+
     <profile-layout>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Integration profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Playground" ? "Connection Test" : tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical", Url.Action("Profile", new { id = Model.Id, projectId, tab = tab.ToLowerInvariant() })!, selected == tab, McpTab: tab.ToLowerInvariant())).ToArray()))
         <div>
