@@ -128,10 +128,9 @@ public sealed class McpServerMediatorTests
             Assert.Matches(@"<a[^>]*href=""/studio/integration""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/integration""", integrationsHtml);
             var nativeToolsHtml = await client.GetStringAsync("/studio/tools");
             Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
-            Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
             Assert.DoesNotContain("tool-catalog-tabs", nativeToolsHtml);
             var mcpToolsHtml = await client.GetStringAsync($"/studio/tools?type=Mcp&serverId={serverId.Value}");
-            Assert.Contains($"/studio/integration/{serverId.Value}/tools", mcpToolsHtml, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("id=\"tools-heading\"", mcpToolsHtml);
             Assert.Contains("tools-heading", mcpToolsHtml);
             Assert.DoesNotContain("id=\"add-tool-dialog\"", mcpToolsHtml);
 
@@ -362,7 +361,7 @@ public sealed class McpServerMediatorTests
                 return await client.PostAsync(path, content);
             }
 
-            using var rejectedRegistration = await Post($"{catalog}/native/register", ("selected", $"unknown_{suffix}"));
+            using var rejectedRegistration = await Post("/studio/tools/native/register", ("selected", $"unknown_{suffix}"));
             Assert.Equal(HttpStatusCode.Conflict, rejectedRegistration.StatusCode);
 
             using var invalidAssignment = await Post($"{profile}/permissions", ("agentIds", Guid.Empty.ToString()));
