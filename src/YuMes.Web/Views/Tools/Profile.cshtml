@@ -42,7 +42,6 @@
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Manage Agents" => "directory", "Manage Permissions" => "shield-check", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
         <div>
             <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
-                <p class="studio-profile-description">Review the tool details and manage its availability in the selected project.</p>
                 <section class="panel studio-profile-panel" aria-labelledby="information-heading">
                     <h2 id="information-heading">Tool information</h2>
                     <dl class="studio-metadata">
@@ -50,8 +49,8 @@
                         <div><dt>Provider</dt><dd>@tool.Type</dd></div>
                     </dl>
                 </section>
+                <h2 id="manage-heading">Manage Tool</h2>
                 <div class="mcp-management-grid" aria-labelledby="manage-heading">
-                    <h2 id="manage-heading" class="visually-hidden">Manage Tool</h2>
                     <section class="panel studio-profile-panel">
                         <h2>Project availability</h2>
                         <p>@(Model.CanManageStatus
