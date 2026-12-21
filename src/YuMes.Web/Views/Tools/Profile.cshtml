@@ -118,7 +118,7 @@
                             <h2 id="user-permissions-heading">Manage Permissions</h2>
                         </div>
                         <p class="studio-profile-description">Choose which user roles can use this tool, then save your changes.</p>
-                        <form class="studio-form tool-inline-permissions-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
+                        <form class="studio-form tool-inline-permissions-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-user-role-save>
                             <fieldset class="studio-fieldset">
                                 <legend class="tool-secondary-legend">Authorized user roles</legend>
                                 <div class="tool-permissions-grid">
