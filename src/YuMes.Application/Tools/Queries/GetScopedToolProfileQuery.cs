@@ -6,7 +6,7 @@ using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools.Queries;
 
-public sealed record GetToolProfileQuery(Guid ToolId, Guid? ProjectId, bool IsOwner) : IQuery<ToolProfilePage?>;
+public sealed record GetToolProfileQuery(Guid ToolId, Guid? ProjectId = null, bool IsOwner = false) : IQuery<ToolProfilePage?>;
 public sealed record ToolProfilePage(Project? Project, ToolProfileResult Profile);
 
 public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools, IAgentRepository agents, IProjectToolRepository projectTools,
