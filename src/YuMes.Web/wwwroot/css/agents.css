@@ -461,7 +461,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 }
 
 .tool-overview-grid { align-items: start; }
-.tool-overview-management { margin-block-start: 20px; }
+.tool-overview-management { margin-block-start: var(--studio-card-gap); }
 .tool-permission-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
 
 .studio-fieldset legend.tool-secondary-legend { color: var(--muted); font-size: 13px; font-weight: 500; border-bottom: 0; padding-bottom: 0; }
