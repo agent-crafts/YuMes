@@ -44,7 +44,7 @@
 .studio-group-heading h2, .studio-person h3, .studio-delete-message h2 { margin: 0; font-size: 16px; }
 .studio-roster-controls > span, .studio-card-role { color: var(--muted); font-size: 13px; }
 .studio-card-role { margin: 2px 0 0; }
-.studio-roster { container-type: inline-size; }
+.studio-roster, .project-integration-roster { container-type: inline-size; }
 .studio-card-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
