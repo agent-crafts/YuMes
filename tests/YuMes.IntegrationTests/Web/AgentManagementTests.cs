@@ -210,7 +210,8 @@ public class AgentManagementTests
         Assert.Equal(profile, disabled.Headers.Location?.OriginalString);
         var disabledProfile = await client.GetStringAsync(profile);
         Assert.Contains("This agent is disabled.", disabledProfile);
-        Assert.Contains("Allow versions to be activated again.", disabledProfile);
+        var disabledManagement = await client.GetStringAsync($"{profile}?tab=management");
+        Assert.Contains("Allow versions to be activated again.", disabledManagement);
         using var profileUpdated = await PostAsync(client, edit, Token(editForm), "Mira Updated");
         Assert.Equal(HttpStatusCode.Redirect, profileUpdated.StatusCode);
         Assert.Equal(AgentStatus.Disabled, agent.Status);
