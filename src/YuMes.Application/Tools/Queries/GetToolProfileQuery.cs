@@ -7,7 +7,7 @@ using YuMes.Domain.Repositories;
 namespace YuMes.Application.Tools.Queries;
 
 public sealed record GetToolProfileQuery(Guid ToolId, Guid? ProjectId = null, bool IsOwner = false) : IQuery<ToolProfilePage?>;
-public sealed record ToolProfileResult(ToolSummary Tool, IReadOnlyList<AgentSummary> AvailableAgents, bool CanManageStatus = false, Guid? IntegrationId = null, string? IntegrationName = null);
+public sealed record ToolProfileResult(ToolSummary Tool, IReadOnlyList<AgentSummary> AvailableAgents, bool CanManageStatus = false, Guid? IntegrationId = null, string? IntegrationName = null, IReadOnlyDictionary<Guid, int>? ProjectAgentToolCounts = null);
 public sealed record ToolProfilePage(Project? Project, ToolProfileResult Profile);
 
 public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools, IAgentRepository agents, IProjectToolRepository projectTools,
@@ -41,8 +41,11 @@ public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools,
                     canManageStatus = (await integrations.GetAsync(project.Id, remote.McpServerId, token))?.IsEnabled == true;
             }
         }
+        var agentToolCounts = query.IsOwner && project is not null
+            ? (await agents.ListForProjectAsync(project.Id, token)).ToDictionary(agent => agent.Id, agent => agent.ActiveToolCount)
+            : null;
         var profile = new ToolProfileResult(ToolSummary.From(tool, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
-            includeSchema: true, includeAssignments: true), await agents.ListAsync(token), canManageStatus, integrationId, integrationName);
+            includeSchema: true, includeAssignments: true), await agents.ListAsync(token), canManageStatus, integrationId, integrationName, agentToolCounts);
         return new ToolProfilePage(project, profile);
     }
 }
