@@ -41,7 +41,7 @@
             </div>
             @if (User.IsInRole("Owner"))
             {
-                <div class="studio-card-actions">
+                <div class="studio-row-actions">
                     <button type="button" class="btn studio-icon-button" data-mcp-dialog-open aria-haspopup="dialog" aria-controls="mcp-edit-dialog" aria-label="Edit integration" title="Edit integration">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                 </div>
             }
