@@ -35,8 +35,8 @@ public class FreshMigrationTests
             "20261217141000_initProject",
             "20261217142000_initProjectMcpServer",
             "20261217150000_initTools",
-            "20261217160000_initMigrations",
-            "20261221010000_initProjectTools"
+            "20261217151000_initProjectTools",
+            "20261217160000_initMigrations"
         };
         Assert.Equal(
             expectedMigrationIds,
@@ -78,7 +78,7 @@ public class FreshMigrationTests
             await using var db = new YuMesDbContext(options);
             await db.Database.MigrateAsync();
 
-            Assert.Contains("20261221010000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
+            Assert.Contains("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
             Assert.Empty(await db.ProjectTools.AsNoTracking().ToListAsync());
 
             await using var columns = new NpgsqlCommand("""
@@ -97,7 +97,7 @@ public class FreshMigrationTests
             }
 
             await db.GetService<IMigrator>().MigrateAsync("20261217160000_initMigrations");
-            Assert.DoesNotContain("20261221010000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
+            Assert.DoesNotContain("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
 
             // The rollback drops only the project association; it never recreates a global status.
             Assert.Null(await columns.ExecuteScalarAsync());
