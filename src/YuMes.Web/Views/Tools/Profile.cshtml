@@ -42,6 +42,7 @@
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Manage Agents" => "directory", "Manage Permissions" => "sliders-horizontal", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
         <div>
             <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
+                <p class="studio-profile-description">Review the tool details and manage its availability in the selected project.</p>
                 <section class="panel studio-profile-panel" aria-labelledby="information-heading">
                     <h2 id="information-heading">Tool information</h2>
                     <dl class="studio-metadata">
@@ -83,6 +84,7 @@
                             <h2 id="agents-heading">Manage Agents</h2>
                             <button type="button" class="btn studio-icon-button" data-tool-permissions-open aria-label="Edit assigned agents" title="Edit assigned agents" aria-haspopup="dialog" aria-controls="tool-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                         </div>
+                        <p class="studio-profile-description">Choose which agents can access this tool.</p>
                         <p>@assigned.Length agents assigned</p>
                         @if (assigned.Length == 0)
                         {
@@ -112,7 +114,7 @@
                             <h2 id="user-permissions-heading">Manage Permissions</h2>
                             <button type="button" class="btn studio-icon-button" data-user-permissions-open aria-label="Edit user permissions" aria-haspopup="dialog" aria-controls="user-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                         </div>
-                        <p>Authorized user roles</p>
+                        <p class="studio-profile-description">Choose which user roles can use this tool.</p>
                         <div class="tool-permission-badges">
                             @foreach (var role in tool.AllowedUserRoles) { <span class="studio-pill" data-status="Active">@role</span> }
                             @if (tool.AllowedUserRoles.Count == 0) { <p>No user roles authorized.</p> }
@@ -121,12 +123,14 @@
                 </div>
             }
             <div data-tool-profile-panel="schema" hidden="@(selected != "Schema")">
+                <p class="studio-profile-description">Review the input parameters and JSON Schema that define how this tool accepts requests.</p>
                 <partial name="_ToolSchema" model="tool" />
             </div>
             <div data-tool-profile-panel="about" hidden="@(selected != "About")">
                 <section class="panel studio-profile-panel" aria-labelledby="about-heading">
                     <h2 id="about-heading">About</h2>
-                    <p class="studio-profile-description">@tool.Description</p>
+                    <p class="studio-profile-description">Details and catalog metadata for this tool.</p>
+                    <p>@tool.Description</p>
                     <dl class="studio-metadata">
                         <div><dt>Created (UTC)</dt><dd><time datetime="@tool.CreatedAtUtc.ToString("O")">@tool.CreatedAtUtc.ToString("MMM d, yyyy")</time></dd></div>
                         @if (tool.UpdatedAtUtc is { } updated)
