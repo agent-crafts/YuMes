@@ -34,17 +34,14 @@
             }
         </div>
         <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Tool availability for {project.Name}.")</p>
-        <nav class="tool-profile-tabs" aria-label="Tool profile sections">
-            @foreach (var tab in tabs)
-            {
-                <a asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" asp-route-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@tab</a>
-            }
-        </nav>
     </div>
     @if (owner)
     {
     <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
+    <div class="integration-settings-layout">
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "info" : "tools", Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
+        <div>
     @if (selected == "Overview")
     {
         <div class="studio-profile-grid tool-overview-grid">
@@ -155,6 +152,8 @@
     {
         <partial name="_ToolSchema" model="tool" />
     }
+        </div>
+    </div>
 </section>
 
 @section Scripts {

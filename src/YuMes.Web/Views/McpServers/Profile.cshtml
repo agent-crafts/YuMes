@@ -100,12 +100,7 @@
         </shared-modal>
     }
     <div class="integration-settings-layout">
-        <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
-            @foreach (var tab in tabs)
-            {
-                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-projectId="@projectId" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical")<span>@(tab == "Playground" ? "Connection Test" : tab)</span></a>
-            }
-        </nav>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Integration profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Playground" ? "Connection Test" : tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical", Url.Action("Profile", new { id = Model.Id, projectId, tab = tab.ToLowerInvariant() })!, selected == tab, McpTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="connection-heading">

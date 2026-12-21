@@ -1,0 +1,9 @@
+@model YuMes.Web.ViewModels.Shared.ProfileNavigationModel
+<nav class="panel integration-settings-nav profile-navigation" aria-label="@Model.Label">
+    @foreach (var item in Model.Items)
+    {
+        <a href="@item.Url" aria-current="@(item.Selected ? "page" : null)" data-mcp-profile-tab="@item.McpTab" data-project-profile-tab="@item.ProjectTab">
+            @await Html.PartialAsync("_SidebarIcon", item.Icon)<span>@item.Label</span>
+        </a>
+    }
+</nav>

@@ -796,3 +796,10 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 [aria-labelledby="project-integrations-heading"] > .studio-profile-description { margin-block-end: 16px; }
 [data-mcp-tools-panel] > :is(.studio-card-grid, .studio-empty) { margin-block-start: 16px; }
+
+/* Shared profile navigation */
+.profile-navigation a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-width: 720px) {
+    .profile-navigation { display: flex; overflow-x: auto; max-width: 100%; }
+    .profile-navigation a { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+}

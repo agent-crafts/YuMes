@@ -31,16 +31,7 @@
         </div>
     </div>
     <div class="integration-settings-layout">
-        <nav class="panel integration-settings-nav" aria-label="Project profile sections">
-            @foreach (var tab in tabs)
-            {
-                var icon = tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp";
-                <a asp-action="Profile" asp-route-id="@project.Id" asp-route-tab="@tab.ToLowerInvariant()"
-                   data-project-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">
-                    @await Html.PartialAsync("_SidebarIcon", icon)<span>@tab</span>
-                </a>
-            }
-        </nav>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Project profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp", Url.Action("Profile", new { id = project.Id, tab = tab.ToLowerInvariant() })!, selected == tab, ProjectTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-project-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
