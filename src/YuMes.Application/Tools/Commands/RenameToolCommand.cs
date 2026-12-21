@@ -16,7 +16,7 @@ public sealed class RenameToolHandler(IToolRepository repository, IUnitOfWork wo
         return await work.ExecuteAsync(async ct =>
         {
             var tool = await repository.GetByIdAsync(id, ct);
-            if (tool is null || tool.DeletedAtUtc is not null) return ToolManagementResult.NotFound;
+            if (tool is null || !tool.IsActive) return ToolManagementResult.NotFound;
             tool.Rename(displayName.Trim());
             return ToolManagementResult.Saved;
         }, ToolManagementResult.Saved, _ => ToolManagementResult.Conflict, token);
