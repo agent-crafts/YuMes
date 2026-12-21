@@ -2,8 +2,6 @@ using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Tools.Queries;
-using YuMes.Application.ProjectTools.Commands;
-using YuMes.Application.ProjectTools.Queries;
 using YuMes.Application.Tools.Commands;
 using YuMes.Application.Tools.Native.Commands;
 using YuMes.Application.Tools.Native.Queries;
@@ -20,10 +18,10 @@ public sealed class ToolsController(ISender sender) : Controller
     public async Task<IActionResult> Index(CancellationToken token, ToolType type = ToolType.Native, Guid? serverId = null, Guid? projectId = null)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(type)) return BadRequest();
-        var project = await sender.Send(new GetProjectToolScopeQuery(projectId, User.IsInRole("Owner")), token);
-        if (project is null && (projectId.HasValue || !User.IsInRole("Owner"))) return NotFound();
-        ViewData["ToolProject"] = project;
-        return View(await sender.Send(new ListToolsQuery(type, serverId, project?.Id, User.IsInRole("Owner")), token));
+        var result = await sender.Send(new GetScopedToolCatalogQuery(type, serverId, projectId, User.IsInRole("Owner")), token);
+        if (result is null) return NotFound();
+        ViewData["ToolProject"] = result.Project;
+        return View(result.Catalog);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -48,11 +46,10 @@ public sealed class ToolsController(ISender sender) : Controller
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Profile(Guid id, CancellationToken token, Guid? projectId = null)
     {
-        var project = await sender.Send(new GetProjectToolScopeQuery(projectId, User.IsInRole("Owner")), token);
-        if (project is null && (projectId.HasValue || !User.IsInRole("Owner"))) return NotFound();
-        ViewData["ToolProject"] = project;
-        var profile = await sender.Send(new GetToolProfileQuery(id, project?.Id, User.IsInRole("Owner")), token);
-        return profile is null ? NotFound() : View(profile);
+        var result = await sender.Send(new GetScopedToolProfileQuery(id, projectId, User.IsInRole("Owner")), token);
+        if (result is null) return NotFound();
+        ViewData["ToolProject"] = result.Project;
+        return View(result.Profile);
     }
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}/agents/search")]
@@ -114,19 +111,9 @@ public sealed class ToolsController(ISender sender) : Controller
     public async Task<IActionResult> Manage(Guid id, [FromForm] ToolManagementAction? operation, [FromForm] string? confirmationName, CancellationToken token, Guid? projectId = null)
     {
         if (!ModelState.IsValid || operation is null) return BadRequest();
-        ToolManagementResult result;
-        if (operation == ToolManagementAction.Delete)
-        {
-            if (!User.IsInRole("Owner")) return Forbid();
-            result = await sender.Send(new ManageToolCommand(id, operation.Value, confirmationName), token);
-        }
-        else
-        {
-            // Require the project selected when rendering the confirmation dialog.
-            if (projectId is not Guid project) return BadRequest();
-            result = await sender.Send(new SetProjectToolStatusCommand(project, id, operation.Value,
-                confirmationName, User.IsInRole("Owner")), token);
-        }
+        var result = await sender.Send(new ManageScopedToolCommand(id, operation.Value, confirmationName,
+            projectId, User.IsInRole("Owner")), token);
+        if (result == ToolManagementResult.Forbidden) return Forbid();
         if (result == ToolManagementResult.NotFound) return NotFound();
         if (result == ToolManagementResult.Invalid) return BadRequest();
         if (result == ToolManagementResult.Conflict) return Conflict("Tool changed concurrently. Reload and retry.");

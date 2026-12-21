@@ -16,7 +16,8 @@ public sealed class RegisterMcpServerHandler(IMcpServerRepository servers, IUnit
 {
     public async ValueTask<Guid?> Handle(RegisterMcpServerCommand command, CancellationToken token)
     {
-        if (!McpServerIcons.IsBrand(command.Icon) || string.IsNullOrWhiteSpace(command.Endpoint) || command.Endpoint.Length > McpServer.EndpointLimit ||
+        if (string.IsNullOrWhiteSpace(command.Name) || command.Name.Length > McpServer.NameLimit ||
+            !McpServerIcons.IsBrand(command.Icon) || string.IsNullOrWhiteSpace(command.Endpoint) || command.Endpoint.Length > McpServer.EndpointLimit ||
             !Uri.TryCreate(command.Endpoint, UriKind.Absolute, out var endpoint))
             return null;
 

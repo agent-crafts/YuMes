@@ -50,10 +50,8 @@ public sealed class ProjectMcpServersController(ISender sender) : Controller
         string? username, string? password, string? apiKeyHeader, string? apiKey,
         DateOnly? expirationDate, bool remove, CancellationToken token)
     {
-        var result = remove
-            ? await sender.Send(new RemoveProjectMcpCredentialCommand(projectId, serverId, IsOwner, ModelState.IsValid), token)
-            : await sender.Send(new SaveProjectMcpCredentialCommand(projectId, serverId, IsOwner,
-                bearerToken, username, password, apiKeyHeader, apiKey, expirationDate, ModelState.IsValid), token);
+        var result = await sender.Send(new UpdateProjectMcpCredentialCommand(projectId, serverId, IsOwner,
+            bearerToken, username, password, apiKeyHeader, apiKey, expirationDate, remove, ModelState.IsValid), token);
         return ConfigurationResponse(projectId, serverId, result);
     }
 
