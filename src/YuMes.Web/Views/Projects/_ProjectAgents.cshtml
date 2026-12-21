@@ -14,7 +14,7 @@
                 <div class="studio-person">
                     <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                     <div>
-                        <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
+                        <h3><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
                         <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
                     </div>
                 </div>
