@@ -47,6 +47,10 @@
                     <dl class="studio-metadata">
                         <div><dt>Identifier</dt><dd><code>@tool.Name</code></dd></div>
                         <div><dt>Provider</dt><dd>@tool.Type</dd></div>
+                        @if (Model.IntegrationId.HasValue && Model.IntegrationName is not null)
+                        {
+                            <div><dt>Integration</dt><dd><a asp-controller="McpServers" asp-action="Profile" asp-route-id="@Model.IntegrationId" asp-route-projectId="@project?.Id">@Model.IntegrationName</a></dd></div>
+                        }
                     </dl>
                 </section>
                 <div class="studio-profile-stack tool-overview-management">
