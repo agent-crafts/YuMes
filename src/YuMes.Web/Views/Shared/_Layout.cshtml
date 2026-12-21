@@ -99,11 +99,11 @@
                     }
                     else if (selectedProjectId.HasValue)
                     {
-                        <a asp-controller="Projects" asp-action="Current" class="@navLink" aria-current="@(isProjects ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "overview")<span>My Project</span></a>
+                        <a asp-controller="Projects" asp-action="Current" class="@navLink" aria-current="@(isProjects ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Project Details</span></a>
                     }
                     else
                     {
-                        <span class="@navLink" role="link" aria-disabled="true" title="No available projects">@await Html.PartialAsync("_SidebarIcon", "overview")<span>My Project</span></span>
+                        <span class="@navLink" role="link" aria-disabled="true" title="No available projects">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Project Details</span></span>
                     }
                     @if (canManageTeam)
                     {
