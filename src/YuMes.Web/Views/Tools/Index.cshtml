@@ -64,10 +64,10 @@
             <ul id="tool-card-grid" class="studio-card-grid" role="list">
                 @foreach (var tool in Model.Tools)
                 {
-                    <li class="panel studio-agent-card">
+                    <li class="panel studio-agent-card mcp-server-card">
                         <div class="studio-person">
                             <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
-                            <div>
+                            <div class="mcp-server-identity">
                                 <h3><a asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id">@tool.DisplayName</a></h3>
                                 <p class="studio-card-role">@(tool.Type == YuMes.Domain.Enums.ToolType.Mcp ? "MCP" : "Native") Tool@(selected is null ? "" : $" · {selected.Name}")</p>
                             </div>
@@ -78,7 +78,6 @@
                         }
                         <div class="studio-card-footer">
                             @if (owner) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentIds.Count</span> }
-                            <div class="studio-card-actions"><a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" aria-label="View tool" title="View tool">@await Html.PartialAsync("_SidebarIcon", "eye")</a></div>
                         </div>
                     </li>
                 }
