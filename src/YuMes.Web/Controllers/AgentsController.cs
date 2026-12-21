@@ -1,7 +1,7 @@
+using Mediator;
 using Markdig;
 using Ganss.Xss;
 using YuMes.Application.Agents.Enums;
-using YuMes.Domain.Services;
 using YuMes.Agentic.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,15 +16,15 @@ namespace YuMes.Web.Controllers;
 [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
 [AutoValidateAntiforgeryToken]
 [Route("studio/agents")]
-public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandler getAgent, IConfigService configService) : Controller
+public sealed class AgentsController(ISender sender) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken token) => View(await listAgents.HandleAsync(token));
+    public async Task<IActionResult> Index(CancellationToken token) => View(await sender.Send(new ListAgentsQuery(), token));
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Profile(Guid id, CancellationToken token)
     {
-        var agent = await getAgent.HandleAsync(id, token);
+        var agent = await sender.Send(new GetAgentQuery(id), token);
         return agent is null ? NotFound() : View(agent);
     }
 
@@ -33,7 +33,7 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     {
         Response.Headers.CacheControl = "no-store";
 
-        var agent = await getAgent.HandleAsync(id, token);
+        var agent = await sender.Send(new GetAgentQuery(id), token);
 
         return agent is null ? NotFound() : PartialView("_AgentPlayground", agent);
     }
@@ -41,7 +41,7 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     [HttpPost("{id:guid}/playground")]
     public async Task<IActionResult> RunPlayground([FromRoute] Guid id, [FromForm] string? prompt,
         [FromForm] List<AgentConversationTurn> history, [FromForm] Guid? conversationVersion,
-        [FromServices] RunAgentPlaygroundHandler handler, CancellationToken token)
+        CancellationToken token)
     {
         Response.Headers.CacheControl = "no-store";
         if (!ModelState.IsValid)
@@ -52,7 +52,7 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
 
         try
         {
-            var result = await handler.HandleAsync(id, prompt, history, conversationVersion, timeout.Token);
+            var result = await sender.Send(new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion), timeout.Token);
 
             return result.Status switch
             {
@@ -116,30 +116,29 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     public Task<IActionResult> Create(CancellationToken token) => ShowProfileAsync(new(), token);
 
     [HttpPost("new")]
-    public async Task<IActionResult> Create([FromForm] AgentForm form, [FromServices] CreateAgentHandler handler, CancellationToken token)
+    public async Task<IActionResult> Create([FromForm] AgentForm form, CancellationToken token)
     {
         if (!ModelState.IsValid) return await ShowProfileAsync(form, token);
-        var result = await handler.HandleAsync(new(form.Name, form.Role!.Value, form.Description), token);
+        var result = await sender.Send(new CreateAgentCommand(form.Name, form.Role!.Value, form.Description), token);
         return await ProfileResultAsync(result, form, "Agent added.", token);
     }
 
     [HttpGet("{id:guid}/edit")]
     public async Task<IActionResult> Edit(Guid id, CancellationToken token)
     {
-        var agent = await getAgent.HandleAsync(id, token);
+        var agent = await sender.Send(new GetAgentQuery(id), token);
         if (agent is null) return NotFound();
         ViewData["AgentId"] = id;
         return await ShowProfileAsync(new AgentForm { Name = agent.Name, Role = agent.Role, Description = agent.Description }, token, agent);
     }
 
     [HttpPost("{id:guid}/edit")]
-    public async Task<IActionResult> Edit([FromRoute] Guid id, [FromForm] AgentForm form,
-        [FromServices] UpdateAgentHandler handler, CancellationToken token)
+    public async Task<IActionResult> Edit([FromRoute] Guid id, [FromForm] AgentForm form, CancellationToken token)
     {
         ViewData["AgentId"] = id;
         if (!ModelState.IsValid)
-            return await getAgent.HandleAsync(id, token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
-        var result = await handler.HandleAsync(new(id, form.Name, form.Role!.Value, form.Description), token);
+            return await sender.Send(new GetAgentQuery(id), token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
+        var result = await sender.Send(new UpdateAgentCommand(id, form.Name, form.Role!.Value, form.Description), token);
         return await ProfileResultAsync(result, form, "Agent updated.", token, id);
     }
 
@@ -150,11 +149,10 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     public Task<IActionResult> Enable(Guid id, CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Enable, token);
 
     [HttpPost("{id:guid}/status")]
-    public async Task<IActionResult> SetStatus([FromRoute] Guid id, [FromForm] AgentStatus? status, [FromForm] string? confirmationName,
-        [FromServices] SetAgentStatusHandler handler, CancellationToken token)
+    public async Task<IActionResult> SetStatus([FromRoute] Guid id, [FromForm] AgentStatus? status, [FromForm] string? confirmationName, CancellationToken token)
     {
         if (!ModelState.IsValid || status is null || !Enum.IsDefined(status.Value)) return BadRequest();
-        var result = await handler.HandleAsync(new(id, status.Value, confirmationName), token);
+        var result = await sender.Send(new SetAgentStatusCommand(id, status.Value, confirmationName), token);
         if (result == AgentSaveResult.ConfirmationMismatch)
             return await ShowConfirmationAsync(id, status.Value == AgentStatus.Active ? AgentConfirmationAction.Enable : AgentConfirmationAction.Disable, token, true);
         if (result != AgentSaveResult.Saved) return Failure(result);
@@ -165,7 +163,7 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     [HttpGet("{id:guid}/versions")]
     public async Task<IActionResult> Versions(Guid id, CancellationToken token)
     {
-        var agent = await getAgent.HandleAsync(id, token);
+        var agent = await sender.Send(new GetAgentQuery(id), token);
         return agent is null ? NotFound() : View(agent);
     }
 
@@ -174,20 +172,13 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     public async Task<IActionResult> Draft([FromRoute] Guid id, [FromRoute] Guid? versionId,
         [FromQuery] Guid? sourceVersionId, CancellationToken token)
     {
-        if (!ModelState.IsValid || (versionId.HasValue && sourceVersionId.HasValue)) return BadRequest();
-        var agent = await getAgent.HandleAsync(id, token);
-        if (agent is null) return NotFound();
-        var selectedId = versionId ?? sourceVersionId;
-        var version = selectedId.HasValue ? agent.Versions.SingleOrDefault(v => v.Id == selectedId) : null;
-        if (selectedId.HasValue && version is null) return NotFound();
-        if (versionId.HasValue && version?.Status != AgentVersionStatus.Draft) return Conflict();
+        if (!ModelState.IsValid) return BadRequest();
+        var result = await sender.Send(new GetAgentDraftQuery(id, versionId, sourceVersionId), token);
+        if (result.Status != AgentSelectionStatus.Found) return SelectionFailure(result.Status);
         ViewData["AgentId"] = id;
         ViewData["VersionId"] = versionId;
-        if (sourceVersionId.HasValue) SetDraftSource(version);
-        var form = version is null ? new DraftForm { Model = configService.DefaultModel ?? string.Empty } : new DraftForm
-        {
-            Instructions = version.Instructions, Model = version.HasConfiguredModel ? version.Model : "", Temperature = version.Temperature
-        };
+        SetDraftSource(result.Source);
+        var form = new DraftForm { Instructions = result.Instructions, Model = result.Model, Temperature = result.Temperature };
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
         if (Request.Headers["X-YuMes-Agent-Dialog"] == "1") return PartialView("_DraftForm", form);
@@ -197,27 +188,22 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     [HttpPost("{id:guid}/versions/new")]
     [HttpPost("{id:guid}/versions/{versionId:guid}/edit")]
     public async Task<IActionResult> Draft([FromRoute] Guid id, [FromRoute] Guid? versionId, [FromForm] DraftForm form, [FromForm] Guid? sourceVersionId,
-        [FromServices] AddAgentDraftHandler addDraft, [FromServices] UpdateAgentDraftHandler updateDraft, CancellationToken token)
+        CancellationToken token)
     {
         if (!ModelState.IsValid)
         {
-            var agent = await getAgent.HandleAsync(id, token);
-            if (agent is null) return NotFound();
-            if (versionId.HasValue)
-            {
-                var existing = agent.Versions.SingleOrDefault(v => v.Id == versionId);
-                if (existing is null) return NotFound();
-                if (existing.Status != AgentVersionStatus.Draft) return Conflict();
-            }
+            var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
+                versionId.HasValue ? null : sourceVersionId, Redisplay: true), token);
+            if (draft.Status != AgentSelectionStatus.Found) return SelectionFailure(draft.Status);
             ViewData["AgentId"] = id;
             ViewData["VersionId"] = versionId;
-            if (versionId is null && sourceVersionId.HasValue) SetDraftSource(agent.Versions.SingleOrDefault(v => v.Id == sourceVersionId));
+            SetDraftSource(draft.Source);
             ViewData["OpenDraftForm"] = form;
-            return View("Versions", agent);
+            return View("Versions", draft.Agent);
         }
         var result = versionId is Guid version
-            ? await updateDraft.HandleAsync(new(id, version, form.Instructions, form.Model, form.Temperature!.Value), token)
-            : await addDraft.HandleAsync(new(id, form.Instructions, form.Model, form.Temperature!.Value), token);
+            ? await sender.Send(new UpdateAgentDraftCommand(id, version, form.Instructions, form.Model, form.Temperature!.Value), token)
+            : await sender.Send(new AddAgentDraftCommand(id, form.Instructions, form.Model, form.Temperature!.Value), token);
         return VersionResult(result, id, "Draft saved.");
     }
 
@@ -233,10 +219,9 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
         ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token, versionId: versionId);
 
     [HttpPost("{id:guid}/versions/{versionId:guid}/activate"), ActionName(nameof(Activate))]
-    public async Task<IActionResult> ConfirmActivation([FromRoute] Guid id, [FromRoute] Guid versionId, [FromForm] string? confirmationName,
-        [FromServices] ActivateAgentVersionHandler handler, CancellationToken token)
+    public async Task<IActionResult> ConfirmActivation([FromRoute] Guid id, [FromRoute] Guid versionId, [FromForm] string? confirmationName, CancellationToken token)
     {
-        var result = await handler.HandleAsync(new(id, versionId, confirmationName), token);
+        var result = await sender.Send(new ActivateAgentVersionCommand(id, versionId, confirmationName), token);
         return result == AgentSaveResult.ConfirmationMismatch
             ? await ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token, mismatch: true, versionId: versionId)
             : VersionResult(result, id, "Version activated.");
@@ -246,28 +231,22 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
     public Task<IActionResult> Delete(Guid id, CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Delete, token);
 
     [HttpPost("{id:guid}/delete"), ActionName(nameof(Delete))]
-    public async Task<IActionResult> ConfirmDelete([FromRoute] Guid id, [FromForm] string? confirmationName,
-        [FromServices] DeleteAgentHandler handler, CancellationToken token)
+    public async Task<IActionResult> ConfirmDelete([FromRoute] Guid id, [FromForm] string? confirmationName, CancellationToken token)
     {
-        var result = await handler.HandleAsync(new(id, confirmationName), token);
+        var result = await sender.Send(new DeleteAgentCommand(id, confirmationName), token);
         return result == AgentSaveResult.ConfirmationMismatch ? await ShowConfirmationAsync(id, AgentConfirmationAction.Delete, token, true)
             : await ProfileResultAsync(result, null, "Agent deleted.", token);
     }
 
     private async Task<IActionResult> ShowConfirmationAsync(Guid id, AgentConfirmationAction action, CancellationToken token, bool mismatch = false, Guid? versionId = null)
     {
-        var agent = await getAgent.HandleAsync(id, token);
-        if (agent is null) return NotFound();
-        AgentVersionDetails? version = null;
-        if (action == AgentConfirmationAction.Activate)
-        {
-            version = agent.Versions.SingleOrDefault(v => v.Id == versionId);
-            if (version is null) return NotFound();
-            if (!version.CanActivate) return Failure(AgentSaveResult.InvalidTransition);
-        }
+        var result = await sender.Send(new GetAgentConfirmationQuery(id,
+            action == AgentConfirmationAction.Activate ? versionId : null), token);
+        if (result.Status == AgentSelectionStatus.InvalidTransition) return Failure(AgentSaveResult.InvalidTransition);
+        if (result.Status != AgentSelectionStatus.Found) return SelectionFailure(result.Status);
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
-        var model = new AgentConfirmationViewModel(agent, action, mismatch, version);
+        var model = new AgentConfirmationViewModel(result.Agent!, action, mismatch, result.Version);
         if (mismatch) Response.StatusCode = StatusCodes.Status400BadRequest;
         return Request.Headers["X-YuMes-Agent-Dialog"] == "1" ? PartialView("_AgentConfirmation", model) : View("ConfirmAction", model);
     }
@@ -278,7 +257,7 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
         Response.Headers.CacheControl = "no-store";
         if (Request.Headers["X-YuMes-Agent-Dialog"] == "1") return PartialView("_ProfileForm", form);
         ViewData["OpenAgentForm"] = form;
-        return agent is null ? View("Index", await listAgents.HandleAsync(token)) : View("Profile", agent);
+        return agent is null ? View("Index", await sender.Send(new ListAgentsQuery(), token)) : View("Profile", agent);
     }
 
     private async Task<IActionResult> ProfileResultAsync(AgentSaveResult result, AgentForm? form, string notice, CancellationToken token, Guid? id = null)
@@ -292,7 +271,7 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
         {
             ModelState.AddModelError(nameof(form.Name), "An agent with this name already exists.");
             if (id is Guid agentId)
-                return await getAgent.HandleAsync(agentId, token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
+                return await sender.Send(new GetAgentQuery(agentId), token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
             return await ShowProfileAsync(form, token);
         }
         return Failure(result);
@@ -304,6 +283,13 @@ public sealed class AgentsController(ListAgentsHandler listAgents, GetAgentHandl
         TempData["AgentNotice"] = notice;
         return RedirectToAction(nameof(Versions), new { id });
     }
+
+    private IActionResult SelectionFailure(AgentSelectionStatus status) => status switch
+    {
+        AgentSelectionStatus.NotFound => NotFound(),
+        AgentSelectionStatus.InvalidSelection => BadRequest(),
+        _ => Conflict()
+    };
 
     private IActionResult Failure(AgentSaveResult result) => result switch
     {

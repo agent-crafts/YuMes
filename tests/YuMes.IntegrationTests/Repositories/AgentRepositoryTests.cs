@@ -100,12 +100,12 @@ public class AgentRepositoryTests
         {
             Assert.Equal(AgentSaveResult.Saved, await AddAsync(agent, default));
             db.ChangeTracker.Clear();
-            Assert.Equal(AgentSaveResult.Saved, await activate.HandleAsync(new(agent.Id, first.Id, agent.Name)));
+            Assert.Equal(AgentSaveResult.Saved, await activate.Handle(new(agent.Id, first.Id, agent.Name), default));
             db.ChangeTracker.Clear();
-            Assert.Equal(AgentSaveResult.Saved, await addDraft.HandleAsync(new(agent.Id, "Second", "replacement-model", 0.25m)));
+            Assert.Equal(AgentSaveResult.Saved, await addDraft.Handle(new(agent.Id, "Second", "replacement-model", 0.25m), default));
             db.ChangeTracker.Clear();
             var second = await db.AgentVersions.SingleAsync(v => v.AgentId == agent.Id && v.VersionNumber == 2);
-            Assert.Equal(AgentSaveResult.Saved, await activate.HandleAsync(new(agent.Id, second.Id, agent.Name)));
+            Assert.Equal(AgentSaveResult.Saved, await activate.Handle(new(agent.Id, second.Id, agent.Name), default));
             db.ChangeTracker.Clear();
             var versions = await db.AgentVersions.Where(v => v.AgentId == agent.Id).OrderBy(v => v.VersionNumber).ToListAsync();
             Assert.Collection(versions, v => Assert.Equal(AgentVersionStatus.Archived, v.Status), v => Assert.Equal(AgentVersionStatus.Active, v.Status));
@@ -117,7 +117,7 @@ public class AgentRepositoryTests
 
             var firstPublishedAt = versions[0].ActivatedAtUtc;
             db.ChangeTracker.Clear();
-            Assert.Equal(AgentSaveResult.Saved, await activate.HandleAsync(new(agent.Id, first.Id, agent.Name)));
+            Assert.Equal(AgentSaveResult.Saved, await activate.Handle(new(agent.Id, first.Id, agent.Name), default));
             db.ChangeTracker.Clear();
             var restored = await db.AgentVersions.Where(v => v.AgentId == agent.Id).OrderBy(v => v.VersionNumber).ToListAsync();
             Assert.Collection(restored, v => Assert.Equal(AgentVersionStatus.Active, v.Status), v => Assert.Equal(AgentVersionStatus.Archived, v.Status));

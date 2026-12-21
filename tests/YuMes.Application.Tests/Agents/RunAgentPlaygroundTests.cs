@@ -3,7 +3,6 @@ using YuMes.Agentic.Core;
 using YuMes.Agentic.Tools;
 using YuMes.Application.Agents.Commands;
 using YuMes.Application.Agents.Enums;
-using YuMes.Application.Agents.Queries;
 using YuMes.Application.Tools;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -32,11 +31,11 @@ public class RunAgentPlaygroundTests
         var agent = Agent.Create("Test agent", role, null);
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
         var runtime = new CapturingRuntime();
-        var handler = new RunAgentPlaygroundHandler(new GetAgentHandler(new TestRepository(agent)), runtime,
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(allowed ? agent.Id : Guid.NewGuid()),
                 [new TestTool("list_engineering_agents"), new TestTool("create_agent_draft")]), new TestContext());
 
-        var result = await handler.HandleAsync(agent.Id, "Plan a feature", [], null, default);
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null), default);
 
         Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
         var request = Assert.IsType<AgentRunRequest>(runtime.Request);
@@ -57,12 +56,29 @@ public class RunAgentPlaygroundTests
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
         agent.Update(agent.Name, agent.Role, null, AgentStatus.Disabled);
         var runtime = new CapturingRuntime();
-        var handler = new RunAgentPlaygroundHandler(new GetAgentHandler(new TestRepository(agent)), runtime,
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(agent.Id), [new TestTool("list_engineering_agents")]), new TestContext());
 
-        var result = await handler.HandleAsync(agent.Id, "Plan a feature", [], null, default);
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null), default);
 
         Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
+        Assert.Null(runtime.Request);
+    }
+
+    [Fact]
+    public async Task Version_change_prevents_replaying_history()
+    {
+        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null);
+        var active = agent.AddDraft("Test instructions", "test-model", 0.2m);
+        agent.Activate(active);
+        var runtime = new CapturingRuntime();
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), []), new TestContext());
+
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue",
+            [new AgentConversationTurn("Previous question", "Previous answer")], Guid.NewGuid()), default);
+
+        Assert.Equal(PlaygroundResultStatus.VersionChanged, result.Status);
         Assert.Null(runtime.Request);
     }
 

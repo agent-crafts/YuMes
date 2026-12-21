@@ -1,3 +1,4 @@
+using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using YuMes.Application.Agents.Queries;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace YuMes.Web.Controllers;
 
 [Authorize(Policy = YuMesAuthentication.TeamDirectoryPolicy)]
 [AutoValidateAntiforgeryToken]
-public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, ListAgentsHandler agents) : Controller
+public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, ISender sender) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index([FromServices] IAuthorizationService authorization,
@@ -35,7 +36,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
                 AgentId = member.AgentId, DepartmentId = member.DepartmentId, ReportsToId = member.ReportsToId,
                 Description = member.Description, AdditionalInstructions = await directory.GetAdditionalInstructionsAsync(memberId, token) };
         }
-        var page = new TeamMemberEditPage(id, form, result, await agents.HandleAsync(token));
+        var page = new TeamMemberEditPage(id, form, result, await sender.Send(new ListAgentsQuery(), token));
         return Request.Headers["X-YuMes-Member-Dialog"] == "1" ? PartialView("_MemberForm", page) : View(page);
     }
 
@@ -90,7 +91,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
     private async Task<IActionResult> InvalidMemberFormAsync(Guid? id, TeamMemberForm form, CancellationToken token)
     {
         var result = await directory.HandleAsync(token);
-        ViewData["OpenMemberForm"] = new TeamMemberEditPage(id, form, result, await agents.HandleAsync(token));
+        ViewData["OpenMemberForm"] = new TeamMemberEditPage(id, form, result, await sender.Send(new ListAgentsQuery(), token));
         return View(nameof(Index), new TeamDirectoryPage(result, true));
     }
 

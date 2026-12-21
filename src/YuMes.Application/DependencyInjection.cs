@@ -12,8 +12,6 @@ using YuMes.Application.McpServers.Commands;
 using YuMes.Application.McpServers.Queries;
 using YuMes.Application.Tools.Mcp.Commands;
 using YuMes.Application.Tools.Mcp.Queries;
-using YuMes.Application.Agents.Commands;
-using YuMes.Application.Agents.Queries;
 using YuMes.Application.TeamDirectory.Queries;
 using YuMes.Application.TeamDirectory.Commands;
 using YuMes.Application.Departments.Commands;
@@ -31,15 +29,12 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services) =>
         services.AddSingleton<IConfigService, ConfigService>()
             .AddScoped<ResolveGoogleUserHandler>().AddScoped<ListUsersHandler>().AddScoped<UpdateUserAccessHandler>()
-            .AddScoped<ListAgentsHandler>().AddScoped<GetAgentHandler>().AddScoped<RunAgentPlaygroundHandler>()
             .AddScoped<IFunctionProvider, ListEngineeringAgentsTool>()
             .AddScoped<AuthorizedToolProvider>()
             .AddScoped<IMcpCredentialProvider, StoredMcpCredentialProvider>()
             .AddScoped<NativeToolDefinitions>()
             .AddScoped<ListMcpServersHandler>()
             .AddScoped<ListMcpServerToolDetailsHandler>()
-            .AddScoped<CreateAgentHandler>().AddScoped<UpdateAgentHandler>().AddScoped<DeleteAgentHandler>().AddScoped<SetAgentStatusHandler>()
-            .AddScoped<AddAgentDraftHandler>().AddScoped<UpdateAgentDraftHandler>().AddScoped<ActivateAgentVersionHandler>()
             .AddScoped<ListTeamDirectoryHandler>()
             .AddScoped<CreateTeamMemberHandler>().AddScoped<UpdateTeamMemberHandler>().AddScoped<DeleteTeamMemberHandler>()
             .AddScoped<ListDepartmentsHandler>().AddScoped<CreateDepartmentHandler>().AddScoped<UpdateDepartmentHandler>().AddScoped<DeleteDepartmentHandler>()

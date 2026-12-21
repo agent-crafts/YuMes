@@ -1,6 +1,6 @@
 # Agentic Mastery Progress
 
-Last reviewed: 2026-12-17 | Baseline v0.2
+Last reviewed: 2026-12-21 | Baseline v0.2
 
 ## 1. Current status
 
@@ -11,6 +11,8 @@ Last reviewed: 2026-12-17 | Baseline v0.2
 - Main gap: evidence of intelligent, reliable agent execution beyond platform management.
 - Next milestone: a context-aware, instrumented MAF agent run with authorized tools, explicit context budget and repeatable evaluation.
 - Assessment boundary: repository README, engineering instructions, learning tracker and recent commit metadata reviewed. Full source, runtime versions, builds and tests not independently verified. No mastery gate certified.
+
+- Engineering update (2026-12-21): Agents CQRS refactor moves agent lifecycle, version selection, confirmation preparation and playground dispatch behind Mediator; Team Directory and native agent listing use the same agent query. Existing domain invariants, project/tool authorization, MAF runner contracts, routes and schema remain unchanged. Added selection and playground version-change regressions and adapted repository tests. Local .NET SDK unavailable; CI validation pending. Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-21): Refactored the Tools controller to dispatch application commands and queries through Mediator. Moved catalog selection, profile assembly and agent search into application queries; preserved native registration, tool lifecycle and permission transaction behavior. Typed Razor models replace tool-specific ViewData. Added query, MVC/PostgreSQL and migration snapshot regression coverage. YuMes CI #946 passed the solution build, all six migrations against disposable PostgreSQL and all 198 tests (zero skipped). No domain or database schema changes. Knowledge and Demonstrated Mastery unchanged.
 

@@ -1,9 +1,10 @@
+using Mediator;
 using YuMes.Agentic.Tools;
 using YuMes.Application.Agents.Queries;
 
 namespace YuMes.Application.Tools.Native.AgentManagement;
 
-internal sealed class ListEngineeringAgentsTool(ListAgentsHandler listAgents) : IFunctionProvider
+internal sealed class ListEngineeringAgentsTool(ISender sender) : IFunctionProvider
 {
     public const string ToolName = "list_engineering_agents";
 
@@ -14,7 +15,7 @@ internal sealed class ListEngineeringAgentsTool(ListAgentsHandler listAgents) : 
 
     private async Task<IReadOnlyList<EngineeringTeamMember>> ListEngineeringAgentsAsync(CancellationToken token)
     {
-        var agents = await listAgents.HandleAsync(token);
+        var agents = await sender.Send(new ListAgentsQuery(), token);
 
         return agents.Select(agent => new EngineeringTeamMember(
             agent.Id,
