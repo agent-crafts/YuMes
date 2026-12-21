@@ -40,7 +40,7 @@
     <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
     <profile-layout>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "info" : "tools", Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "directory" : "tools", Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div>
     @if (selected == "Overview")
     {
