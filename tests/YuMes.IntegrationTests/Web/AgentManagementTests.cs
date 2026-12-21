@@ -182,7 +182,7 @@ public class AgentManagementTests
         Assert.Equal(HttpStatusCode.Redirect, secondDraft.StatusCode);
         Assert.Contains("<h2>Version 2</h2>", await client.GetStringAsync(versions));
 
-        var manage = await client.GetStringAsync(profile);
+        var manage = await client.GetStringAsync($"{profile}?tab=management");
         Assert.Contains("Prevent version activation without removing the agent or its configuration.", manage);
         Assert.Contains("Remove the agent from the roster.", manage);
         foreach (var action in new[] { "disable", "delete" })
