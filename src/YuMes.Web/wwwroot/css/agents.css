@@ -439,6 +439,14 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
     font-weight: 500;
 }
 .tool-permission-option:hover { border-color: #648c7b; }
+.tool-inline-permissions-form { padding: 0; }
+.tool-inline-permissions-form .tool-permission-option {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+.tool-inline-permissions-form .tool-permission-option .studio-icon,
+.tool-inline-permissions-form .tool-permission-option svg { flex: 0 0 20px; }
+.tool-inline-permissions-form .tool-permission-option input[type="checkbox"] { margin-left: auto; }
 .tool-permission-option:has(input:checked) {
     background: #edf5ef;
     border-color: #648c7b;
