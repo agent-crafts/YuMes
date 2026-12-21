@@ -85,28 +85,30 @@
             @if (owner)
             {
                 <div data-profile-panel="manage-agents" hidden="@(selected != "Manage Agents")">
-                    <section class="panel studio-profile-panel" aria-labelledby="agents-heading">
+                    <section class="panel studio-profile-panel studio-roster" aria-labelledby="agents-heading">
                         <div class="studio-profile-panel-heading">
                             <div class="studio-profile-heading-copy"><h2 id="agents-heading">Agents</h2>
-                                <p class="studio-profile-description">Choose which agents can access this tool.</p>
+                                <p class="studio-profile-description">Agents assigned to this tool.</p>
                             </div>
-                            <button type="button" class="btn studio-icon-button" data-tool-permissions-open aria-label="Edit assigned agents" title="Edit assigned agents" aria-haspopup="dialog" aria-controls="tool-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+
                         </div>
                         <p>@assigned.Length agents assigned</p>
                         @if (assigned.Length == 0)
                         {
-                            <p>No agents have access to this tool.</p>
+                            <div class="panel studio-empty"><strong>No agents assigned</strong><p>No agents have access to this tool.</p></div>
                         }
                         else
                         {
-                            <ul class="project-member-list project-assigned-list tool-assigned-agents" role="list" tabindex="0" aria-label="Assigned agents list">
+                            <ul class="studio-card-grid" role="list" aria-label="Assigned agents list">
                                 @foreach (var agent in assigned)
                                 {
-                                    <li class="project-member-row">
-                                        <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
-                                        <div class="tool-assigned-agent-details">
-                                            <strong>@agent.Name</strong>
-                                            <p class="studio-profile-description">@(string.IsNullOrWhiteSpace(agent.Description) ? "No description added." : agent.Description)</p>
+                                    <li class="panel studio-agent-card mcp-server-card">
+                                        <div class="studio-person">
+                                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
+                                            <div class="mcp-server-identity">
+                                                <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
+                                                <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
+                                            </div>
                                         </div>
                                         <span class="studio-pill" data-status="@agent.Status">@agent.Status</span>
                                     </li>
@@ -164,10 +166,6 @@
             @foreach (var operation in new[] { statusAction, "Delete" }.Where(action => action == "Delete" ? owner : Model.CanManageStatus))
             {
                 <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
-            }
-            @if (owner)
-            {
-                <partial name="~/Views/Tools/Forms/_ToolPermissionsDialog.cshtml" model="Model" />
             }
         </div>
     </profile-layout>
