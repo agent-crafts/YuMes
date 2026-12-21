@@ -66,7 +66,33 @@
             </ul>
             @if (Model.Tools.Count == 0)
             {
-                <div class="panel studio-empty"><p>@(type == YuMes.Domain.Enums.ToolType.Mcp && selected is null ? "No integrations registered." : "No tools registered for this selection.")</p></div>
+                <div class="panel studio-empty mcp-server-empty">
+                    <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", type == YuMes.Domain.Enums.ToolType.Mcp ? "tool-mcp" : "tools")</span>
+                    @if (type == YuMes.Domain.Enums.ToolType.Mcp && selected is null)
+                    {
+                        <strong>No integrations registered</strong>
+                        <p>@(owner ? "Add an integration, then discover its MCP tools." : "Ask the workspace owner to register an integration.")</p>
+                        @if (owner)
+                        {
+                            <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">@await Html.PartialAsync("_SidebarIcon", "tool-mcp") Add integration</button>
+                        }
+                    }
+                    else if (type == YuMes.Domain.Enums.ToolType.Mcp && selected is not null)
+                    {
+                        <strong>No tools registered for this integration</strong>
+                        <p>Open the integration profile to discover and manage its tools.</p>
+                        <a class="btn" asp-controller="McpServers" asp-action="Profile" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id" asp-route-tab="tools">Open integration tools</a>
+                    }
+                    else
+                    {
+                        <strong>No tools registered</strong>
+                        <p>@(owner ? "Add a native tool to make it available in projects." : "Ask the workspace owner to register a native tool.")</p>
+                        @if (owner)
+                        {
+                            <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">@await Html.PartialAsync("_SidebarIcon", "plus") Add native tool</button>
+                        }
+                    }
+                </div>
             }
         </section>
 </section>
