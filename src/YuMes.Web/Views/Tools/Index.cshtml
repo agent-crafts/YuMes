@@ -89,7 +89,7 @@
                         <p>@(owner ? "Add a native tool to make it available in projects." : "Ask the workspace owner to register a native tool.")</p>
                         @if (owner)
                         {
-                            <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">@await Html.PartialAsync("_SidebarIcon", "tool-native") Add native tool</button>
+                            <button type="button" class="btn primary" data-add-tool aria-haspopup="dialog" aria-controls="add-tool-dialog">@await Html.PartialAsync("_SidebarIcon", "tools") Add native tool</button>
                         }
                     }
                 </div>
