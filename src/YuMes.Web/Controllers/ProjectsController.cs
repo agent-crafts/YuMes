@@ -112,22 +112,25 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
 
     [HttpPost]
     [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
-    public async Task<IActionResult> AssignMembers(Guid id, [FromForm] Guid[] userIds, UserRole role,
+    public async Task<IActionResult> AssignMembers(Guid id, [FromForm] Guid[] userIds, [FromForm] UserRole[] roles,
         [FromServices] AssignProjectMemberHandler handler, CancellationToken token)
     {
-        if (!ModelState.IsValid || id == Guid.Empty || userIds is null || userIds.Length == 0 ||
-            userIds.Any(userId => userId == Guid.Empty) || (role != UserRole.User && role != UserRole.ProjectManager)) return BadRequest();
+        if (!ModelState.IsValid || id == Guid.Empty || userIds is null || roles is null ||
+            userIds.Length == 0 || userIds.Length != roles.Length ||
+            userIds.Any(userId => userId == Guid.Empty) || userIds.Distinct().Count() != userIds.Length ||
+            roles.Any(role => role != UserRole.User && role != UserRole.ProjectManager) ||
+            roles.Count(role => role == UserRole.ProjectManager) > 1) return BadRequest();
         if (!await CanManageAsync(id, token)) return NotFound();
-        if (role == UserRole.ProjectManager && !User.IsInRole("Owner")) return Forbid();
-        var ids = userIds.Distinct().ToArray();
-        if (role == UserRole.ProjectManager && ids.Length != 1) return BadRequest();
+        if (roles.Contains(UserRole.ProjectManager) && !User.IsInRole("Owner")) return Forbid();
+        var assignments = userIds.Zip(roles, (userId, role) => (UserId: userId, Role: role))
+            .OrderBy(item => item.Role == UserRole.ProjectManager).ToArray();
         var saved = 0;
-        foreach (var userId in ids)
+        foreach (var item in assignments)
         {
-            var result = await handler.HandleAsync(new(id, userId, role), token);
+            var result = await handler.HandleAsync(new(id, item.UserId, item.Role), token);
             if (result == ProjectSaveResult.Saved) saved++;
         }
-        return Message(saved == ids.Length ? "Members assigned." : $"{saved} of {ids.Length} members assigned. Reload and retry the remaining accounts.", saved != ids.Length, id, "members");
+        return Message(saved == assignments.Length ? "Members assigned." : $"{saved} of {assignments.Length} members assigned. Reload and retry the remaining accounts.", saved != assignments.Length, id, "members");
     }
 
     [HttpPost]

@@ -133,8 +133,7 @@
         </form>
         <p data-member-search-error role="alert" hidden></p>
         <form class="studio-form" asp-action="AssignMembers" asp-route-id="@project.Id" method="post" data-agent-save data-member-assign-form>
-            <div class="studio-field"><label for="member-role">Project role</label><select id="member-role" name="role"><option value="User">User</option>@if (User.IsInRole("Owner")) { <option value="ProjectManager">Project Manager</option> }</select></div>
-            <p>Only one project manager can be assigned. Assigning a new manager transfers project management.</p>
+            @if (User.IsInRole("Owner")) { <p>Choose a project role for each selected member. Selecting a new project manager transfers project management.</p> }
             <div class="tool-discovery-header"><h3>Workspace members</h3><label><input type="checkbox" data-member-select-all /> Select all</label></div>
             <div data-member-search-results aria-live="polite">
                 @if (Model.Users is { } results)
@@ -147,7 +146,16 @@
                         <li class="project-member-row">
                             <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(user.DisplayName, user.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(user.DisplayName)</strong><small>@user.Email · @(user.Role == UserRole.ProjectManager ? "Project Manager" : user.Role.ToString())</small></div></div>
                             @if (!user.IsActive) { <span class="studio-pill">Inactive</span> }
-                            else { <input type="checkbox" value="@user.Id" data-member-option aria-label="Select @user.DisplayName" /> }
+                            else
+                            {
+                                <div class="project-member-assignment-controls">
+                                    <select data-member-role aria-label="Project role for @user.DisplayName">
+                                        <option value="User">User</option>
+                                        @if (User.IsInRole("Owner")) { <option value="ProjectManager">Project Manager</option> }
+                                    </select>
+                                    <input type="checkbox" value="@user.Id" data-member-option aria-label="Select @user.DisplayName" />
+                                </div>
+                            }
                         </li>
                     }
                     </ul>

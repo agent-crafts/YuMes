@@ -26,42 +26,63 @@ if (searchForm) {
     const error = assignDialog.querySelector('[data-member-search-error]');
 
     const form = assignDialog.querySelector('[data-member-assign-form]');
-    const selected = new Set();
-    const role = form.querySelector('[name="role"]');
+    const selected = new Map();
+    const preferences = new Map();
     const all = form.querySelector('[data-member-select-all]');
-    const submit = form.querySelector('[data-action-button]');
+    const submit = form.querySelector('button[type="submit"]');
+    const roleFor = option => option.closest('.project-member-row').querySelector('[data-member-role]');
+    const choose = (id, role) => {
+        if (role === 'ProjectManager') {
+            for (const [other, value] of selected) {
+                if (other !== id && value === 'ProjectManager') {
+                    selected.set(other, 'User');
+                    preferences.set(other, 'User');
+                }
+            }
+        }
+        selected.set(id, role);
+        preferences.set(id, role);
+    };
     const refresh = () => {
         const options = [...results.querySelectorAll('[data-member-option]')];
-        options.forEach(option => option.checked = selected.has(option.value));
-        all.disabled = role.value === 'ProjectManager' || !options.length;
+        options.forEach(option => {
+            option.checked = selected.has(option.value);
+            roleFor(option).value = selected.get(option.value) || preferences.get(option.value) || 'User';
+        });
+        all.disabled = !options.length;
         all.checked = options.length > 0 && options.every(option => option.checked);
         all.indeterminate = !all.checked && options.some(option => option.checked);
-        const inputs = [...selected].map(value => {
-            const input = document.createElement('input');
-            input.type = 'hidden'; input.name = 'userIds'; input.value = value;
-            return input;
-        });
+        const inputs = [];
+        for (const [id, role] of selected) {
+            for (const [name, value] of [['userIds', id], ['roles', role]]) {
+                const input = document.createElement('input');
+                input.type = 'hidden'; input.name = name; input.value = value;
+                inputs.push(input);
+            }
+        }
         form.querySelector('[data-member-selected-inputs]').replaceChildren(...inputs);
         form.querySelector('[data-member-selection-count]').textContent = selected.size + ' selected';
-        submit.disabled = selected.size === 0;
+        if (submit) submit.disabled = selected.size === 0;
     };
     results.addEventListener('change', event => {
-        const option = event.target.closest('[data-member-option]');
+        const row = event.target.closest('.project-member-row');
+        const option = row?.querySelector('[data-member-option]');
         if (!option) return;
-        if (option.checked) {
-            if (role.value === 'ProjectManager') selected.clear();
-            selected.add(option.value);
-        } else selected.delete(option.value);
+        const role = roleFor(option).value;
+        preferences.set(option.value, role);
+        if (option.checked) choose(option.value, role);
+        else selected.delete(option.value);
         refresh();
     });
-    role.addEventListener('change', () => { selected.clear(); refresh(); });
     all.addEventListener('change', () => {
         results.querySelectorAll('[data-member-option]').forEach(option => {
-            if (all.checked) selected.add(option.value); else selected.delete(option.value);
+            if (all.checked) {
+                if (!selected.has(option.value)) choose(option.value, roleFor(option).value);
+            } else selected.delete(option.value);
         });
         refresh();
     });
-    assignDialog.addEventListener('close', () => { selected.clear(); refresh(); });
+    assignDialog.addEventListener('close', () => { selected.clear(); preferences.clear(); refresh(); });
     refresh();
 
     async function search(url) {
