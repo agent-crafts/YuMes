@@ -15,7 +15,7 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-The seven fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initProjectTools`, and `initMigrations`. Each creates its final schema directly; no data backfill or legacy conversion is required.
+The eight fresh-database migrations run in order: `initUsers`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initProjectTools`, `initAgent`, and `initMigrations`. Each creates its final schema directly; no data backfill or legacy conversion is required.
 
 `initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
@@ -25,9 +25,9 @@ The seven fresh-database migrations run in order: `initUsers`, `initMcpServers`,
 
 `initTools` creates the shared `tools` catalog and the MCP tool association table. The `tools` table has native and MCP schema constraints but no status column; it starts empty.
 
-`initMigrations` creates agents, versions, departments, team members and tool permissions for **Agent Studio** and the rest of the application. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
+`initAgent` creates agents, agent versions and agent-tool assignments for **Agent Studio**. `initMigrations` remains the final initialization migration and creates departments, team members and user-role tool permissions. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
 
-Agent statuses are Active = 0 and Disabled = 1; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
+Agents use `is_active` for soft deletion (false hides the record and its versions); `status` remains independent, with Active = 0 and Disabled = 1; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
 
 For local Users page fixtures, run `scripts/postgresql/seed-users-view.sql` in pgAdmin or psql. It seeds 20 synthetic accounts: 2 active Owners, 14 active Members, and 4 inactive Members. Reruns skip existing subjects. Sign in as an existing real Owner to view them; the fixtures are not Google credentials.
 
