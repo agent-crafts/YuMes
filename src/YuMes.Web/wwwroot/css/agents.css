@@ -490,7 +490,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .studio-agent-card .studio-card-footer { gap: 4px 8px; align-items: center; }
 .studio-agent-card .studio-card-actions { gap: 6px; }
 .studio-agent-card .studio-pill { font-size: 11px; border-radius: 5px; padding: 1px 6px; }
-.studio-agent-card .studio-model-badge { font-size: 11px; padding: 2px 6px; }
+.studio-agent-card .studio-model-badge { font-size: 11px; padding: 2px 6px; background: transparent; }
 .studio-agent-card .studio-card-actions .btn { min-height: var(--studio-card-control-height); padding: 3px 8px; font-size: 12px; font-weight: 500; }
 .studio-agent-card .studio-card-actions .btn.studio-icon-button { width: var(--studio-card-control-height); height: var(--studio-card-control-height); flex-basis: var(--studio-card-control-height); padding: 0; }
 .studio-agent-card .studio-card-actions .btn.studio-version-button { height: var(--studio-card-control-height); padding: 0 3px; }
