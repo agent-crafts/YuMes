@@ -18,7 +18,6 @@
     {
         <partial name="_Toast" model="(notice, false)" />
     }
-    <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Tool availability for {project.Name}. Catalog registration is workspace-wide.")</p>
     <section class="studio-roster" aria-labelledby="tool-roster-heading">
             <div class="studio-group-heading">
                 <h2 id="tool-roster-heading">Workspace Tools</h2>
@@ -43,24 +42,6 @@
                     <noscript><button class="btn" type="submit">Apply</button></noscript>
                 </form>
             </div>
-            @if (selected is not null && owner)
-            {
-                @if (sync?.CanSync == true)
-                {
-                    <a class="btn" asp-controller="McpServers" asp-action="CatalogTools" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id">Sync / Add tools</a>
-                }
-                else
-                {
-                    <button class="btn" type="button" disabled aria-describedby="tool-sync-reason">Sync / Add tools</button>
-                    <p class="studio-profile-description" id="tool-sync-reason">
-                        @(sync?.Reason ?? "Tool sync is unavailable.")
-                        @if (sync?.NeedsCredentialConfiguration == true)
-                        {
-                            <a asp-controller="McpServers" asp-action="Profile" asp-route-id="@selected.Id" asp-route-projectId="@project?.Id" asp-route-tab="configurations">Configure credentials</a>
-                        }
-                    </p>
-                }
-            }
             <ul id="tool-card-grid" class="studio-card-grid" role="list">
                 @foreach (var tool in Model.Tools)
                 {
