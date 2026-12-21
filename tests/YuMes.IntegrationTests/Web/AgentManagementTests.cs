@@ -217,7 +217,7 @@ public class AgentManagementTests
         Assert.Equal(AgentStatus.Disabled, agent.Status);
 
         var enablePath = $"{profile}/enable";
-        Assert.Contains($"data-agent-dialog-link href=\"{enablePath}\"", disabledProfile);
+        Assert.Contains($"data-agent-dialog-link href=\"{enablePath}\"", disabledManagement);
         using var enableRequest = new HttpRequestMessage(HttpMethod.Get, enablePath);
         enableRequest.Headers.Add("X-YuMes-Agent-Dialog", "1");
         using var enableResponse = await client.SendAsync(enableRequest);
