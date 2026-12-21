@@ -30,7 +30,7 @@
             </div>
         </profile-header>
     </div>
-    <div class="integration-settings-layout">
+    <profile-layout>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Project profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp", Url.Action("Profile", new { id = project.Id, tab = tab.ToLowerInvariant() })!, selected == tab, ProjectTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-project-profile-panel="overview" hidden="@(selected != "Overview")">
@@ -89,7 +89,7 @@
                 </section>
             </div>
         </div>
-    </div>
+    </profile-layout>
     @foreach (var member in Model.Members)
     {
         <dialog class="studio-profile-dialog" id="project-remove-@member.UserId" aria-labelledby="project-remove-title-@member.UserId">

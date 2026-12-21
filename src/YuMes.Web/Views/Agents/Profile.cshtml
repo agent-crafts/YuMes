@@ -39,13 +39,11 @@
 
     @if (disabled) { <p class="studio-notice studio-warning">This agent is disabled. Enable it before activating a version.</p> }
 
-    <div class="integration-settings-layout">
+    <profile-layout>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "info" : "settings", Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
         @if (selected == "Overview")
         {
-        <div class="studio-profile-stack">
-        <div class="studio-profile-stack">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
                 <div class="studio-profile-panel-heading">
                     <h2 id="configuration-heading">Agent Configuration</h2>
@@ -72,8 +70,6 @@
                     <div><dt>Skills</dt><dd>YuMes doesn’t track skill assignments or attached playbooks.</dd></div>
                 </dl>
             </section>
-        </div>
-
         }
         @if (selected == "About")
         {
@@ -115,7 +111,7 @@
             </section>
         }
         </div>
-    </div>
+    </profile-layout>
 </section>
 
 @section Scripts {

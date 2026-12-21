@@ -99,7 +99,7 @@
             </form>
         </shared-modal>
     }
-    <div class="integration-settings-layout">
+    <profile-layout>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Integration profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Playground" ? "Connection Test" : tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical", Url.Action("Profile", new { id = Model.Id, projectId, tab = tab.ToLowerInvariant() })!, selected == tab, McpTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
@@ -289,6 +289,6 @@
                 </section>
             </div>
         </div>
-    </div>
+    </profile-layout>
 </section>
 @section Scripts { <script defer src="~/js/tool-schema.js" asp-append-version="true"></script> <script defer src="~/js/delete-name-confirmation.js" asp-append-version="true"></script> <script defer src="~/js/mcp-catalog.js" asp-append-version="true"></script> }
