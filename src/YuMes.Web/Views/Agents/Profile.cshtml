@@ -70,7 +70,7 @@
 
         </div>
         <div data-profile-panel="tools" hidden="@(selected != "Tools")">
-            <section class="panel studio-profile-panel" aria-labelledby="agent-tools-heading">
+            <section class="panel studio-profile-panel studio-roster" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
                     <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
                         <p class="studio-profile-description">Tools assigned to this agent. Project availability and user permissions determine whether they can run.</p>
@@ -79,18 +79,20 @@
                 </div>
                 @if (assignedTools.Count == 0)
                 {
-                    <p>No tools are assigned to this agent.</p>
+                    <div class="panel studio-empty"><strong>No tools assigned</strong><p>No tools are assigned to this agent.</p></div>
                 }
                 else
                 {
-                    <ul class="project-member-list project-assigned-list tool-assigned-agents" role="list" aria-label="Assigned tools">
+                    <ul class="studio-card-grid" role="list" aria-label="Assigned tools">
                         @foreach (var tool in assignedTools)
                         {
-                            <li class="project-member-row">
-                                <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
-                                <div class="tool-assigned-agent-details">
-                                    <a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.Id"><strong>@tool.DisplayName</strong></a>
-                                    <p class="studio-profile-description">@tool.Type · @tool.Description</p>
+                            <li class="panel studio-agent-card mcp-server-card">
+                                <div class="studio-person">
+                                    <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
+                                    <div class="mcp-server-identity">
+                                        <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@Model.ProjectId">@tool.DisplayName</a></h3>
+                                        <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool</p>
+                                    </div>
                                 </div>
                             </li>
                         }
