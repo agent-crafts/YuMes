@@ -116,7 +116,7 @@
                                 <div class="studio-card-actions">
                                     @if (canManageStatus)
                                     {
-                                        <button type="button" class="btn @(statusAction == "Enable" ? "primary" : "studio-danger")" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
+                                        <button type="button" class="btn" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
                                     }
                                     @if (owner)
                                     {
