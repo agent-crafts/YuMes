@@ -19,10 +19,23 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
 {
     [HttpGet]
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
-    public IActionResult Index()
+    public async Task<IActionResult> Index([FromServices] ISender sender, CancellationToken token)
     {
         var projects = HttpContext.Items[ProjectContextMiddleware.ProjectsKey] as IReadOnlyList<ProjectSummary> ?? [];
-        return View(User.IsInRole("Owner") ? projects : projects.Where(p => p.ProjectManagerId == application.UserId).ToArray());
+        var badges = new Dictionary<Guid, (int Agents, int Integrations, string Models)>();
+        foreach (var project in projects)
+        {
+            var agents = await sender.Send(new ListProjectAgentsQuery(project.Id, true), token);
+            var integrations = await sender.Send(new ListProjectMcpServersQuery(project.Id, true), token);
+            if (agents is null || integrations is null) continue;
+            var enabledAgents = agents.Where(a => a.Status == AgentStatus.Active).ToArray();
+            var models = enabledAgents.Select(a => a.ActiveModel).OfType<string>()
+                .Where(m => !string.IsNullOrWhiteSpace(m)).Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(m => m, StringComparer.OrdinalIgnoreCase);
+            badges[project.Id] = (enabledAgents.Length, integrations.Items.Count(i => i.IsEnabled), string.Join(", ", models));
+        }
+        ViewData["ProjectCardBadges"] = badges;
+        return View(projects);
     }
 
     [HttpGet]
