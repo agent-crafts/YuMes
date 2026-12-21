@@ -33,7 +33,6 @@
             </div>
             }
         </profile-header>
-        <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Tool availability for {project.Name}.")</p>
     </div>
     @if (owner)
     {
@@ -42,8 +41,7 @@
     <profile-layout>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "directory" : "tools", Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div>
-    @if (selected == "Overview")
-    {
+    <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
         <div class="studio-profile-grid tool-overview-grid">
         <div class="studio-profile-stack">
         <section class="panel studio-profile-panel" aria-labelledby="information-heading">
@@ -133,9 +131,8 @@
         <partial name="~/Views/Tools/Forms/_ToolUserPermissionsDialog.cshtml" model="Model" />
         <partial name="~/Views/Tools/Forms/_ToolPermissionsDialog.cshtml" model="Model" />
         }
-    }
-    else if (selected == "About")
-    {
+    </div>
+    <div data-tool-profile-panel="about" hidden="@(selected != "About")">
         <section class="panel studio-profile-panel" aria-labelledby="about-heading">
             <h2 id="about-heading">About</h2>
             <p class="studio-profile-description">@tool.Description</p>
@@ -147,16 +144,43 @@
                 }
             </dl>
         </section>
-    }
-    else if (selected == "Schema")
-    {
+    </div>
+    <div data-tool-profile-panel="schema" hidden="@(selected != "Schema")">
         <partial name="_ToolSchema" model="tool" />
-    }
+    </div>
         </div>
     </profile-layout>
 </section>
 
 @section Scripts {
+    <script>
+        (() => {
+            const navigation = document.querySelector(".tool-profile .profile-navigation");
+            if (!navigation) return;
+            const links = [...navigation.querySelectorAll('a[href*="tab="]')];
+            const panels = [...document.querySelectorAll("[data-tool-profile-panel]")];
+            const select = name => {
+                const selected = name.toLowerCase();
+                const link = links.find(item => new URL(item.href).searchParams.get("tab")?.toLowerCase() === selected);
+                if (!link) return;
+                for (const item of links) {
+                    if (item === link) item.setAttribute("aria-current", "page");
+                    else item.removeAttribute("aria-current");
+                }
+                for (const panel of panels) panel.hidden = panel.dataset.toolProfilePanel !== selected;
+            };
+            navigation.addEventListener("click", event => {
+                const link = event.target.closest('a[href*="tab="]');
+                if (!link || !navigation.contains(link) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const url = new URL(link.href);
+                if (url.origin !== location.origin || url.pathname !== location.pathname) return;
+                event.preventDefault();
+                history.pushState({}, "", url);
+                select(url.searchParams.get("tab") ?? "overview");
+            });
+            addEventListener("popstate", () => select(new URL(location.href).searchParams.get("tab") ?? "overview"));
+        })();
+    </script>
     <script defer src="~/js/tool-permissions.js" asp-append-version="true"></script>
     <script defer src="~/js/tool-schema.js" asp-append-version="true"></script>
 }
