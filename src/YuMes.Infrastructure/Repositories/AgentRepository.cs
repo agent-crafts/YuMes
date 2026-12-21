@@ -19,7 +19,8 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
                     && (t.Type == ToolType.Native || (t.Type == ToolType.Mcp
                         && context.Set<McpTool>().Any(m => m.ToolId == t.Id
                             && context.Set<McpServer>().Any(s => s.Id == m.McpServerId && s.IsActive)
-                            && context.ProjectMcpServers.Any(i => i.ProjectId == projectId && i.McpServerId == m.McpServerId && i.IsEnabled)))))))
+                            && context.ProjectMcpServers.Any(i => i.ProjectId == projectId && i.McpServerId == m.McpServerId && i.IsEnabled))))),
+                a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault()))
             .ToListAsync(token);
 
     public async Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) =>

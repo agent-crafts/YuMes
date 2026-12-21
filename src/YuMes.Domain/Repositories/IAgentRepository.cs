@@ -16,4 +16,4 @@ public interface IAgentRepository : IGenericRepository<Agent>
 public sealed record AgentSummary(Guid Id, string Name, AgentRole Role, AgentStatus Status, int? ActiveVersionNumber, string? ActiveModel, string? Description = null);
 
 public enum AgentSaveResult { Saved, NotFound, DuplicateName, Conflict, InvalidTransition, ConfirmationMismatch }
-public sealed record ProjectAgentSummary(Guid Id, string Name, AgentRole Role, AgentStatus Status, int? ActiveVersionNumber, int ActiveToolCount);
+public sealed record ProjectAgentSummary(Guid Id, string Name, AgentRole Role, AgentStatus Status, int? ActiveVersionNumber, int ActiveToolCount, string? ActiveModel = null);

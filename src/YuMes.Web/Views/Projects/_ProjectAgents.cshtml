@@ -23,6 +23,7 @@
                 <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>
                 <div class="studio-card-footer">
                     <div class="mcp-card-badges">
+                    <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "No model")</span>
                     <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version {version}" : "No active version")</span>
                     <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">@agent.ActiveToolCount active @(agent.ActiveToolCount == 1 ? "tool" : "tools")</span>
                     </div>
