@@ -75,8 +75,16 @@
                     <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
                         <p class="studio-profile-description">Tools assigned to this agent. Project availability and user permissions determine whether they can run.</p>
                     </div>
-                    <span class="studio-pill">@assignedTools.Count assigned</span>
+                    <p class="studio-card-role">@assignedTools.Count assigned</p>
+                    @if (User.IsInRole("Owner"))
+                    {
+                        <button type="button" class="btn primary" data-agent-tool-assign-open aria-haspopup="dialog" aria-controls="agent-assign-tools">@await Html.PartialAsync("_SidebarIcon", "plus") Assign tools</button>
+                    }
                 </div>
+                @if (User.IsInRole("Owner") && ViewData["AgentToolAssignmentCatalog"] is YuMes.Application.Agents.Queries.AgentToolAssignmentCatalog)
+                {
+                    <partial name="_AssignTools" model="Model" />
+                }
                 @if (assignedTools.Count == 0)
                 {
                     <div class="panel studio-empty"><strong>No tools assigned</strong><p>No tools are assigned to this agent.</p></div>

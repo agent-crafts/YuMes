@@ -33,6 +33,49 @@
         button.addEventListener('click', () => button.closest('dialog')?.close());
     });
 
+    const assignModal = document.getElementById('agent-assign-tools');
+    if (assignModal) {
+        const form = assignModal.querySelector('form');
+        const type = form.querySelector('[data-assign-type]');
+        const integration = form.querySelector('[data-assign-integration]');
+        const integrationField = form.querySelector('[data-assign-integration-field]');
+        const search = form.querySelector('[data-assign-search]');
+        const all = form.querySelector('[data-assign-all]');
+        const rows = [...form.querySelectorAll('[data-assign-option]')];
+        const submit = form.querySelector('[data-action-button]');
+        const selectable = () => rows.filter(row => !row.hidden).map(row => row.querySelector('input')).filter(input => !input.disabled);
+        const refresh = () => {
+            integrationField.hidden = type.value !== 'Mcp';
+            const term = search.value.trim().toLowerCase();
+            for (const row of rows) {
+                row.hidden = row.dataset.type !== type.value ||
+                    (type.value === 'Mcp' && row.dataset.integration !== integration.value) ||
+                    !row.textContent.toLowerCase().includes(term);
+            }
+            const visible = rows.filter(row => !row.hidden).length;
+            const choices = selectable();
+            const count = rows.map(row => row.querySelector('input')).filter(input => !input.disabled && input.checked).length;
+            all.disabled = choices.length === 0;
+            all.checked = choices.length > 0 && choices.every(input => input.checked);
+            all.indeterminate = choices.some(input => input.checked) && !all.checked;
+            form.querySelector('[data-assign-visible-count]').textContent = visible;
+            form.querySelector('[data-assign-empty]').hidden = visible !== 0;
+            form.querySelector('[data-assign-count]').textContent = count + ' selected';
+            submit.disabled = count === 0;
+            submit.querySelector('[data-mcp-button-label]').textContent = count ? 'Assign (' + count + ')' : 'Assign';
+        };
+        all.addEventListener('change', () => { selectable().forEach(input => input.checked = all.checked); refresh(); });
+        form.addEventListener('change', refresh);
+        search.addEventListener('input', refresh);
+        document.querySelector('[data-agent-tool-assign-open]')?.addEventListener('click', () => {
+            form.reset();
+            refresh();
+            assignModal.showModal();
+        });
+        form.querySelector('[data-agent-tool-assign-close]').addEventListener('click', () => assignModal.close());
+        refresh();
+    }
+
     const dialog = document.getElementById('agent-profile-dialog');
     if (!dialog || typeof dialog.showModal !== 'function') return;
 

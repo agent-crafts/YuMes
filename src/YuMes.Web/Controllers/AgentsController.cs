@@ -49,7 +49,25 @@ public sealed class AgentsController(ISender sender) : Controller
         var agent = await sender.Send(new GetAgentQuery(id), token);
         if (agent is null) return NotFound();
         ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, agent.ProjectId), token);
+        if (IsOwner) ViewData["AgentToolAssignmentCatalog"] = await sender.Send(new GetAgentToolAssignmentCatalogQuery(id, agent.ProjectId), token);
         return View(agent);
+    }
+
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    [HttpPost("{id:guid}/tools/assign")]
+    public async Task<IActionResult> AssignTools(Guid id, [FromForm] Guid[] toolIds, CancellationToken token)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var result = await sender.Send(new AssignAgentToolsCommand(id, toolIds ?? []), token);
+        if (result == SetToolPermissionsResult.NotFound) return NotFound();
+        TempData["AgentNoticeError"] = result != SetToolPermissionsResult.Saved;
+        TempData["AgentNotice"] = result switch
+        {
+            SetToolPermissionsResult.Saved => "Tool assignments saved.",
+            SetToolPermissionsResult.Invalid => "Select valid registered tools.",
+            _ => "Assignments changed concurrently. Reload and retry."
+        };
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
