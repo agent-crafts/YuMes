@@ -78,7 +78,7 @@
                     <p class="studio-card-role">@assignedTools.Count assigned</p>
                     @if (User.IsInRole("Owner"))
                     {
-                        <button type="button" class="btn primary" data-agent-tool-assign-open aria-haspopup="dialog" aria-controls="agent-assign-tools">@await Html.PartialAsync("_SidebarIcon", "plus") Assign tools</button>
+                        <button type="button" class="btn primary studio-icon-button" data-agent-tool-assign-open aria-haspopup="dialog" aria-controls="agent-assign-tools" aria-label="Assign tools" title="Assign tools">@await Html.PartialAsync("_SidebarIcon", "plus")</button>
                     }
                 </div>
                 @if (User.IsInRole("Owner") && ViewData["AgentToolAssignmentCatalog"] is YuMes.Application.Agents.Queries.AgentToolAssignmentCatalog)
