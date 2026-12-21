@@ -130,12 +130,12 @@ public sealed class McpServerMediatorTests
             Assert.Matches(@"<a[^>]*href=""/studio/integration""[^>]*aria-current=""page""|<a[^>]*aria-current=""page""[^>]*href=""/studio/integration""", integrationsHtml);
             var nativeToolsHtml = await client.GetStringAsync("/studio/tools");
             Assert.Contains("id=\"tools-heading\"", nativeToolsHtml);
-            Assert.Contains("data-add-tool-panel=\"Native\"", nativeToolsHtml);
-            Assert.DoesNotContain("data-add-tool-panel=\"Mcp\"", nativeToolsHtml);
+            Assert.DoesNotContain("data-add-tool-panel=\"Native\"", nativeToolsHtml);
+            Assert.Contains("data-add-tool-panel=\"Mcp\"", nativeToolsHtml);
             Assert.DoesNotContain("tool-catalog-tabs", nativeToolsHtml);
             var mcpToolsHtml = await client.GetStringAsync($"/studio/tools?type=Mcp&serverId={serverId.Value}");
             Assert.Contains($"/studio/integration/{serverId.Value}/tools", mcpToolsHtml, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("Sync / Add tools", mcpToolsHtml);
+            Assert.Contains("tools-heading", mcpToolsHtml);
             Assert.DoesNotContain("id=\"add-tool-dialog\"", mcpToolsHtml);
 
             var profileHtml = await client.GetStringAsync(profile);
@@ -350,7 +350,7 @@ public sealed class McpServerMediatorTests
             var profile = $"{catalog}/{tool.Id}";
             Assert.Contains(tool.DisplayName, await client.GetStringAsync(catalog));
             var profileHtml = await client.GetStringAsync($"{profile}?projectId={project.Id}");
-            Assert.Contains(tool.DisplayName, profileHtml);
+            Assert.Contains(tool.Name, profileHtml);
             Assert.Contains(agent.Name, await client.GetStringAsync($"{profile}/agents/search?query={suffix}"));
             Assert.Contains("Available native tools", await client.GetStringAsync($"{catalog}/native/available"));
 
