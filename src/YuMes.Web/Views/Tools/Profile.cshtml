@@ -45,14 +45,14 @@
     {
     <dialog id="tool-edit-dialog" class="studio-profile-dialog" aria-labelledby="tool-edit-title">
         <form class="studio-form" asp-action="Rename" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-            <div class="studio-dialog-heading"><h2 id="tool-edit-title">Edit tool profile</h2></div>
+            <partial name="_ModalHeading" model='new ModalModel("tool-edit-title", "Edit tool profile", "edit")' />
             <div class="studio-field">
                 <label for="tool-display-name">Display name</label>
                 <input id="tool-display-name" name="displayName" value="@tool.DisplayName" maxlength="@YuMes.Domain.Entities.Tool.DisplayNameLimit" required autofocus />
             </div>
             <div class="studio-footer">
                 <button type="button" class="btn" data-tool-edit-close>Cancel</button>
-                <button type="submit" class="btn primary"><partial name="_SaveButtonIndicator" /> Save changes</button>
+                <partial name="_ActionButton" model="ActionButtonModel.Save()" />
             </div>
         </form>
     </dialog>
@@ -121,7 +121,7 @@
                 {
                     <div>
                         <p>@(disabled ? "Allow authorized agents and users to use this tool in the selected project." : "Prevent tool execution in the selected project while retaining assignments and permissions.")</p>
-                        <button type="button" class="btn" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction tool</button>
+                        <button type="button" class="btn @(disabled ? "primary" : "studio-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction tool</button>
                     </div>
                 }
                 else
@@ -144,7 +144,7 @@
             <dialog id="tool-manage-@operation" class="studio-profile-dialog" aria-labelledby="tool-manage-title-@operation">
                 <form class="studio-form" asp-action="Manage" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
                     <input type="hidden" name="operation" value="@operation" />
-                    <div class="studio-dialog-heading"><h2 id="tool-manage-title-@operation">@operation @tool.DisplayName?</h2></div>
+                    <partial name="_ModalHeading" model='new ModalModel($"tool-manage-title-{operation}", $"{operation} {tool.DisplayName}?", operation == "Delete" ? "trash" : "check")' />
                     <div class="@(operation == "Enable" ? "studio-enable-message" : "studio-delete-message")">
                         <p>@(operation == "Delete" ? "This tool will be removed from the catalog and cannot be executed. Its record is retained." : operation == "Enable" ? "Existing assignments and user permissions will apply within this project." : "This tool will no longer be available for execution in this project. Existing assignments and permissions are retained.")</p>
                         <dl class="studio-metadata studio-confirmation-details">
@@ -157,7 +157,7 @@
                     </div>
                     <div class="studio-footer">
                         <button type="button" class="btn" data-tool-manage-close>Cancel</button>
-                        <button type="submit" class="btn @(operation == "Enable" ? "primary" : "studio-danger")"><partial name="_SaveButtonIndicator" /> Confirm @operation.ToLowerInvariant()</button>
+                        <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Confirm " + operation.ToLowerInvariant()) with { Variant = operation == "Enable" ? "primary" : "studio-danger" })' />
                     </div>
                 </form>
             </dialog>
@@ -166,7 +166,7 @@
         {
         <dialog id="user-permissions-dialog" class="studio-profile-dialog" aria-labelledby="user-permissions-title">
             <form class="studio-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-                <div class="studio-dialog-heading"><h2 id="user-permissions-title">Edit user permissions</h2></div>
+                <partial name="_ModalHeading" model='new ModalModel("user-permissions-title", "Edit user permissions", "edit")' />
                 <fieldset class="studio-fieldset">
                     <legend class="tool-secondary-legend">Allowed user roles</legend>
                     <div class="tool-permissions-grid">
@@ -178,13 +178,14 @@
                 </fieldset>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-user-permissions-close>Cancel</button>
-                    <button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" /> Save changes</button>
+                    <partial name="_ActionButton" model="ActionButtonModel.Save()" />
                 </div>
             </form>
         </dialog>
         <dialog id="tool-permissions-dialog" class="studio-profile-dialog" aria-labelledby="tool-permissions-title">
             <form class="studio-form project-assign-body" asp-action="Permissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-                <div class="studio-dialog-heading"><h2 id="tool-permissions-title">Edit assigned agents</h2><p>Choose which agents can access this tool.</p></div>
+                <partial name="_ModalHeading" model='new ModalModel("tool-permissions-title", "Edit assigned agents", "edit")' />
+                <p>Choose which agents can access this tool.</p>
                 <div class="project-member-search">
                     <div class="studio-field">
                         <label class="tool-agent-search-label" for="tool-agent-search">Available agents</label>
@@ -205,10 +206,7 @@
                 </div>
                 <div class="studio-footer">
                     <button type="button" class="btn" data-tool-permissions-close>Cancel</button>
-                    <button class="btn primary" type="submit">
-                        <partial name="_SaveButtonIndicator" />
-                        Save changes
-                    </button>
+                    <partial name="_ActionButton" model="ActionButtonModel.Save()" />
                 </div>
             </form>
         </dialog>
