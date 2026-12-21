@@ -91,7 +91,7 @@
                                     <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
                                     <div class="mcp-server-identity">
                                         <h3><a asp-controller="Tools" asp-action="Profile" asp-route-id="@tool.Id" asp-route-projectId="@Model.ProjectId">@tool.DisplayName</a></h3>
-                                        <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool</p>
+                                        <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool@(string.IsNullOrWhiteSpace(tool.IntegrationName) ? "" : $" · {tool.IntegrationName}")</p>
                                     </div>
                                 </div>
                                 @if (Model.ProjectId.HasValue)
