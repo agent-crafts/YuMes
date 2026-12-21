@@ -46,7 +46,7 @@
     <profile-layout data-profile-tabs>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : "directory", Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
-        <div data-profile-panel="overview" hidden="@(selected != "Overview")">
+        <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
                 <div class="studio-profile-panel-heading">
                     <h2 id="configuration-heading">Agent Configuration</h2>
