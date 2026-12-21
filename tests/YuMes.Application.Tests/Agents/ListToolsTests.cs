@@ -33,7 +33,7 @@ public class ListToolsTests
     {
         var tool = Tool.Create("list_engineering_agents", "List agents", "Description", ToolType.Native, """{"type":"object"}""");
         var agents = new AgentRepository();
-        var handler = new GetToolProfileHandler(new Repository(tool), agents, new ProjectTools(), null!, null!);
+        var handler = new GetToolProfileHandler(new Repository(tool), agents, new ProjectTools(), null!, null!, null!);
         var profile = await handler.Handle(new GetToolProfileQuery(tool.Id), default);
         Assert.NotNull(profile);
         Assert.Equal(tool.Id, profile.Tool.Id);
