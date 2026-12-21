@@ -94,12 +94,9 @@
             const button = event.submitter || form.querySelector('button[type="submit"]');
             const error = form.querySelector('[data-user-role-error]');
             if (!button || button.disabled) return;
-            error.hidden = true;
-            button.disabled = true;
-            const label = button.querySelector('[data-mcp-button-label]');
-            const original = label?.textContent;
-            if (label) label.textContent = 'Saving…';
-            button.setAttribute('aria-busy', 'true');
+            if (error) error.hidden = true;
+            const started = window.YuMesActionButton?.start(button, 'Saving…');
+            if (!started) return;
             try {
                 const response = await fetch(form.action, {
                     method: 'POST',
@@ -111,11 +108,11 @@
                     throw new Error('The permissions could not be saved. Please retry.');
                 location.assign(response.url);
             } catch (exception) {
-                error.textContent = exception.message || 'The permissions could not be saved. Please retry.';
-                error.hidden = false;
-                button.disabled = false;
-                button.removeAttribute('aria-busy');
-                if (label) label.textContent = original || 'Save';
+                if (error) {
+                    error.textContent = exception.message || 'The permissions could not be saved. Please retry.';
+                    error.hidden = false;
+                }
+                window.YuMesActionButton.stop(button, 'Save');
             }
         });
     }
