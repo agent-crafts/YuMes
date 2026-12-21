@@ -15,7 +15,7 @@ namespace YuMes.Web.Controllers;
 public sealed class ToolsController(ISender sender) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken token, ToolType type = ToolType.Native, Guid? serverId = null, Guid? projectId = null)
+    public async Task<IActionResult> Index(CancellationToken token, ToolType type = ToolType.Mcp, Guid? serverId = null, Guid? projectId = null)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(type)) return BadRequest();
         var result = await sender.Send(new GetScopedToolCatalogQuery(type, serverId, projectId, User.IsInRole("Owner")), token);
