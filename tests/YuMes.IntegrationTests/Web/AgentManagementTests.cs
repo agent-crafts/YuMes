@@ -61,7 +61,7 @@ public class AgentManagementTests
         const string list = "/studio/agents";
         const string create = list + "/new";
         var emptyList = await client.GetStringAsync(list);
-        Assert.Contains("No agents yet", emptyList);
+        Assert.Contains("No agents registered", emptyList);
         Assert.Contains("/css/agents.css", emptyList);
         Assert.Contains("id=\"main\" class=\"agent-studio-main\"", emptyList);
         Assert.Contains("class=\"panel studio-roster-header\"", emptyList);
@@ -366,7 +366,7 @@ public class AgentManagementTests
         Assert.DoesNotContain("AGENT STUDIO / PROFILE", html);
         Assert.Matches("<a[^>]*studio-icon-button[^>]*aria-label=\"Edit profile\" title=\"Edit profile\"[^>]*><svg[\\s\\S]*?</svg>\\s*</a>", html);
         Assert.DoesNotContain($"href=\"{profile}/versions/new\"", html);
-        Assert.Contains("Coordinates release plans.", html);
+        Assert.Contains("Agent Configuration", html);
         Assert.Contains("Version 2", html);
         Assert.Contains("class=\"studio-metadata studio-published-stats\"", html);
         Assert.Matches("<dt>Model</dt>\\s*<dd>\\s*<code>published-model</code>\\s*</dd>", html);
