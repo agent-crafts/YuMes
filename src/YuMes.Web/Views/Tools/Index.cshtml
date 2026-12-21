@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Tools";
     var type = Model.Type;
+    ViewData["ToolType"] = type;
     var servers = Model.Servers;
     var selected = Model.SelectedServer;
     var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
