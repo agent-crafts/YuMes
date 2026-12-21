@@ -5,7 +5,7 @@
 
     ViewData["Title"] = project.Name;
     ViewData["ShowProjectsBreadcrumb"] = true;
-    var tabs = new[] { "Overview", "Members", "Integrations" };
+    var tabs = new[] { "Overview", "Agents", "Integrations", "Members" };
     var selected = ViewData["OpenAssignMembers"] is true ? "Members" :
         tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
@@ -31,7 +31,7 @@
         </profile-header>
     </div>
     <profile-layout>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Project profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp", Url.Action("Profile", new { id = project.Id, tab = tab.ToLowerInvariant() })!, selected == tab, ProjectTab: tab.ToLowerInvariant())).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Project profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Members" ? "users" : tab == "Agents" ? "agents" : "tool-mcp", Url.Action("Profile", new { id = project.Id, tab = tab.ToLowerInvariant() })!, selected == tab, ProjectTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-project-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
@@ -54,6 +54,9 @@
                 </div></div>
             </section>
             }
+            </div>
+            <div class="studio-profile-stack" data-project-profile-panel="agents" hidden="@(selected != "Agents")">
+                <partial name="_ProjectAgents" model="@(ViewData["ProjectAgents"] as IReadOnlyList<YuMes.Domain.Repositories.ProjectAgentSummary> ?? Array.Empty<YuMes.Domain.Repositories.ProjectAgentSummary>())" />
             </div>
             <div class="studio-profile-stack" data-project-profile-panel="members" hidden="@(selected != "Members")">
     <section class="panel studio-profile-panel" aria-labelledby="assigned-heading">

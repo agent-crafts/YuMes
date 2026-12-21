@@ -5,6 +5,7 @@ namespace YuMes.Domain.Repositories;
 
 public interface IAgentRepository : IGenericRepository<Agent>
 {
+    Task<IReadOnlyList<ProjectAgentSummary>> ListForProjectAsync(Guid projectId, CancellationToken token) => throw new NotSupportedException();
     Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token);
     Task<IReadOnlyList<AgentSummary>> SearchAsync(string query, CancellationToken token) => throw new NotSupportedException();
     Task<bool> ExistAllAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default);
@@ -15,3 +16,4 @@ public interface IAgentRepository : IGenericRepository<Agent>
 public sealed record AgentSummary(Guid Id, string Name, AgentRole Role, AgentStatus Status, int? ActiveVersionNumber, string? ActiveModel, string? Description = null);
 
 public enum AgentSaveResult { Saved, NotFound, DuplicateName, Conflict, InvalidTransition, ConfirmationMismatch }
+public sealed record ProjectAgentSummary(Guid Id, string Name, AgentRole Role, AgentStatus Status, int? ActiveVersionNumber, int ActiveToolCount);

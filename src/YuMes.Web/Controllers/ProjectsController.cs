@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Projects.Commands;
 using Mediator;
+using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.ProjectMcpServers.Queries;
 using YuMes.Application.Projects.Queries;
 using YuMes.Application.Users.Queries;
@@ -43,6 +44,9 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         ViewData["OpenAssignMembers"] = assignMembers;
         var integrations = await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token);
         if (integrations is null) return NotFound();
+        var agents = await sender.Send(new ListProjectAgentsQuery(id, User.IsInRole("Owner")), token);
+        if (agents is null) return NotFound();
+        ViewData["ProjectAgents"] = agents;
         return View(new ProjectProfileViewModel(item, assigned, candidates, integrations.Items));
     }
 

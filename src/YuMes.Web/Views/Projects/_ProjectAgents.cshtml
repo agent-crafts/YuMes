@@ -1,0 +1,30 @@
+@using YuMes.Domain.Enums
+@model IReadOnlyList<YuMes.Domain.Repositories.ProjectAgentSummary>
+<section class="panel studio-profile-panel" aria-labelledby="project-agents-heading">
+    <h2 id="project-agents-heading">Agents</h2>
+    <p class="studio-profile-description">Manage agents available to this project and review their availability, roles, and tools.</p>
+    @if (Model.Count == 0)
+    {
+        <p>No agents registered.</p>
+    }
+    <ul class="studio-profile-stack" role="list" aria-label="Project agents">
+        @foreach (var agent in Model)
+        {
+            <li class="panel studio-agent-card">
+                <div class="studio-person">
+                    <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
+                    <div>
+                        <h3>@agent.Name</h3>
+                        <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
+                    </div>
+                </div>
+                <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>
+                <div class="studio-card-footer">
+                    <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version {version}" : "No active version")</span>
+                    <span class="studio-model-badge">@agent.ActiveToolCount active @(agent.ActiveToolCount == 1 ? "tool" : "tools")</span>
+                </div>
+            </li>
+        }
+    </ul>
+    <p class="studio-profile-description">Tool counts reflect project-enabled assignments, independent of agent availability and individual user permissions.</p>
+</section>
