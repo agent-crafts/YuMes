@@ -42,37 +42,37 @@
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Manage Agents" => "directory", "Manage Permissions" => "sliders-horizontal", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
         <div>
             <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
-                <div class="studio-profile-grid tool-overview-grid">
-                    <section class="panel studio-profile-panel" aria-labelledby="information-heading">
-                        <h2 id="information-heading">Tool information</h2>
-                        <dl class="studio-metadata">
-                            <div><dt>Identifier</dt><dd><code>@tool.Name</code></dd></div>
-                            <div><dt>Provider</dt><dd>@tool.Type</dd></div>
-                        </dl>
+                <section class="panel studio-profile-panel" aria-labelledby="information-heading">
+                    <h2 id="information-heading">Tool information</h2>
+                    <dl class="studio-metadata">
+                        <div><dt>Identifier</dt><dd><code>@tool.Name</code></dd></div>
+                        <div><dt>Provider</dt><dd>@tool.Type</dd></div>
+                    </dl>
+                </section>
+                <div class="mcp-management-grid" aria-labelledby="manage-heading">
+                    <h2 id="manage-heading" class="visually-hidden">Manage Tool</h2>
+                    <section class="panel studio-profile-panel">
+                        <h2>Project availability</h2>
+                        <p>@(Model.CanManageStatus
+                            ? (disabled ? "This tool is disabled for the selected project. Enable it to make it available to authorized agents and users." : "This tool is enabled for the selected project. Disable it to prevent execution while retaining assignments and permissions.")
+                            : (project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability."))</p>
+                        @if (Model.CanManageStatus)
+                        {
+                            <div class="mcp-management-actions">
+                                <button type="button" class="btn @(disabled ? "outline-primary" : "outline-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction for project</button>
+                            </div>
+                        }
                     </section>
-                    <section class="panel studio-profile-panel" aria-labelledby="manage-heading">
-                        <h2 id="manage-heading">Manage Tool</h2>
-                        <div class="studio-profile-management">
-                            @if (Model.CanManageStatus)
-                            {
-                                <div>
-                                    <p>@(disabled ? "Allow authorized agents and users to use this tool in the selected project." : "Prevent tool execution in the selected project while retaining assignments and permissions.")</p>
-                                    <button type="button" class="btn @(disabled ? "primary" : "studio-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction tool</button>
-                                </div>
-                            }
-                            else
-                            {
-                                <p>@(project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability.")</p>
-                            }
-                            @if (owner)
-                            {
-                                <div>
-                                    <p>Delete this tool from the workspace catalog and all projects.</p>
-                                    <button type="button" class="btn studio-danger-link" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-Delete">Delete tool</button>
-                                </div>
-                            }
-                        </div>
-                    </section>
+                    @if (owner)
+                    {
+                        <section class="panel studio-profile-panel">
+                            <h2>Delete tool</h2>
+                            <p>Remove this tool from the workspace catalog. It will become unavailable in every project.</p>
+                            <div class="mcp-management-actions">
+                                <button type="button" class="btn studio-danger" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-Delete">Delete tool</button>
+                            </div>
+                        </section>
+                    }
                 </div>
             </div>
             @if (owner)
