@@ -1,4 +1,4 @@
-using YuMes.Agentic.Tools;
+using Mediator;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Extensions;
@@ -6,10 +6,13 @@ using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools.Native.Commands;
 
-public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions, IToolRepository tools, IUnitOfWork work)
+public sealed record RegisterNativeToolsCommand(string[] Selected) : ICommand<bool>;
+
+public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions, IToolRepository tools, IUnitOfWork work, IProjectToolRepository projectTools) : ICommandHandler<RegisterNativeToolsCommand, bool>
 {
-    public async Task<bool> HandleAsync(string[] selected, CancellationToken token)
+    public async ValueTask<bool> Handle(RegisterNativeToolsCommand command, CancellationToken token)
     {
+        var selected = command.Selected;
         if (selected.Length is 0 or > 100 || selected.Distinct(StringComparer.OrdinalIgnoreCase).Count() != selected.Length)
             return false;
         var available = definitions.List();
@@ -27,14 +30,18 @@ public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions
             foreach (var entry in entries)
             {
                 var existing = await tools.GetNativeByNameIncludingDeletedAsync(entry.Name, ct);
-                if (existing is not null && (existing.Type != ToolType.Native || existing.DeletedAtUtc is null))
+                if (existing is not null && (existing.Type != ToolType.Native || existing.IsActive))
                     return false;
                 registrations.Add((entry, existing));
             }
             foreach (var (entry, existing) in registrations)
             {
                 if (existing is null) tools.Add(entry);
-                else existing.RestoreNativeRegistration(entry.DisplayName, entry.Description, entry.InputSchema!);
+                else
+                {
+                    await projectTools.RemoveForToolAsync(existing.Id, ct);
+                    existing.RestoreNativeRegistration(entry.DisplayName, entry.Description, entry.InputSchema!);
+                }
             }
             return true;
         }, true, _ => false, token);

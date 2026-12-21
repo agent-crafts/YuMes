@@ -13,19 +13,21 @@
     var published = Model.Versions.SingleOrDefault(version => version.Status == AgentVersionStatus.Active);
     var draftCount = Model.Versions.Count(version => version.Status == AgentVersionStatus.Draft);
     var archivedCount = Model.Versions.Count(version => version.Status == AgentVersionStatus.Archived);
+    var tabs = new[] { "Overview", "About", "Management" };
+    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
     var disabled = Model.Status == AgentStatus.Disabled;
 }
 <section class="agent-studio studio-profile" aria-labelledby="agent-heading">
     <partial name="_AgentToast" />
 
     <div class="panel">
-        <div class="panelhead studio-profile-hero flex-wrap border-0">
+        <profile-header>
             <partial name="_AgentIdentity" model="Model" />
             <div class="studio-row-actions">
                 <a class="btn studio-icon-button" asp-action="Edit" asp-route-id="@Model.Id" aria-label="Edit profile" title="Edit profile" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "edit")</a>
                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = Model.Id })" aria-label="Open Playground" title="Open Playground" aria-haspopup="dialog" aria-controls="agent-playground-dialog">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
             </div>
-        </div>
+        </profile-header>
     </div>
 
     <dialog id="agent-playground-dialog" class="studio-profile-dialog studio-playground" aria-label="Agent Playground"></dialog>
@@ -37,8 +39,11 @@
 
     @if (disabled) { <p class="studio-notice studio-warning">This agent is disabled. Enable it before activating a version.</p> }
 
-    <div class="studio-profile-grid">
+    <profile-layout>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "About" ? "directory" : "sliders-horizontal", Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
+        @if (selected == "Overview")
+        {
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
                 <div class="studio-profile-panel-heading">
                     <h2 id="configuration-heading">Agent Configuration</h2>
@@ -65,9 +70,9 @@
                     <div><dt>Skills</dt><dd>YuMes doesn’t track skill assignments or attached playbooks.</dd></div>
                 </dl>
             </section>
-        </div>
-
-        <div class="studio-profile-stack">
+        }
+        @if (selected == "About")
+        {
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
                 <h2 id="about-heading">About</h2>
                 <p class="studio-profile-description">@(Model.Description ?? "No description added.")</p>
@@ -80,6 +85,9 @@
                 </dl>
             </section>
 
+        }
+        @if (selected == "Management")
+        {
             <section class="panel studio-profile-panel" aria-labelledby="manage-heading">
                 <h2 id="manage-heading">Manage agent</h2>
                 <div class="studio-profile-management">
@@ -101,8 +109,9 @@
                     </div>
                 </div>
             </section>
+        }
         </div>
-    </div>
+    </profile-layout>
 </section>
 
 @section Scripts {

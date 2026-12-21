@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
@@ -8,6 +9,16 @@ namespace YuMes.IntegrationTests.Repositories;
 
 public class FreshMigrationTests
 {
+    [Fact]
+    public void Model_matches_the_migration_snapshot()
+    {
+        var options = new DbContextOptionsBuilder<YuMesDbContext>()
+            .UseNpgsql("Host=localhost;Database=yumes_test;Username=yumes_test;Password=yumes_test")
+            .Options;
+        using var db = new YuMesDbContext(options);
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [Fact]
     public void Fresh_database_baseline_migrations_have_the_requested_order_and_create_schema()
     {
@@ -24,6 +35,7 @@ public class FreshMigrationTests
             "20261217141000_initProject",
             "20261217142000_initProjectMcpServer",
             "20261217150000_initTools",
+            "20261217151000_initProjectTools",
             "20261217160000_initMigrations"
         };
         Assert.Equal(
@@ -36,10 +48,67 @@ public class FreshMigrationTests
                 migrationsAssembly.Migrations[migrationId],
                 db.Database.ProviderName!);
 
+            var tool = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.Tool");
+            if (tool is not null)
+                Assert.Null(tool.FindProperty("Status"));
+
             Assert.All(migration.UpOperations, operation =>
                 Assert.True(
                     operation is CreateTableOperation or CreateIndexOperation,
                     $"{migrationId} contains a non-initial operation: {operation.GetType().Name}"));
         }
     }
+
+    [PostgreSqlFact]
+    public async Task Fresh_schema_creates_project_tool_status_without_global_status_or_grants()
+    {
+        var connection = Environment.GetEnvironmentVariable("YUMES_TEST_POSTGRES")!;
+        var schema = "tool_migration_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(connection);
+        await admin.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE SCHEMA {schema}", admin))
+            await create.ExecuteNonQueryAsync();
+
+        try
+        {
+            var isolated = new NpgsqlConnectionStringBuilder(connection) { SearchPath = schema };
+            var options = new DbContextOptionsBuilder<YuMesDbContext>()
+                .UseNpgsql(isolated.ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", schema))
+                .Options;
+            await using var db = new YuMesDbContext(options);
+            await db.Database.MigrateAsync();
+
+            Assert.Contains("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
+            Assert.Empty(await db.ProjectTools.AsNoTracking().ToListAsync());
+
+            await using var columns = new NpgsqlCommand("""
+                SELECT table_name
+                FROM information_schema.columns
+                WHERE table_schema = @schema
+                  AND table_name IN ('tools', 'project_tools')
+                  AND column_name = 'status'
+                """, admin);
+            columns.Parameters.AddWithValue("schema", schema);
+            await using (var reader = await columns.ExecuteReaderAsync())
+            {
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal("project_tools", reader.GetString(0));
+                Assert.False(await reader.ReadAsync());
+            }
+
+            await db.GetService<IMigrator>().MigrateAsync("20261217150000_initTools");
+            Assert.DoesNotContain("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
+
+            // The rollback drops only the project association; it never recreates a global status.
+            Assert.Null(await columns.ExecuteScalarAsync());
+            await db.Database.MigrateAsync();
+            Assert.Empty(await db.ProjectTools.AsNoTracking().ToListAsync());
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP SCHEMA {schema} CASCADE", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+
 }

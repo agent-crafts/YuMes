@@ -16,19 +16,17 @@ public partial class InitTools : Migration
                 created_by = table.Column<Guid>(type: "uuid", nullable: true),
                 updated_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                deleted_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                is_active = table.Column<bool>(type: "boolean", nullable: false),
                 name = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 display_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
                 input_schema = table.Column<string>(type: "jsonb", nullable: true),
-                type = table.Column<int>(type: "integer", nullable: false),
-                status = table.Column<int>(type: "integer", nullable: false)
+                type = table.Column<int>(type: "integer", nullable: false)
             },
             constraints: table =>
             {
                 table.PrimaryKey("pk_tools", x => x.id);
                 table.CheckConstraint("ck_tools_type", "type IN (0,1)");
-                table.CheckConstraint("ck_tools_status", "status IN (0,1)");
                 table.CheckConstraint("ck_tools_mcp_schema", "type <> 1 OR input_schema IS NOT NULL");
             });
 

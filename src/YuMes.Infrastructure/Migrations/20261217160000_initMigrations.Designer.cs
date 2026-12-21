@@ -515,6 +515,56 @@ namespace YuMes.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectTool", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("ToolId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tool_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_tools");
+
+                    b.HasIndex("ToolId");
+
+                    b.HasIndex("ProjectId", "ToolId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_project_tools_project_tool");
+
+                    b.ToTable("project_tools", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_project_tools_status", "status IN (0,1)");
+                        });
+                });
+
             modelBuilder.Entity("YuMes.Domain.Entities.TeamMember", b =>
                 {
                     b.Property<Guid>("Id")
@@ -619,10 +669,10 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                    b.Property<bool>("IsActive")
                         .IsConcurrencyToken()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at_utc");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -645,10 +695,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("name");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer")
@@ -674,8 +720,6 @@ namespace YuMes.Infrastructure.Migrations
                     b.ToTable("tools", null, t =>
                         {
                             t.HasCheckConstraint("ck_tools_mcp_schema", "type <> 1 OR input_schema IS NOT NULL");
-
-                            t.HasCheckConstraint("ck_tools_status", "status IN (0,1)");
 
                             t.HasCheckConstraint("ck_tools_type", "type IN (0,1)");
                         });
@@ -856,6 +900,21 @@ namespace YuMes.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectTool", b =>
+                {
+                    b.HasOne("YuMes.Domain.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("YuMes.Domain.Entities.Tool", null)
+                        .WithMany()
+                        .HasForeignKey("ToolId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

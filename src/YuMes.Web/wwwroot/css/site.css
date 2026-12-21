@@ -383,6 +383,18 @@ h3 {
     border-color: #214c36
 }
 
+.btn.outline-primary {
+    color: #214c36;
+    border-color: #214c36;
+    background: white;
+}
+
+.btn.outline-danger {
+    color: #96352c;
+    border-color: #96352c;
+    background: white;
+}
+
 .btn.grid-page-button {
     min-width: 28px;
     min-height: 28px;

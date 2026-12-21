@@ -7,6 +7,7 @@ public sealed record ProjectMcpServerItem(Guid ServerId, string Name, string Ico
     bool IsEnabled, string Settings, McpAuthenticationType AuthenticationType, bool HasCredential, DateTimeOffset? ExpiresAtUtc)
 {
     public string Endpoint { get; init; } = string.Empty;
+    /// <summary>Non-deleted MCP tools with an active grant for this project.</summary>
     public int ToolCount { get; init; }
 }
 

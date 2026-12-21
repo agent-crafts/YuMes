@@ -44,7 +44,7 @@
 .studio-group-heading h2, .studio-person h3, .studio-delete-message h2 { margin: 0; font-size: 16px; }
 .studio-roster-controls > span, .studio-card-role { color: var(--muted); font-size: 13px; }
 .studio-card-role { margin: 2px 0 0; }
-.studio-roster { container-type: inline-size; }
+.studio-roster, .project-integration-roster { container-type: inline-size; }
 .studio-card-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -84,8 +84,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border-radius: 999px;
-    padding: 3px 10px;
+    border-radius: 5px;
+    padding: 1px 6px;
     background: #edf0ed;
     color: #495951;
     font-size: 12px;
@@ -156,7 +156,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 .studio-profile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .studio-profile-identity > div { min-width: 0; }
-.studio-profile-hero h1 { margin: 2px 0 4px; font-size: 18px; line-height: 1.2;  }
+.studio-profile-hero h1 { font-size: 16px; }
 .studio-profile-labels, .studio-profile-panel-heading, .studio-profile-history, .studio-row-actions {
     display: flex;
     flex-wrap: wrap;
@@ -439,6 +439,14 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
     font-weight: 500;
 }
 .tool-permission-option:hover { border-color: #648c7b; }
+.tool-inline-permissions-form { padding: 0; }
+.tool-inline-permissions-form .tool-permission-option {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+.tool-inline-permissions-form .tool-permission-option .studio-icon,
+.tool-inline-permissions-form .tool-permission-option svg { flex: 0 0 20px; }
+.tool-inline-permissions-form .tool-permission-option input[type="checkbox"] { margin-left: auto; }
 .tool-permission-option:has(input:checked) {
     background: #edf5ef;
     border-color: #648c7b;
@@ -452,7 +460,10 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
     accent-color: #174b39;
 }
 
+.tool-integration-link { color: #13231d; }
+.tool-integration-link:hover, .tool-integration-link:focus-visible { color: #13231d; }
 .tool-overview-grid { align-items: start; }
+.tool-overview-management { margin-block-start: var(--studio-card-gap); }
 .tool-permission-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
 
 .studio-fieldset legend.tool-secondary-legend { color: var(--muted); font-size: 13px; font-weight: 500; border-bottom: 0; padding-bottom: 0; }
@@ -468,7 +479,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .tool-assigned-agents { margin-block-start: 8px; }
 .tool-assigned-agents .studio-icon { width: 28px; height: 28px; }
 .tool-assigned-agents .studio-icon svg { width: 16px; height: 16px; }
-.tool-assigned-agents .studio-pill { font-size: 11px; padding: 2px 6px; }
+.tool-assigned-agents .studio-pill { font-size: 11px; border-radius: 5px; padding: 1px 6px; }
 
 /* Shared compact catalog cards; leave specialized workspaces unchanged. */
 .studio-agent-card .studio-person { align-items: flex-start; gap: 8px; }
@@ -478,7 +489,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .studio-agent-card .studio-icon svg { width: 18px; height: 18px; }
 .studio-agent-card .studio-card-footer { gap: 4px 8px; align-items: center; }
 .studio-agent-card .studio-card-actions { gap: 6px; }
-.studio-agent-card .studio-pill, .studio-agent-card .studio-model-badge { font-size: 11px; padding: 2px 6px; }
+.studio-agent-card .studio-pill { font-size: 11px; border-radius: 5px; padding: 1px 6px; }
+.studio-agent-card .studio-model-badge { font-size: 11px; padding: 2px 6px; }
 .studio-agent-card .studio-card-actions .btn { min-height: var(--studio-card-control-height); padding: 3px 8px; font-size: 12px; font-weight: 500; }
 .studio-agent-card .studio-card-actions .btn.studio-icon-button { width: var(--studio-card-control-height); height: var(--studio-card-control-height); flex-basis: var(--studio-card-control-height); padding: 0; }
 .studio-agent-card .studio-card-actions .btn.studio-version-button { height: var(--studio-card-control-height); padding: 0 3px; }
@@ -795,3 +807,11 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-expiration-badge[data-expiration="expired"] { background: #fce9e7; color: #9b3028; }
 
 [aria-labelledby="project-integrations-heading"] > .studio-profile-description { margin-block-end: 16px; }
+[data-mcp-tools-panel] > :is(.studio-card-grid, .studio-empty) { margin-block-start: 16px; }
+
+/* Shared profile navigation */
+.profile-navigation a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-width: 720px) {
+    .profile-navigation { display: flex; overflow-x: auto; max-width: 100%; }
+    .profile-navigation a { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+}

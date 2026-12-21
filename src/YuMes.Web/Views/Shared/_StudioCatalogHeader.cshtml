@@ -13,18 +13,15 @@
                 <p class="studio-roster-description">@(isIntegrations ? "Manage integrations and discover tools." : "Manage registered tools and their access permissions.")</p>
             </div>
         </div>
-        @if (isIntegrations)
+        @if (isIntegrations && User.IsInRole("Owner"))
         {
-            @if (User.IsInRole("Owner"))
-            {
             <button type="button" class="btn primary studio-add-agent studio-icon-button" aria-label="Add integration" title="Add integration" aria-haspopup="dialog" aria-controls="add-tool-dialog" data-add-tool>@await Html.PartialAsync("_SidebarIcon", "plus")</button>
-            }
         }
-        else if (isMcpTools)
+        else if (!isIntegrations && isMcpTools)
         {
             <a asp-controller="McpServers" asp-action="Index" class="btn primary" aria-label="Manage integrations">Integrations</a>
         }
-        else
+        else if (!isIntegrations)
         {
             <button type="button" class="btn primary studio-add-agent studio-icon-button" aria-label="Add native tool" title="Add native tool" aria-haspopup="dialog" aria-controls="add-tool-dialog" data-add-tool>@await Html.PartialAsync("_SidebarIcon", "plus")</button>
         }

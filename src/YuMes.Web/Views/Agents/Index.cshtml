@@ -39,12 +39,12 @@
     }
     @if (Model.Count == 0)
     {
-        <div class="panel studio-empty">
-            <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
-            <h2>No agents yet</h2>
+        <div class="panel studio-empty mcp-server-empty">
+            <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
+            <strong>No agents registered</strong>
             <p>Add an agent to define its role, then open its profile to create the first draft.</p>
-        </div>
-    }
+            <a class="btn primary" asp-action="Create" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "agents") Add agent</a>
+        </div>    }
     else
     {
         <section class="studio-roster" aria-labelledby="roster-heading">

@@ -17,7 +17,6 @@ public class ToolTests
         var agentId = Guid.NewGuid();
         tool.GrantPermission(agentId);
         tool.SetUserPermissions([UserRole.Owner]);
-        tool.Enable();
         tool.Rename("Read repository");
         Assert.Equal("Read repository", tool.DisplayName);
         Assert.Equal(id, tool.Id);
@@ -25,7 +24,6 @@ public class ToolTests
         Assert.Equal("Reads data", tool.Description);
         Assert.Equal(schema, tool.InputSchema);
         Assert.Equal(type, tool.Type);
-        Assert.Equal(ToolStatus.Active, tool.Status);
         Assert.True(tool.IsAllowed(agentId));
         Assert.Single(tool.UserPermissions);
         Assert.ThrowsAny<ArgumentException>(() => tool.Rename(" "));
@@ -75,28 +73,30 @@ public class ToolTests
     }
 
     [Fact]
-    public void New_tool_is_disabled_and_can_change_status()
+    public void Project_tool_is_disabled_by_default_and_changes_are_isolated()
     {
         var tool = Tool.Create("list_agents", "List agents", "Lists agents", ToolType.Native);
-        Assert.Equal(ToolStatus.Disabled, tool.Status);
-        tool.Enable();
-        Assert.Equal(ToolStatus.Active, tool.Status);
-        tool.Disable();
-        Assert.Equal(ToolStatus.Disabled, tool.Status);
+        var first = ProjectTool.Create(Guid.NewGuid(), tool.Id);
+        var second = ProjectTool.Create(Guid.NewGuid(), tool.Id);
+        Assert.Equal(ToolStatus.Disabled, first.Status);
+        first.Enable();
+        Assert.Equal(ToolStatus.Active, first.Status);
+        Assert.Equal(ToolStatus.Disabled, second.Status);
+        first.Disable();
+        Assert.Equal(ToolStatus.Disabled, first.Status);
+        Assert.Throws<ArgumentException>(() => ProjectTool.Create(Guid.Empty, tool.Id));
     }
 
     [Fact]
-    public void Soft_delete_is_idempotent_and_prevents_status_changes()
+    public void Soft_delete_is_idempotent_and_prevents_metadata_changes()
     {
         var tool = Tool.Create("list_agents", "List agents", "Lists agents", ToolType.Native);
-        tool.Enable();
         tool.SoftDelete();
-        var deleted = tool.DeletedAtUtc;
-        Assert.NotNull(deleted);
+        var active = tool.IsActive;
+        Assert.False(active);
         tool.SoftDelete();
-        Assert.Equal(deleted, tool.DeletedAtUtc);
-        Assert.Throws<InvalidOperationException>(tool.Enable);
-        Assert.Throws<InvalidOperationException>(tool.Disable);
+        Assert.Equal(active, tool.IsActive);
+        Assert.Throws<InvalidOperationException>(() => tool.Rename("Other"));
     }
 
     [Fact]
@@ -106,14 +106,12 @@ public class ToolTests
         var id = tool.Id;
         tool.GrantPermission(Guid.NewGuid());
         tool.SetUserPermissions([UserRole.Owner]);
-        tool.Enable();
         tool.SoftDelete();
 
         tool.RestoreNativeRegistration("Read", "New description", """{"type":"object"}""");
 
         Assert.Equal(id, tool.Id);
-        Assert.Null(tool.DeletedAtUtc);
-        Assert.Equal(ToolStatus.Disabled, tool.Status);
+        Assert.True(tool.IsActive);
         Assert.Empty(tool.Permissions);
         Assert.Empty(tool.UserPermissions);
         Assert.Equal("New description", tool.Description);

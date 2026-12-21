@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 10960)
-Total output lines: 456
-
 # Agentic Mastery Progress
 
 Last reviewed: 2026-12-17 | Baseline v0.2
@@ -14,6 +11,26 @@ Last reviewed: 2026-12-17 | Baseline v0.2
 - Main gap: evidence of intelligent, reliable agent execution beyond platform management.
 - Next milestone: a context-aware, instrumented MAF agent run with authorized tools, explicit context budget and repeatable evaluation.
 - Assessment boundary: repository README, engineering instructions, learning tracker and recent commit metadata reviewed. Full source, runtime versions, builds and tests not independently verified. No mastery gate certified.
+
+- Engineering update (2026-12-21): Refactored the Tools controller to dispatch application commands and queries through Mediator. Moved catalog selection, profile assembly and agent search into application queries; preserved native registration, tool lifecycle and permission transaction behavior. Typed Razor models replace tool-specific ViewData. Added query, MVC/PostgreSQL and migration snapshot regression coverage. YuMes CI #946 passed the solution build, all six migrations against disposable PostgreSQL and all 198 tests (zero skipped). No domain or database schema changes. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 adds the Owner-only Tools section directly below Integration Overview, reuses MCP discovery/import and soft deletion, and dispatches enable/disable through the existing tool lifecycle command with transactional integration membership validation. The catalog link redirects to the profile; project navigation context is retained without changing credential selection or runtime permissions. Added MVC/PostgreSQL coverage for navigation, discovery/import, lifecycle, cross-integration rejection, antiforgery and non-owner access. CI #948 detected a test-helper compilation issue; corrected in 6691905. YuMes CI #949 passed the solution build, all six migrations against disposable PostgreSQL and all 199 tests (zero failed/skipped). Visual acceptance and live MCP verification remain pending; no schema changes. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 moves native/MCP tool availability from global Tool.Status into ProjectTool and adds project-scoped CQRS, a data-preserving PostgreSQL upgrade, and project-aware tool/integration profiles. Existing agent/user permission and MCP integration checks are retained; tool resolution and invocation revalidate project membership and active project grants. New registrations have no project grants, and native re-registration clears old grants. Added project-isolation and migration-upgrade regressions; [YuMes CI #951](https://github.com/agent-crafts/YuMes/actions/runs/50696045299) passed for `5052fce`: solution build, seven migrations on disposable PostgreSQL, and all 202 tests (55 integration, zero failed or skipped). Visual/live MCP validation pending. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): Owner confirmed there is no existing database to preserve. PR #52 replaces the ProjectTool upgrade with a fresh baseline: initTools creates the catalog without status, initProjectTools creates the empty association table, and all migration target models match their respective schema stages. Removed legacy backfill and downgrade conversion; fresh-schema, rollback and project-isolation regressions cover the final architecture. [YuMes CI #953](https://github.com/agent-crafts/YuMes/actions/runs/50696974659) passed for `9f404ff`: build, all seven migrations on disposable PostgreSQL and all 202 tests (55 integration; zero failures or skips). Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): Owner requires initMigrations to remain the last initialization migration. PR #52 moves initProjectTools immediately after initTools, aligns the intermediate and final migration target models with the schema stages, and preserves the final snapshot. Test projects are unchanged by explicit owner request. [YuMes CI #955](https://github.com/agent-crafts/YuMes/actions/runs/50697728619) built successfully and applied all seven migrations in the requested order on disposable PostgreSQL; 200 tests passed and two existing FreshMigrationTests failed because they assert the superseded migration ID/order. No test or controller changes made. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 enforces thin controllers for Tools, MCP servers and project MCP servers. Mediator handlers now own project scope, catalog/profile composition and filtering, tool lifecycle dispatch, registration credential preparation, discovery/import, connection-test strategy, confirmation checks and project availability/credential operations. Confirmation and mutation execute in one transaction for integration deletion/status changes. Existing HTTP routes, policies, antiforgery, ticket protection and presentation mappings remain. Tests and migrations are unchanged by owner request. [YuMes CI #957](https://github.com/agent-crafts/YuMes/actions/runs/50699107476) on `5437556` built successfully, applied all seven migrations and passed 200 of 202 tests; only the same two existing FreshMigrationTests ID/order assertions failed. No new test failures; visual/live MCP verification pending. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 gates MCP Sync / Add tools through shared application readiness rules. Authenticated sync requires configured, nonexpired credentials for the selected active workspace project; anonymous integrations remain available to owners without credentials. Both catalog/profile UI actions are disabled with actionable guidance and discovery/import handlers recheck availability on submission. Existing credential resolution semantics, authorization, tests and migrations are preserved. [YuMes CI #959](https://github.com/agent-crafts/YuMes/actions/runs/50700223581) on `bf69266` built successfully, applied all seven migrations and passed 199 of 202 tests. Two known migration ID/order assertions failed; the existing owner registration MVC test also failed because it expects a clickable sync link before credentials are added, which is now intentionally disabled. Tests remain unchanged by owner request; visual and live MCP validation pending. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 aligns integration profile tool cards with project profile integration cards using the shared responsive grid, identity/status treatment, and compact footer actions. Project-scoped permissions, confirmation dialogs, credential readiness, and inline refresh remain unchanged. Tests and migrations are unchanged by owner request. [YuMes CI #961](https://github.com/agent-crafts/YuMes/actions/runs/50700823783) on `cc9093f` passed the solution build and all seven migrations; 199 of 202 tests passed, with the same three existing failures (two superseded migration ID/order assertions and one legacy pre-credential sync link assertion). No new failures. Live desktop/mobile visual validation remains pending. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 counts active project tool grants rather than imported MCP catalog entries in both integration card lists. The query counts non-deleted MCP tools enabled for the selected project, with the shared badge explicitly showing active tools. Integration status and execution authorization remain separate. Tests and migrations unchanged by owner request. [YuMes CI #963](https://github.com/agent-crafts/YuMes/actions/runs/50701380561) on `36fc549` passed the solution build and all seven migrations; 199 of 202 tests passed, with the same three previously reported failures and no new failures. No new count-specific regression test was added by owner request; live visual validation remains pending. Knowledge and Demonstrated Mastery unchanged.
+
+- Engineering update (2026-12-21): PR #52 centralizes the shared responsive profile layout in ProfileLayoutTagHelper, used by Agent, Project, Integration and Tool profiles alongside the existing shared header and navigation. Existing routes, section selection, client-side hooks, permissions and forms are retained; redundant unbalanced Agent Overview wrappers are removed. Test projects, controllers and migrations are unchanged by owner request. [YuMes CI #971](https://github.com/agent-crafts/YuMes/actions/runs/50780398057) built successfully and applied all seven migrations, resolving the previous Razor compilation failure; 195 of 202 tests passed. Three failures identified unsupported icon IDs in the previously shared navigation, corrected using existing icon IDs; the MCP tab markup retains its prior hook ordering. Two migration assertions and the pre-credential sync link assertion remain known failures. Reverification and live desktop/mobile visual validation pending. Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-15): YuMes rebranding in PR #42 spans SDK, application, infrastructure, web, tests, documentation, Learning Hub and handbook; All three PR workflows passed and PR #42 was squash merged; repository renamed to YuMes. Five raster branding assets and release verification remain pending. Knowledge position unchanged; mastery remains unassessed.
 
@@ -229,7 +246,55 @@ Started means recorded K or E progress; Remaining means mastery is not verified.
 
 ### 07. Enterprise Agentic Solutions & ADLC
 
-**Outcome:** Enterprise Agentic Engineering P…960 tokens truncated…eam planning](https://github.com/agent-crafts/YuMes/pull/18)
+**Outcome:** Enterprise Agentic Engineering Platform
+
+| ID | Module | Learning topics | K | E | M | Evidence |
+|---|---|---|:---:|:---:|:---:|---|
+| 7.1 | Enterprise Agentic Architecture | Platform architecture, boundaries, scalability | U | U | U | — |
+| 7.2 | Agent Studio | Configuration, instructions, models, tools, skills | U | S | U | #28 Studio tool management |
+| 7.3 | Agent Lifecycle Management | Draft, version, evaluate, activate, retire | U | U | U | — |
+| 7.4 | Agent Registry | Metadata, capabilities, ownership, discovery | U | U | U | — |
+| 7.5 | Enterprise Knowledge Integration | Organizational knowledge, documents, repositories, APIs | U | U | U | — |
+| 7.6 | Enterprise Workflow Integration | Business processes, events, external systems | U | U | U | — |
+| 7.7 | Project & Workspace Isolation | Project context, membership, permissions, resources | U | B | U | #25/#26 project membership foundations |
+| 7.8 | Specification Engineering | Requirements, specifications, acceptance criteria | U | U | U | — |
+| 7.9 | Agentic Development Lifecycle | Discovery, design, implementation, verification, review | S | S | U | Day 3 ADLC theory and CI lab |
+| 7.10 | Agentic Quality Engineering | Test generation, independent review, automated validation | U | U | U | — |
+| 7.11 | Agentic Modernization | Legacy analysis, architecture discovery, incremental migration | U | U | U | — |
+| 7.12 | Enterprise Human Governance | Ownership, approval boundaries, responsibility | U | U | U | — |
+| 7.13 | Platform Extensibility | Reusable capabilities, connectors, templates, integrations | U | U | U | — |
+| 7.14 | Enterprise Deployment | Infrastructure, CI/CD, environments, configuration | U | S | U | #20 production configuration; deployment unverified |
+| 7.15 | Business Value Evaluation | Productivity, quality, cost, risk, outcomes | U | U | U | — |
+| 7.16 | Enterprise Capstone | Complete autonomous-assisted engineering workflow | U | U | U | — |
+
+**YuMes deliverable:** Requirements-to-reviewed, tested and human-approved engineering outcomes.
+
+**Mastery gate:** Architect, implement and operate an end-to-end governed solution with measurable business value.
+
+
+## 4. Mastery gates
+
+- L0: independently build, test, containerize and operate a backend; identify diagnostic gaps.
+- L1: build an LLM application directly against model APIs; explain inference, tokens, parameters, structured outputs and trade-offs.
+- L2: independently implement and debug a tool-enabled agent; enforce permissions and handle MCP/native failures.
+- L3: implement context assembly and retrieval; demonstrate quality under token constraints, injection resistance and traceable harness behavior.
+- L4: design and implement a multi-agent workflow; justify orchestration vs. a single agent and handle delegation failures.
+- L5: demonstrate recovery, security, evaluation, tracing, load and cost behavior with reproducible tests.
+- L6: deliver a governed enterprise workflow; demonstrate independent design, implementation, debugging, operation and transfer to a new problem.
+
+For every gate: Explain → Reason → Implement → Debug → Design → Operate → Transfer. Record evidence before marking mastery V.
+
+## 5. Next actions (proposed priority)
+
+- [ ] Verify runtime source, MAF/MAFI versions, branch and existing tests; reconcile baseline.
+- [ ] Resume Day 4 external systems integration; assess L1/L2 knowledge and close critical gaps, including MCP response limits.
+- [ ] Learn context engineering from first principles; implement a minimal context assembler and budget tests.
+- [ ] Integrate the context pipeline into YuMes's MAF runtime with traces, authorization and baseline evals.
+- [ ] Complete independent L3 assessment and record evidence; then expand to multi-agent execution.
+
+## 6. Evidence and source references
+
+- [#18 Native tools and agent team planning](https://github.com/agent-crafts/YuMes/pull/18)
 - [#28 Agent Studio tool management](https://github.com/agent-crafts/YuMes/pull/28)
 - [#25 Project-scoped workspaces](https://github.com/agent-crafts/YuMes/pull/25)
 - [#26 Project manager access](https://github.com/agent-crafts/YuMes/pull/26)

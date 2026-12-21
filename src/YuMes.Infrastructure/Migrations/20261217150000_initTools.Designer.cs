@@ -304,10 +304,10 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                    b.Property<bool>("IsActive")
                         .IsConcurrencyToken()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at_utc");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -330,10 +330,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("name");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer")
@@ -359,8 +355,6 @@ namespace YuMes.Infrastructure.Migrations
                     b.ToTable("tools", null, t =>
                         {
                             t.HasCheckConstraint("ck_tools_mcp_schema", "type <> 1 OR input_schema IS NOT NULL");
-
-                            t.HasCheckConstraint("ck_tools_status", "status IN (0,1)");
 
                             t.HasCheckConstraint("ck_tools_type", "type IN (0,1)");
                         });

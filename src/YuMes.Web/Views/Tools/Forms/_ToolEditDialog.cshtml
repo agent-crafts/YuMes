@@ -1,0 +1,19 @@
+@model YuMes.Application.Tools.Queries.ToolProfileResult
+@using YuMes.Domain.Enums
+@{
+    var tool = Model.Tool;
+    var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
+}
+<shared-modal id="tool-edit-dialog" aria-labelledby="tool-edit-title">
+        <form class="studio-form" asp-action="Rename" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
+            <partial name="_ModalHeading" model='new ModalModel("tool-edit-title", "Edit tool profile", "edit")' />
+            <div class="studio-field">
+                <label for="tool-display-name">Display name</label>
+                <input id="tool-display-name" name="displayName" value="@tool.DisplayName" maxlength="@YuMes.Domain.Entities.Tool.DisplayNameLimit" required autofocus />
+            </div>
+            <modal-footer>
+                <button type="button" class="btn" data-tool-edit-close>Cancel</button>
+                <partial name="_ActionButton" model="ActionButtonModel.Save()" />
+            </modal-footer>
+        </form>
+    </shared-modal>

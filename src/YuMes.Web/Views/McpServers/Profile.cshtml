@@ -3,10 +3,13 @@
     ViewData["Title"] = Model.Name;
     ViewData["ShowIntegrationsBreadcrumb"] = true;
     var statusAction = "Delete";
-    var tabs = new[] { "Overview", "Configurations", "Playground" };
     var projectItem = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
     var projectId = ViewData["SelectedProjectId"] as Guid?;
-    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
+    var canViewTools = User.IsInRole("Owner") || projectId.HasValue;
+    var tabs = canViewTools
+        ? new[] { "Overview", "Tools", "Configurations", "Playground" }
+        : new[] { "Overview", "Configurations", "Playground" };
+    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, (ViewData["SelectedTab"] as string ?? Context.Request.Query["tab"].ToString()), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="server-heading">
     @if (TempData["McpToolsNotice"] is string toolsNotice)
@@ -22,7 +25,7 @@
         <partial name="_Toast" model='("Integration configuration saved.", false)' />
     }
     <div class="panel">
-        <div class="panelhead studio-profile-hero flex-wrap border-0">
+        <profile-header>
             <div class="studio-profile-identity">
                 <span class="studio-icon">@await Html.PartialAsync("_McpServerIcon", Model.Icon)</span>
                 <div>
@@ -38,11 +41,11 @@
             </div>
             @if (User.IsInRole("Owner"))
             {
-                <div class="studio-card-actions">
+                <div class="studio-row-actions">
                     <button type="button" class="btn studio-icon-button" data-mcp-dialog-open aria-haspopup="dialog" aria-controls="mcp-edit-dialog" aria-label="Edit integration" title="Edit integration">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                 </div>
             }
-        </div>
+        </profile-header>
     </div>
     @if (User.IsInRole("Owner")) { <partial name="~/Views/McpServers/Forms/_McpEditDialog.cshtml" model="Model" /> }
     @if (User.IsInRole("Owner"))
@@ -96,13 +99,8 @@
             </form>
         </shared-modal>
     }
-    <div class="integration-settings-layout">
-        <nav class="panel integration-settings-nav" aria-label="Integration profile sections">
-            @foreach (var tab in tabs)
-            {
-                <a asp-action="Profile" asp-route-id="@Model.Id" asp-route-projectId="@projectId" asp-route-tab="@tab.ToLowerInvariant()" data-mcp-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", tab == "Overview" ? "overview" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical")<span>@(tab == "Playground" ? "Connection Test" : tab)</span></a>
-            }
-        </nav>
+    <profile-layout>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Integration profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Playground" ? "Connection Test" : tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : tab == "Configurations" ? "sliders-horizontal" : "flask-conical", Url.Action("Profile", new { id = Model.Id, projectId, tab = tab.ToLowerInvariant() })!, selected == tab, McpTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-mcp-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="connection-heading">
@@ -123,7 +121,7 @@
                             <h2>Project availability</h2>
                             <p>@(projectItem.IsEnabled ? "This integration is enabled for the selected project. Disable it to prevent agents from using its tools in this project." : "This integration is disabled for the selected project. Enable it to make its tools available to authorized agents.")</p>
                             <div class="mcp-management-actions">
-                                <button class="btn" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
+                                <button class="btn @(projectItem.IsEnabled ? "outline-danger" : "outline-primary")" type="button" data-integration-dialog="project-status-dialog" aria-haspopup="dialog" aria-controls="project-status-dialog">@(projectItem.IsEnabled ? "Disable" : "Enable") for project</button>
                             </div>
                         </section>
                     }
@@ -144,6 +142,12 @@
                 <p>Select a project to change this integration’s availability.</p>
             }
             </div>
+            @if (canViewTools)
+            {
+                <div class="studio-profile-stack" data-mcp-profile-panel="tools" hidden="@(selected != "Tools")">
+                    <partial name="~/Views/McpServers/_ToolsPanel.cshtml" model="Model" />
+                </div>
+            }
             <div class="studio-profile-stack" data-mcp-profile-panel="configurations" hidden="@(selected != "Configurations")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-connection-heading">
                 <h2 id="configuration-connection-heading">Integration information</h2>
@@ -285,6 +289,6 @@
                 </section>
             </div>
         </div>
-    </div>
+    </profile-layout>
 </section>
 @section Scripts { <script defer src="~/js/tool-schema.js" asp-append-version="true"></script> <script defer src="~/js/delete-name-confirmation.js" asp-append-version="true"></script> <script defer src="~/js/mcp-catalog.js" asp-append-version="true"></script> }

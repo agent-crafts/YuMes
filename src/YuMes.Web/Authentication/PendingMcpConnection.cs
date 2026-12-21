@@ -1,4 +1,5 @@
 using YuMes.Domain.Enums;
+using YuMes.Application.McpServers.Models;
 using YuMes.Agentic.Mcp.Authentication;
 
 namespace YuMes.Web.Authentication;
@@ -15,13 +16,19 @@ public sealed record PendingMcpConnection(
     public string? ApiKeyHeader { get; init; }
     public string? ApiKey { get; init; }
 
-    public McpCredential? CreateCredential() => AuthenticationType switch
-    {
-        McpAuthenticationType.BearerToken when BearerToken is not null => new BearerCredential(BearerToken),
-        McpAuthenticationType.Basic when Username is not null && Password is not null => new BasicCredential(Username, Password),
-        McpAuthenticationType.ApiKey when ApiKeyHeader is not null && ApiKey is not null => new ApiKeyCredential(ApiKeyHeader, ApiKey),
-        _ => null
-    };
+    public McpRegistrationConnection ToApplicationConnection() => new(Name, Endpoint, AuthenticationType,
+        new McpCredentialInput(BearerToken, Username, Password, ApiKeyHeader, ApiKey), ExpiresAtUtc);
+
+    public static PendingMcpConnection FromApplicationConnection(McpRegistrationConnection connection) =>
+        new(connection.Name, connection.Endpoint, connection.AuthenticationType, connection.Credentials.BearerToken, connection.ExpiresAtUtc)
+        {
+            Username = connection.Credentials.Username,
+            Password = connection.Credentials.Password,
+            ApiKeyHeader = connection.Credentials.ApiKeyHeader,
+            ApiKey = connection.Credentials.ApiKey
+        };
+
+    public McpCredential? CreateCredential() => ToApplicationConnection().Credentials.Create(AuthenticationType);
 
     public override string ToString() => nameof(PendingMcpConnection);
 }

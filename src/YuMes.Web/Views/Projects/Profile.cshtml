@@ -16,7 +16,7 @@
         <partial name="_Toast" model="(notice, error)" />
     }
     <div class="panel">
-        <div class="panelhead studio-profile-hero flex-wrap border-0">
+        <profile-header>
             <div class="studio-person">
                 <span class="studio-icon">
                     @if (!string.IsNullOrWhiteSpace(project.LogoUrl) && YuMes.Web.ViewModels.Projects.ProjectForm.IsSafeLogo(project.LogoUrl))
@@ -28,19 +28,10 @@
             <div class="studio-row-actions">
                 <button class="btn studio-icon-button" type="button" data-project-dialog="project-edit-@project.Id" aria-label="Edit project" title="Edit project" aria-haspopup="dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
             </div>
-        </div>
+        </profile-header>
     </div>
-    <div class="integration-settings-layout">
-        <nav class="panel integration-settings-nav" aria-label="Project profile sections">
-            @foreach (var tab in tabs)
-            {
-                var icon = tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp";
-                <a asp-action="Profile" asp-route-id="@project.Id" asp-route-tab="@tab.ToLowerInvariant()"
-                   data-project-profile-tab="@tab.ToLowerInvariant()" aria-current="@(selected == tab ? "page" : null)">
-                    @await Html.PartialAsync("_SidebarIcon", icon)<span>@tab</span>
-                </a>
-            }
-        </nav>
+    <profile-layout>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Project profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Members" ? "users" : "tool-mcp", Url.Action("Profile", new { id = project.Id, tab = tab.ToLowerInvariant() })!, selected == tab, ProjectTab: tab.ToLowerInvariant())).ToArray()))
         <div>
             <div class="studio-profile-stack" data-project-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
@@ -91,14 +82,14 @@
     </section>
             </div>
             <div class="studio-profile-stack" data-project-profile-panel="integrations" hidden="@(selected != "Integrations")">
-                <section class="panel studio-profile-panel" aria-labelledby="project-integrations-heading">
+                <section class="panel studio-profile-panel project-integration-roster" aria-labelledby="project-integrations-heading">
                     <h2 id="project-integrations-heading">Integrations</h2>
                     <p class="studio-profile-description">Manage integrations available to this project, configure their credentials, and review their availability, expiration status, and tools.</p>
                     <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.Integrations.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
                 </section>
             </div>
         </div>
-    </div>
+    </profile-layout>
     @foreach (var member in Model.Members)
     {
         <dialog class="studio-profile-dialog" id="project-remove-@member.UserId" aria-labelledby="project-remove-title-@member.UserId">

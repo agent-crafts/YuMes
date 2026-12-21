@@ -61,7 +61,7 @@ public class AgentManagementTests
         const string list = "/studio/agents";
         const string create = list + "/new";
         var emptyList = await client.GetStringAsync(list);
-        Assert.Contains("No agents yet", emptyList);
+        Assert.Contains("No agents registered", emptyList);
         Assert.Contains("/css/agents.css", emptyList);
         Assert.Contains("id=\"main\" class=\"agent-studio-main\"", emptyList);
         Assert.Contains("class=\"panel studio-roster-header\"", emptyList);
@@ -119,7 +119,8 @@ public class AgentManagementTests
         var initialProfile = await client.GetStringAsync(profile);
         Assert.Contains("No published version yet", initialProfile);
         Assert.Contains($"href=\"{edit}\"", initialProfile);
-        Assert.Contains($"href=\"{delete}\"", initialProfile);
+        var managementProfile = await client.GetStringAsync($"{profile}?tab=management");
+        Assert.Contains($"href=\"{delete}\"", managementProfile);
         Assert.Contains($"data-playground-url=\"{profile}/playground\"", initialProfile);
         var editForm = await client.GetStringAsync(edit);
         Assert.Contains("Mira Chen", editForm);
@@ -181,7 +182,7 @@ public class AgentManagementTests
         Assert.Equal(HttpStatusCode.Redirect, secondDraft.StatusCode);
         Assert.Contains("<h2>Version 2</h2>", await client.GetStringAsync(versions));
 
-        var manage = await client.GetStringAsync(profile);
+        var manage = await client.GetStringAsync($"{profile}?tab=management");
         Assert.Contains("Prevent version activation without removing the agent or its configuration.", manage);
         Assert.Contains("Remove the agent from the roster.", manage);
         foreach (var action in new[] { "disable", "delete" })
@@ -209,13 +210,14 @@ public class AgentManagementTests
         Assert.Equal(profile, disabled.Headers.Location?.OriginalString);
         var disabledProfile = await client.GetStringAsync(profile);
         Assert.Contains("This agent is disabled.", disabledProfile);
-        Assert.Contains("Allow versions to be activated again.", disabledProfile);
+        var disabledManagement = await client.GetStringAsync($"{profile}?tab=management");
+        Assert.Contains("Allow versions to be activated again.", disabledManagement);
         using var profileUpdated = await PostAsync(client, edit, Token(editForm), "Mira Updated");
         Assert.Equal(HttpStatusCode.Redirect, profileUpdated.StatusCode);
         Assert.Equal(AgentStatus.Disabled, agent.Status);
 
         var enablePath = $"{profile}/enable";
-        Assert.Contains($"data-agent-dialog-link href=\"{enablePath}\"", disabledProfile);
+        Assert.Contains($"data-agent-dialog-link href=\"{enablePath}\"", disabledManagement);
         using var enableRequest = new HttpRequestMessage(HttpMethod.Get, enablePath);
         enableRequest.Headers.Add("X-YuMes-Agent-Dialog", "1");
         using var enableResponse = await client.SendAsync(enableRequest);
@@ -366,7 +368,7 @@ public class AgentManagementTests
         Assert.DoesNotContain("AGENT STUDIO / PROFILE", html);
         Assert.Matches("<a[^>]*studio-icon-button[^>]*aria-label=\"Edit profile\" title=\"Edit profile\"[^>]*><svg[\\s\\S]*?</svg>\\s*</a>", html);
         Assert.DoesNotContain($"href=\"{profile}/versions/new\"", html);
-        Assert.Contains("Coordinates release plans.", html);
+        Assert.Contains("Agent Configuration", html);
         Assert.Contains("Version 2", html);
         Assert.Contains("class=\"studio-metadata studio-published-stats\"", html);
         Assert.Matches("<dt>Model</dt>\\s*<dd>\\s*<code>published-model</code>\\s*</dd>", html);
