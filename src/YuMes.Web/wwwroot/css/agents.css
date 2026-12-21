@@ -84,8 +84,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border-radius: 999px;
-    padding: 3px 10px;
+    border-radius: 5px;
+    padding: 1px 6px;
     background: #edf0ed;
     color: #495951;
     font-size: 12px;
@@ -479,7 +479,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .tool-assigned-agents { margin-block-start: 8px; }
 .tool-assigned-agents .studio-icon { width: 28px; height: 28px; }
 .tool-assigned-agents .studio-icon svg { width: 16px; height: 16px; }
-.tool-assigned-agents .studio-pill { font-size: 11px; padding: 2px 6px; }
+.tool-assigned-agents .studio-pill { font-size: 11px; border-radius: 5px; padding: 1px 6px; }
 
 /* Shared compact catalog cards; leave specialized workspaces unchanged. */
 .studio-agent-card .studio-person { align-items: flex-start; gap: 8px; }
@@ -489,7 +489,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .studio-agent-card .studio-icon svg { width: 18px; height: 18px; }
 .studio-agent-card .studio-card-footer { gap: 4px 8px; align-items: center; }
 .studio-agent-card .studio-card-actions { gap: 6px; }
-.studio-agent-card .studio-pill, .studio-agent-card .studio-model-badge { font-size: 11px; padding: 2px 6px; }
+.studio-agent-card .studio-pill { font-size: 11px; border-radius: 5px; padding: 1px 6px; }
+.studio-agent-card .studio-model-badge { font-size: 11px; padding: 2px 6px; }
 .studio-agent-card .studio-card-actions .btn { min-height: var(--studio-card-control-height); padding: 3px 8px; font-size: 12px; font-weight: 500; }
 .studio-agent-card .studio-card-actions .btn.studio-icon-button { width: var(--studio-card-control-height); height: var(--studio-card-control-height); flex-basis: var(--studio-card-control-height); padding: 0; }
 .studio-agent-card .studio-card-actions .btn.studio-version-button { height: var(--studio-card-control-height); padding: 0 3px; }
