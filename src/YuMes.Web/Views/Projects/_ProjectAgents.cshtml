@@ -7,21 +7,23 @@
     {
         <p>No agents registered.</p>
     }
-    <ul class="grid grid-cols-1 gap-3 md:grid-cols-2" role="list" aria-label="Project agents">
+    <ul class="studio-card-grid mcp-server-grid project-mcp-server-grid" role="list" aria-label="Project agents">
         @foreach (var agent in Model)
         {
-            <li class="panel studio-agent-card">
+            <li class="panel studio-agent-card mcp-server-card">
                 <div class="studio-person">
                     <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
-                    <div>
-                        <h3><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
+                    <div class="mcp-server-identity">
+                        <h2><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h2>
                         <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
                     </div>
                 </div>
                 <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>
                 <div class="studio-card-footer">
+                    <div class="mcp-card-badges">
                     <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version {version}" : "No active version")</span>
                     <span class="studio-model-badge">@agent.ActiveToolCount active @(agent.ActiveToolCount == 1 ? "tool" : "tools")</span>
+                    </div>
                 </div>
             </li>
         }
