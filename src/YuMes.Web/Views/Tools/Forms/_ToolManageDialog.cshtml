@@ -1,0 +1,27 @@
+@model (YuMes.Application.Tools.Queries.ToolProfileResult Profile, string Operation)
+@using YuMes.Domain.Enums
+@{
+    var operation = Model.Operation;
+    var tool = Model.Profile.Tool;
+    var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
+}
+<shared-modal id="tool-manage-@operation" aria-labelledby="tool-manage-title-@operation">
+                <form class="studio-form" asp-action="Manage" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
+                    <input type="hidden" name="operation" value="@operation" />
+                    <partial name="_ModalHeading" model='new ModalModel($"tool-manage-title-{operation}", $"{operation} {tool.DisplayName}?", operation == "Delete" ? "trash" : "check")' />
+                    <div class="@(operation == "Enable" ? "studio-enable-message" : "studio-delete-message")">
+                        <p>@(operation == "Delete" ? "This tool will be removed from the catalog and cannot be executed. Its record is retained." : operation == "Enable" ? "Existing assignments and user permissions will apply within this project." : "This tool will no longer be available for execution in this project. Existing assignments and permissions are retained.")</p>
+                        <dl class="studio-metadata studio-confirmation-details">
+                            <div><dt>Name</dt><dd>@tool.DisplayName</dd></div>
+                        </dl>
+                    </div>
+                    <div class="studio-field studio-confirmation-field">
+                        <label for="tool-confirmation-@operation">Type the tool’s exact name to confirm</label>
+                        <input id="tool-confirmation-@operation" name="confirmationName" maxlength="100" required autocomplete="off" spellcheck="false" data-expected-name="@tool.DisplayName" autofocus />
+                    </div>
+                    <modal-footer>
+                        <button type="button" class="btn" data-tool-manage-close>Cancel</button>
+                        <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Confirm " + operation.ToLowerInvariant()) with { Variant = operation == "Enable" ? "primary" : "studio-danger" })' />
+                    </modal-footer>
+                </form>
+            </shared-modal>

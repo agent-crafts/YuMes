@@ -43,19 +43,7 @@
     </div>
     @if (owner)
     {
-    <shared-modal id="tool-edit-dialog" aria-labelledby="tool-edit-title">
-        <form class="studio-form" asp-action="Rename" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-            <partial name="_ModalHeading" model='new ModalModel("tool-edit-title", "Edit tool profile", "edit")' />
-            <div class="studio-field">
-                <label for="tool-display-name">Display name</label>
-                <input id="tool-display-name" name="displayName" value="@tool.DisplayName" maxlength="@YuMes.Domain.Entities.Tool.DisplayNameLimit" required autofocus />
-            </div>
-            <modal-footer>
-                <button type="button" class="btn" data-tool-edit-close>Cancel</button>
-                <partial name="_ActionButton" model="ActionButtonModel.Save()" />
-            </modal-footer>
-        </form>
-    </shared-modal>
+    <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
     @if (selected == "Overview")
     {
@@ -141,75 +129,12 @@
         </div>
         @foreach (var operation in new[] { statusAction, "Delete" }.Where(action => action == "Delete" ? owner : Model.CanManageStatus))
         {
-            <shared-modal id="tool-manage-@operation" aria-labelledby="tool-manage-title-@operation">
-                <form class="studio-form" asp-action="Manage" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-                    <input type="hidden" name="operation" value="@operation" />
-                    <partial name="_ModalHeading" model='new ModalModel($"tool-manage-title-{operation}", $"{operation} {tool.DisplayName}?", operation == "Delete" ? "trash" : "check")' />
-                    <div class="@(operation == "Enable" ? "studio-enable-message" : "studio-delete-message")">
-                        <p>@(operation == "Delete" ? "This tool will be removed from the catalog and cannot be executed. Its record is retained." : operation == "Enable" ? "Existing assignments and user permissions will apply within this project." : "This tool will no longer be available for execution in this project. Existing assignments and permissions are retained.")</p>
-                        <dl class="studio-metadata studio-confirmation-details">
-                            <div><dt>Name</dt><dd>@tool.DisplayName</dd></div>
-                        </dl>
-                    </div>
-                    <div class="studio-field studio-confirmation-field">
-                        <label for="tool-confirmation-@operation">Type the tool’s exact name to confirm</label>
-                        <input id="tool-confirmation-@operation" name="confirmationName" maxlength="100" required autocomplete="off" spellcheck="false" data-expected-name="@tool.DisplayName" autofocus />
-                    </div>
-                    <modal-footer>
-                        <button type="button" class="btn" data-tool-manage-close>Cancel</button>
-                        <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Confirm " + operation.ToLowerInvariant()) with { Variant = operation == "Enable" ? "primary" : "studio-danger" })' />
-                    </modal-footer>
-                </form>
-            </shared-modal>
+            <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
         }
         @if (owner)
         {
-        <shared-modal id="user-permissions-dialog" aria-labelledby="user-permissions-title">
-            <form class="studio-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-                <partial name="_ModalHeading" model='new ModalModel("user-permissions-title", "Edit user permissions", "edit")' />
-                <fieldset class="studio-fieldset">
-                    <legend class="tool-secondary-legend">Allowed user roles</legend>
-                    <div class="tool-permissions-grid">
-                        @foreach (var role in Enum.GetValues<YuMes.Domain.Enums.UserRole>())
-                        {
-                            <label class="tool-permission-option"><input type="checkbox" name="roles" value="@role" checked="@tool.AllowedUserRoles.Contains(role)" /><span>@role</span></label>
-                        }
-                    </div>
-                </fieldset>
-                <modal-footer>
-                    <button type="button" class="btn" data-user-permissions-close>Cancel</button>
-                    <partial name="_ActionButton" model="ActionButtonModel.Save()" />
-                </modal-footer>
-            </form>
-        </shared-modal>
-        <shared-modal id="tool-permissions-dialog" aria-labelledby="tool-permissions-title">
-            <form class="studio-form project-assign-body" asp-action="Permissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
-                <partial name="_ModalHeading" model='new ModalModel("tool-permissions-title", "Edit assigned agents", "edit")' />
-                <p>Choose which agents can access this tool.</p>
-                <div class="project-member-search">
-                    <div class="studio-field">
-                        <label class="tool-agent-search-label" for="tool-agent-search">Available agents</label>
-                        <input id="tool-agent-search" type="search" placeholder="Enter name or role" data-agent-search-input />
-                    </div>
-                    <button class="btn primary studio-icon-button" type="button" aria-label="Search" title="Search" data-agent-search-button>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
-                    </button>
-                </div>
-                <div data-agent-selection>
-                    @foreach (var id in tool.AssignedAgentIds)
-                    {
-                        <input type="hidden" name="agentIds" value="@id" />
-                    }
-                </div>
-                <div data-member-search-results data-search-url="@Url.Action("SearchAgents", new { id = tool.Id })" aria-live="polite">
-                    <p class="tool-search-message">Search by name or role to find agents.</p>
-                </div>
-                <modal-footer>
-                    <button type="button" class="btn" data-tool-permissions-close>Cancel</button>
-                    <partial name="_ActionButton" model="ActionButtonModel.Save()" />
-                </modal-footer>
-            </form>
-        </shared-modal>
+        <partial name="~/Views/Tools/Forms/_ToolUserPermissionsDialog.cshtml" model="Model" />
+        <partial name="~/Views/Tools/Forms/_ToolPermissionsDialog.cshtml" model="Model" />
         }
     }
     else if (selected == "About")

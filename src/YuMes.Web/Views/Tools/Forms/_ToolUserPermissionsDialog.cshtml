@@ -1,0 +1,24 @@
+@model YuMes.Application.Tools.Queries.ToolProfileResult
+@using YuMes.Domain.Enums
+@{
+    var tool = Model.Tool;
+    var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
+}
+<shared-modal id="user-permissions-dialog" aria-labelledby="user-permissions-title">
+            <form class="studio-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" method="post" data-tool-save>
+                <partial name="_ModalHeading" model='new ModalModel("user-permissions-title", "Edit user permissions", "edit")' />
+                <fieldset class="studio-fieldset">
+                    <legend class="tool-secondary-legend">Allowed user roles</legend>
+                    <div class="tool-permissions-grid">
+                        @foreach (var role in Enum.GetValues<YuMes.Domain.Enums.UserRole>())
+                        {
+                            <label class="tool-permission-option"><input type="checkbox" name="roles" value="@role" checked="@tool.AllowedUserRoles.Contains(role)" /><span>@role</span></label>
+                        }
+                    </div>
+                </fieldset>
+                <modal-footer>
+                    <button type="button" class="btn" data-user-permissions-close>Cancel</button>
+                    <partial name="_ActionButton" model="ActionButtonModel.Save()" />
+                </modal-footer>
+            </form>
+        </shared-modal>
