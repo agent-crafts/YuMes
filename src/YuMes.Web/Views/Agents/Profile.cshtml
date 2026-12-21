@@ -63,6 +63,8 @@
                 </div>
             </section>
 
+            <partial name="_AgentManagementCards" model="Model" />
+
             <section class="panel studio-profile-panel" aria-labelledby="capabilities-heading">
                 <div class="studio-profile-panel-heading"><h2 id="capabilities-heading">Capabilities</h2><span class="studio-pill">Not tracked</span></div>
                 <dl class="studio-capabilities">
@@ -88,27 +90,7 @@
         }
         @if (selected == "Management")
         {
-            <section class="panel studio-profile-panel" aria-labelledby="manage-heading">
-                <h2 id="manage-heading">Manage agent</h2>
-                <div class="studio-profile-management">
-                    <div>
-                        @if (disabled)
-                        {
-                            <p>Allow versions to be activated again. Existing settings and version history are kept.</p>
-                            <a class="btn" asp-action="Enable" asp-route-id="@Model.Id" data-agent-dialog-link>Enable agent</a>
-                        }
-                        else
-                        {
-                            <p>Prevent version activation without removing the agent or its configuration.</p>
-                            <a class="btn" asp-action="Disable" asp-route-id="@Model.Id" data-agent-dialog-link>Disable agent</a>
-                        }
-                    </div>
-                    <div>
-                        <p>Remove the agent from the roster. Its record and version history are retained.</p>
-                        <a class="btn studio-danger-link" asp-action="Delete" asp-route-id="@Model.Id" data-agent-dialog-link>Delete agent</a>
-                    </div>
-                </div>
-            </section>
+            <partial name="_AgentManagementCards" model="Model" />
         }
         </div>
     </profile-layout>
