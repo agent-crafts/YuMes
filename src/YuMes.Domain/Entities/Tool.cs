@@ -27,7 +27,7 @@ public sealed class Tool : Base
     public string Description { get; private set; }
     public string? InputSchema { get; private set; }
     public ToolType Type { get; private set; }
-    public bool IsActive { get; private set; } = true
+    public bool IsActive { get; private set; } = true;
 
     public static Tool Create(string name, string displayName, string description, ToolType type, string? inputSchema = null)
         => new(name, displayName, description, type, inputSchema);
