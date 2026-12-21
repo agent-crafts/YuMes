@@ -27,14 +27,14 @@ public sealed class Tool : Base
     public string Description { get; private set; }
     public string? InputSchema { get; private set; }
     public ToolType Type { get; private set; }
-    public DateTimeOffset? DeletedAtUtc { get; private set; }
+    public bool IsActive { get; private set; } = true
 
     public static Tool Create(string name, string displayName, string description, ToolType type, string? inputSchema = null)
         => new(name, displayName, description, type, inputSchema);
 
     public void Rename(string displayName)
     {
-        if (DeletedAtUtc is not null) throw new InvalidOperationException("Tool is deleted.");
+        if (!IsActive) throw new InvalidOperationException("Tool is deleted.");
         var validated = Agent.ValidateText(displayName, DisplayNameLimit, nameof(displayName));
         if (DisplayName == validated) return;
         DisplayName = validated;
@@ -43,7 +43,7 @@ public sealed class Tool : Base
 
     public void SetInputSchema(string inputSchema)
     {
-        if (DeletedAtUtc is not null) throw new InvalidOperationException("Tool is deleted.");
+        if (!IsActive) throw new InvalidOperationException("Tool is deleted.");
         var schema = ValidateInputSchema(inputSchema);
         if (InputSchema == schema) return;
         InputSchema = schema;
@@ -68,7 +68,7 @@ public sealed class Tool : Base
 
     public void GrantPermission(Guid agentId)
     {
-        if (DeletedAtUtc is not null) throw new InvalidOperationException("Tool is deleted.");
+        if (!IsActive) throw new InvalidOperationException("Tool is deleted.");
         if (agentId == Guid.Empty) throw new ArgumentOutOfRangeException(nameof(agentId));
         if (IsAllowed(agentId)) return;
         _permissions.Add(AgentTool.Create(Id, agentId));
@@ -77,7 +77,7 @@ public sealed class Tool : Base
 
     public void RevokePermission(Guid agentId)
     {
-        if (DeletedAtUtc is not null) throw new InvalidOperationException("Tool is deleted.");
+        if (!IsActive) throw new InvalidOperationException("Tool is deleted.");
         var permission = _permissions.SingleOrDefault(p => p.AgentId == agentId);
         if (permission is null) return;
         _permissions.Remove(permission);
@@ -89,7 +89,7 @@ public sealed class Tool : Base
 
     public void SetUserPermissions(IEnumerable<UserRole> roles)
     {
-        if (DeletedAtUtc is not null) throw new InvalidOperationException("Tool is deleted.");
+        if (!IsActive) throw new InvalidOperationException("Tool is deleted.");
         var desired = roles.ToHashSet();
         if (desired.Any(role => !Enum.IsDefined(role))) throw new ArgumentException("Invalid user role.");
         if (desired.SetEquals(_userPermissions.Select(p => p.Role))) return;
@@ -101,7 +101,7 @@ public sealed class Tool : Base
 
     public void RestoreNativeRegistration(string displayName, string description, string inputSchema)
     {
-        if (Type != ToolType.Native || DeletedAtUtc is null)
+        if (Type != ToolType.Native || IsActive)
             throw new InvalidOperationException("Only deleted native tools can be registered again.");
 
         var validatedName = Agent.ValidateText(displayName, DisplayNameLimit, nameof(displayName));
@@ -113,14 +113,14 @@ public sealed class Tool : Base
         InputSchema = validatedSchema;
         _permissions.Clear();
         _userPermissions.Clear();
-        DeletedAtUtc = null;
+        IsActive = true;
         MarkUpdated();
     }
 
     public void SoftDelete()
     {
-        if (DeletedAtUtc is not null) return;
+        if (!IsActive) return;
+        IsActive = false;
         MarkUpdated();
-        DeletedAtUtc = UpdatedAtUtc;
     }
 }
