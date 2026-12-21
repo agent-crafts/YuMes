@@ -18,7 +18,7 @@ public sealed class ToolsController(ISender sender) : Controller
     public async Task<IActionResult> Index(CancellationToken token, ToolType type = ToolType.Mcp, Guid? serverId = null, Guid? projectId = null)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(type)) return BadRequest();
-        var result = await sender.Send(new GetScopedToolCatalogQuery(type, serverId, projectId, User.IsInRole("Owner")), token);
+        var result = await sender.Send(new GetToolCatalogQuery(type, serverId, projectId, User.IsInRole("Owner")), token);
         if (result is null) return NotFound();
         ViewData["ToolProject"] = result.Project;
         ViewData["ToolSyncAvailability"] = result.SyncAvailability;
@@ -47,7 +47,7 @@ public sealed class ToolsController(ISender sender) : Controller
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Profile(Guid id, CancellationToken token, Guid? projectId = null)
     {
-        var result = await sender.Send(new GetScopedToolProfileQuery(id, projectId, User.IsInRole("Owner")), token);
+        var result = await sender.Send(new GetToolProfileQuery(id, projectId, User.IsInRole("Owner")), token);
         if (result is null) return NotFound();
         ViewData["ToolProject"] = result.Project;
         return View(result.Profile);
