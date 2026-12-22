@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import days from '../../.generated/days.json';
 import sections from '../../.generated/sidebar.json';
@@ -31,14 +31,18 @@ function JourneyIcon({id}:{id?:string}){
 
 export default function HandbookHome({onSelect}:{onSelect:(day:Day)=>void}){
  const base=useBaseUrl('/');
+ const [collapsed,setCollapsed]=useState<string[]>([]);
+ const toggle=(id:string)=>setCollapsed(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id]);
  return <article className="handbook-home"><header className="handbook-hero"><div className="handbook-hero-copy"><small className="eyebrow">YUMES LEARNING HUB</small><h1>{intro.title}</h1><p>{intro.description}</p><div className="handbook-hero-actions"><button type="button" onClick={()=>document.getElementById('handbook-journey')?.scrollIntoView({behavior:'smooth',block:'start'})}>→ Explore roadmap</button><a href="https://github.com/agent-crafts/YuMes" target="_blank" rel="noopener noreferrer">⌘ Open YuMes</a></div></div><svg className="handbook-hero-art" viewBox="0 0 600 250" fill="none" aria-hidden="true"><defs><pattern id="hero-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" stroke="currentColor" strokeOpacity=".12"/></pattern><radialGradient id="hero-glow"><stop stopColor="currentColor" stopOpacity=".24"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></radialGradient></defs><rect width="600" height="250" fill="url(#hero-grid)"/><ellipse cx="340" cy="125" rx="270" ry="160" fill="url(#hero-glow)"/><g stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5"><path d="M105 48 250 22 390 65 490 118 545 210 420 207 235 220 90 210 180 120 105 48M250 22 180 120 320 125 390 65M250 22 320 125 490 118 420 207 320 125 235 220 180 120M90 210 235 220 420 207 545 210"/></g>{[[105,48],[250,22],[390,65],[490,118],[545,210],[420,207],[235,220],[90,210],[180,120]].map(([x,y])=><g key={x}><circle cx={x} cy={y} r="10" fill="var(--hero-node)" stroke="currentColor" strokeOpacity=".8"/><circle cx={x} cy={y} r="3.5" fill="currentColor"/></g>)}<circle cx="320" cy="125" r="34" fill="var(--hero-node)" stroke="currentColor"/><circle cx="320" cy="125" r="14" fill="currentColor"/><path d="M302 125h36M320 107v36" stroke="var(--hero-node)" strokeWidth="1.5"/></svg></header><h2 id="handbook-journey">Learning Journey</h2><div className="handbook-sections">{sections.map(section=>{
  const id=section.id.slice(0,2);
  const topics=section.topics.filter(topic=>topic.day!=null);
+ const open=!collapsed.includes(section.id);
+ const itemsId=`journey-${section.id}-topics`;
  return <section className="journey-card" key={section.id}>
   <header className="journey-card-header">
-   <div className="journey-card-title"><JourneyIcon id={id}/><h3>{section.title}</h3></div><p>{disciplineDescriptions[id]}</p>
+   <h3><button type="button" className="journey-card-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><JourneyIcon id={id}/><span>{section.title}</span><svg className="journey-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?"m6 9 6 6 6-6":"m9 6 6 6-6 6"}/></svg></button></h3><p>{disciplineDescriptions[id]}</p>
   </header>
-  <ul className="journey-topics">{topics.map(topic=>{
+  <ul className="journey-topics" id={itemsId} hidden={!open}>{topics.map(topic=>{
    const day=days.find(d=>d.number===topic.day);
    return <li key={topic.id}><button type="button" disabled={!day} onClick={()=>{if(day)onSelect(day)}}><span className="journey-topic-icon"><JourneyIcon/></span><span className="home-topic"><strong>{topic.title}</strong>{topic.subtitle&&<small>{topic.subtitle}</small>}</span></button></li>;
   })}</ul>

@@ -237,3 +237,10 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .journey-topics .home-topic{flex:1;gap:3px;padding-top:3px;overflow-wrap:anywhere}
 .studio .journey-topics .home-topic strong{font-size:13px;line-height:1.4}
 .studio .journey-topics .home-topic small{margin:0;font-size:11px}
+
+.studio .journey-card-header .journey-card-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:0;margin:0 0 3px;border:0;background:transparent;font-size:inherit;font-weight:inherit;line-height:inherit;text-align:left}
+.studio .journey-card-header .journey-card-toggle:hover{color:var(--accent);background:transparent}
+.studio .journey-card-toggle>span{flex:1;min-width:0}
+.studio .journey-card-toggle>svg{width:18px;height:18px;flex:0 0 18px;color:var(--accent)}
+.studio .journey-card-toggle>.journey-card-chevron{width:14px;height:14px;flex-basis:14px;color:var(--muted)}
+.studio .journey-topics[hidden]{display:none}
