@@ -31,8 +31,10 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- Fictional project scenarios for FDE demonstrations.
-INSERT INTO projects (id, name, description, logo_url, is_active, created_at_utc)
-SELECT md5('yumes-workspace-project-' || n)::uuid, name, description, NULL, true,
+INSERT INTO projects (id, name, description, logo_url, project_manager_id, is_active, created_at_utc)
+SELECT md5('yumes-workspace-project-' || n)::uuid, name, description,
+       'https://api.dicebear.com/9.x/initials/svg?seed=' || name,
+       (SELECT id FROM users WHERE id = md5('yumes-workspace-user-' || CASE WHEN n IN (1,4) THEN 1 WHEN n IN (2,5) THEN 6 ELSE 11 END)::uuid), true,
        now() - interval '4 months' + n * interval '7 days'
 FROM (VALUES
     (1, 'YuMes', 'Human-led agentic workspace for Forward Deployed Engineers.'),
@@ -42,6 +44,36 @@ FROM (VALUES
     (5, 'Pulse', 'Engineering analytics and delivery reporting.'),
     (6, 'Horizon', 'AI-assisted customer onboarding and workflow automation.')
 ) data(n, name, description)
+ON CONFLICT DO NOTHING;
+
+-- Assign demo managers and generated initials project logos on initial insert.
+-- Project membership roles: User=1, ProjectManager=2.
+INSERT INTO project_members (id, project_id, user_id, role, created_at_utc)
+SELECT md5('yumes-workspace-membership-' || p.n || '-' || u.n)::uuid,
+       p.id, u.id, CASE WHEN u.n = p.manager THEN 2 ELSE 1 END, now()
+FROM (VALUES (1,1),(2,6),(3,11),(4,1),(5,6),(6,11)) AS mapping(n,manager)
+JOIN projects p0 ON p0.id = md5('yumes-workspace-project-' || mapping.n)::uuid
+CROSS JOIN LATERAL (SELECT mapping.n, mapping.manager, p0.id) p
+CROSS JOIN generate_series(1,15) AS numbers(n)
+JOIN users u0 ON u0.id = md5('yumes-workspace-user-' || numbers.n)::uuid
+CROSS JOIN LATERAL (SELECT numbers.n, u0.id) u
+WHERE u.n = p.manager OR (u.n NOT IN (1,6,11) AND mod(u.n+p.n,5) IN (0,1))
+ON CONFLICT DO NOTHING;
+
+-- Project integrations: authenticated servers remain disabled until credentials are configured.
+INSERT INTO project_mcp_servers (id, project_id, mcp_server_id, is_enabled, settings, created_at_utc)
+SELECT md5('yumes-demo-project-mcp-' || mapping.n || '-' || mapping.server)::uuid,
+       p.id, s.id, s.is_active AND s.authentication_type = 0, '{}', now()
+FROM (VALUES
+    (1,'microsoft-learn'),(1,'github'),(1,'context7'),(1,'jira'),
+    (2,'github'),(2,'deepwiki'),(2,'microsoft-learn'),
+    (3,'postman'),(3,'github'),(3,'basic'),
+    (4,'cloudflare'),(4,'github'),(4,'jira'),
+    (5,'supabase'),(5,'exa'),(5,'github'),
+    (6,'astro'),(6,'context7'),(6,'exa')
+) mapping(n,server)
+JOIN projects p ON p.id = md5('yumes-workspace-project-' || mapping.n)::uuid
+JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || mapping.server)::uuid
 ON CONFLICT DO NOTHING;
 
 COMMIT;
