@@ -22,10 +22,9 @@ Milestones describe intended outcomes and provide a basis for reviewing progress
 
 ### M01 — Agent Foundation
 
-**Outcome:** Configure and run specialized agents using authorized capabilities.
+**Outcome:** Establish a reliable foundation for defining, configuring, versioning, testing and executing specialized agents within authorized project boundaries.
 
-- Existing: agent catalog, disciplines, versions, model configuration, project availability, native and MCP tools, Playground and SDK runtime.
-- Remaining hardening: assess controlled draft testing, dependency security, configuration reproducibility and runtime limitations.
+This milestone covers the core agent components, runtime, lifecycle management and execution controls. Completion requires validating the component checklist below and addressing essential gaps in draft testing, configuration reproducibility, runtime reliability and dependency security.
 
 #### Component review checklist
 
