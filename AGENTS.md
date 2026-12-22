@@ -46,12 +46,10 @@ Follow existing feature conventions, dependency injection, nullable reference ty
 
 ## Persistence
 
-- Use EF Core, PostgreSQL, repository contracts and `IUnitOfWork` for data access and transactional persistence.
-- Use EF Plus Query Future to batch independent reads when appropriate and minimize database round trips.
+- Use EF Core and PostgreSQL for persistence.
 - Preserve persisted data compatibility and existing enum values.
-- Include reviewed EF Core migrations and model snapshots with schema changes. Never rewrite applied migrations.
+- Never rewrite applied migrations.
 - Never automatically apply migrations on startup or modify shared databases without authorization.
-- Follow the [PostgreSQL demo setup](docs/postgresql.md) and use synthetic data for local development.
 
 ## Validation
 
@@ -84,6 +82,7 @@ dotnet test YuMes.slnx --no-build
 Discover and apply relevant repository-local skills from `.agents/skills/` based on the task.
 
 - [`application-development`](.agents/skills/application-development/SKILL.md): Required for implementing or modifying application use cases.
+- [`persistence-development`](.agents/skills/persistence-development/SKILL.md): Required for implementing or modifying persistence, database mappings, migrations or demo data.
 - [`web-development`](.agents/skills/web-development/SKILL.md): Required for implementing or modifying the Web layer.
 - [`ui-ux-pro-max`](.agents/skills/ui-ux-pro-max/SKILL.md): Required for UI and UX changes.
 - [`native-tool-development`](.agents/skills/native-tool-development/SKILL.md): Required for implementing or modifying native tools.
