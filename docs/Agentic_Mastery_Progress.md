@@ -4,6 +4,8 @@ Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
+- Engineering update (2026-12-22): Departments empty state reuses the Agents catalog's centered primary action layout, existing department directory icon and create dialog. No business, persistence, authorization or JavaScript changes; CI and live visual verification pending. Knowledge and Demonstrated Mastery unchanged.
+
 - Engineering update (2026-12-22): Renamed the final fresh-baseline migration from `20261217160000_initMigrations` to `20261217160000_initTeamMembers`, including the EF migration ID/class, fixture guidance and migration-order regression. Eleven-migration baseline, unchanged schema, target model and final snapshot. [CI #1124](https://github.com/agent-crafts/YuMes/actions/runs/51008790245) passed on `17fea05`: solution build, all eleven migrations on disposable PostgreSQL, and all 206 tests (zero failures/skips). Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-22): Added explicitly labeled synthetic Agent Profile Usage and Executions previews using existing profile navigation. Usage includes overview, trends, tools, models, skills and projects; execution history includes expandable example traces and period/project/version/status filters. No telemetry service, persistence, MAF runtime, permissions or live metrics changed. Node fixture checks passed for all six usage screens, filters and execution trace rendering; .NET CI and live visual verification pending. Knowledge and Demonstrated Mastery unchanged.
