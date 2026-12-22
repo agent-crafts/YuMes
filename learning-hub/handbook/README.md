@@ -1,4 +1,4 @@
-# GH-600 Agentic AI Engineering Handbook
+# YuMes — FDE & Agentic AI Engineering Handbook
 
 From fundamentals to production-grade agentic systems with C# and .NET.
 
@@ -38,7 +38,7 @@ See the [Learning Hub specification and agent handoff](../README.md) and [Day 01
 
 ## Handbook standard
 
-This handbook serves software engineers, architects, technical leads and GH-600 candidates. Chapters combine precise definitions, deep technical explanations, production trade-offs, original scenario-based architecture reviews and verified YuMes examples. See [authoring instructions](AGENTS.md) for formatting, evidence and progress rules.
+This handbook serves software engineers, architects, technical leads and Forward Deployed Engineers (FDEs). Chapters combine precise definitions, deep technical explanations, production trade-offs, original scenario-based architecture reviews and verified YuMes examples. See [authoring instructions](AGENTS.md) for formatting, evidence and progress rules.
 
 ## Shared material
 
