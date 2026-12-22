@@ -36,9 +36,9 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<Guid>("DepartmentId")
+                    b.Property<Guid>("DisciplineId")
                         .HasColumnType("uuid")
-                        .HasColumnName("department_id");
+                        .HasColumnName("discipline_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
@@ -62,9 +62,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnName("normalized_name")
                         .HasComputedColumnSql("lower(name)", true);
 
-                    b.Property<int>("Role")
-                        .HasColumnType("integer")
-                        .HasColumnName("role");
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone")
@@ -77,8 +74,8 @@ namespace YuMes.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_agents");
 
-                    b.HasIndex("DepartmentId")
-                        .HasDatabaseName("ix_agents_department_id");
+                    b.HasIndex("DisciplineId")
+                        .HasDatabaseName("ix_agents_discipline_id");
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
@@ -202,7 +199,7 @@ namespace YuMes.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("YuMes.Domain.Entities.Department", b =>
+            modelBuilder.Entity("YuMes.Domain.Entities.Discipline", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -241,9 +238,9 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnName("updated_by");
 
                     b.HasKey("Id")
-                        .HasName("pk_departments");
+                        .HasName("pk_disciplines");
 
-                    b.ToTable("departments", (string)null);
+                    b.ToTable("disciplines", (string)null);
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.McpServer", b =>
@@ -634,9 +631,9 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<Guid>("DepartmentId")
+                    b.Property<Guid>("DisciplineId")
                         .HasColumnType("uuid")
-                        .HasColumnName("department_id");
+                        .HasColumnName("discipline_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
@@ -685,7 +682,7 @@ namespace YuMes.Infrastructure.Migrations
 
                     b.HasIndex("AgentId");
 
-                    b.HasIndex("DepartmentId");
+                    b.HasIndex("DisciplineId");
 
                     b.HasIndex("ProjectId");
 
@@ -987,9 +984,9 @@ namespace YuMes.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("YuMes.Domain.Entities.Department", null)
+                    b.HasOne("YuMes.Domain.Entities.Discipline", null)
                         .WithMany()
-                        .HasForeignKey("DepartmentId")
+                        .HasForeignKey("DisciplineId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1015,9 +1012,9 @@ namespace YuMes.Infrastructure.Migrations
 
             modelBuilder.Entity("YuMes.Domain.Entities.Agent", b =>
                 {
-                    b.HasOne("YuMes.Domain.Entities.Department", null)
+                    b.HasOne("YuMes.Domain.Entities.Discipline", null)
                         .WithMany()
-                        .HasForeignKey("DepartmentId")
+                        .HasForeignKey("DisciplineId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

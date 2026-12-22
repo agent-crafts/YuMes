@@ -6,14 +6,12 @@ namespace YuMes.Web.ViewModels.Agents;
 
 public sealed class AgentForm
 {
-    [Required, Display(Name = "Department")]
-    public Guid? DepartmentId { get; set; }
+    [Required, Display(Name = "Discipline")]
+    public Guid? DisciplineId { get; set; }
 
     [Required, StringLength(Agent.NameLimit), RegularExpression(@"[^\x00]*")]
     public string Name { get; set; } = "";
 
-    [Required, EnumDataType(typeof(AgentRole))]
-    public AgentRole? Role { get; set; }
 
     [StringLength(Agent.DescriptionLimit), RegularExpression(@"[^\x00]*")]
     public string? Description { get; set; }

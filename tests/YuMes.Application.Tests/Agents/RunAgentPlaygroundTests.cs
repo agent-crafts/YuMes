@@ -14,21 +14,11 @@ namespace YuMes.Application.Tests.Agents;
 public class RunAgentPlaygroundTests
 {
     [Theory]
-    [InlineData(AgentRole.ProductManager, true)]
-    [InlineData(AgentRole.ProductManager, false)]
-    [InlineData(AgentRole.Designer, true)]
-    [InlineData(AgentRole.Designer, false)]
-    [InlineData(AgentRole.SoftwareEngineer, true)]
-    [InlineData(AgentRole.SoftwareEngineer, false)]
-    [InlineData(AgentRole.QaEngineer, true)]
-    [InlineData(AgentRole.QaEngineer, false)]
-    [InlineData(AgentRole.DevOpsEngineer, true)]
-    [InlineData(AgentRole.DevOpsEngineer, false)]
-    [InlineData(AgentRole.SecurityAnalyst, true)]
-    [InlineData(AgentRole.SecurityAnalyst, false)]
-    public async Task Only_assigned_agents_receive_the_explicitly_allowed_tool(AgentRole role, bool allowed)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_assigned_agents_receive_the_explicitly_allowed_tool(bool allowed)
     {
-        var agent = Agent.Create("Test agent", role, null, Guid.NewGuid());
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
@@ -52,7 +42,7 @@ public class RunAgentPlaygroundTests
     [Fact]
     public async Task Disabled_agent_cannot_run()
     {
-        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
 
         var runtime = new CapturingRuntime();
@@ -68,7 +58,7 @@ public class RunAgentPlaygroundTests
     [Fact]
     public async Task Version_change_prevents_replaying_history()
     {
-        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         var active = agent.AddDraft("Test instructions", "test-model", 0.2m);
         agent.Activate(active);
         var runtime = new CapturingRuntime();

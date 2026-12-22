@@ -2,7 +2,7 @@
 
 .agent-studio {
     --studio-padding: clamp(16px, 3vw, 26px);
-    --studio-card-padding: 16px;
+    --studio-card-padding: 12px;
     --studio-card-control-height: 30px;
     --studio-card-gap: 8px;
     overflow-wrap: anywhere;
@@ -23,7 +23,7 @@
 .studio-add-agent { margin-inline-start: auto; }
 .studio-roster-controls { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
 .studio-roster-controls > span { white-space: nowrap; }
-.studio-role-filter { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); }
+.studio-discipline-filter { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); }
 .studio-back, .studio-link { display: inline-flex; align-items: center; min-height: 34px; color: var(--green); font-weight: 600; }
 .studio-back { margin-block-end: 10px; }
 .studio-back:hover, .studio-link:hover, .studio-person a:hover { text-decoration: underline; }

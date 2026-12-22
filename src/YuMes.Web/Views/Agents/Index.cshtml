@@ -3,7 +3,7 @@
 @using YuMes.Web.ViewModels.Shared
 @using YuMes.Web.ViewModels.Agents
 @using YuMes.Web.ViewModels.Authentication
-@using YuMes.Web.ViewModels.Departments
+@using YuMes.Web.ViewModels.Disciplines
 @using YuMes.Web.ViewModels.Integrations
 @using YuMes.Web.ViewModels.Projects
 @using YuMes.Web.ViewModels.Teams
@@ -12,9 +12,8 @@
     var project = ViewData["AgentProject"] as YuMes.Domain.Entities.Project;
     var toolCounts = ViewData["ProjectAgentToolCounts"] as IReadOnlyDictionary<Guid, int>;
     var activeCount = Model.Count(agent => agent.Status == AgentStatus.Active);
-    static string RoleLabel(AgentRole role) => role.GetDisplayName();
-    var roles = Model.Select(agent => agent.Role).Distinct().OrderBy(RoleLabel, StringComparer.CurrentCultureIgnoreCase);
-    var agents = Model.OrderBy(agent => RoleLabel(agent.Role), StringComparer.CurrentCultureIgnoreCase)
+    var disciplines = Model.Select(agent => agent.DisciplineName).Distinct().OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase);
+    var agents = Model.OrderBy(agent => agent.DisciplineName, StringComparer.CurrentCultureIgnoreCase)
         .ThenBy(agent => agent.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(agent => agent.Id);
 }
 <section class="agent-studio" aria-labelledby="agents-heading">
@@ -49,7 +48,7 @@
             <strong>No agents registered</strong>
             @if (User.IsInRole("Owner"))
             {
-                <p>Add an agent to define its role, then open its profile to create the first draft.</p>
+                <p>Add an agent to assign its discipline, then open its profile to create the first draft.</p>
                 <a class="btn primary" asp-action="Create" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "agents") Add agent</a>
             }
         </div>    }
@@ -60,11 +59,11 @@
                 <h2 id="roster-heading">Agent Catalog</h2>
                 <div class="studio-roster-controls">
                     <span role="status" data-agent-roster-count>@activeCount enabled · @(Model.Count - activeCount) disabled</span>
-                    <select class="studio-role-filter" aria-label="Filter agents by role" aria-controls="studio-card-grid" data-agent-role-filter hidden>
-                        <option value="">All roles</option>
-                        @foreach (var role in roles)
+                    <select class="studio-discipline-filter" aria-label="Filter agents by discipline" aria-controls="studio-card-grid" data-agent-discipline-filter hidden>
+                        <option value="">All disciplines</option>
+                        @foreach (var discipline in disciplines)
                         {
-                            <option value="@role">@RoleLabel(role)</option>
+                            <option value="@discipline">@discipline</option>
                         }
                     </select>
                 </div>
@@ -73,12 +72,12 @@
                 @foreach (var agent in agents)
                 {
                     var versionLabel = agent.ActiveVersionNumber is int number ? $"Published version {number}" : "No published version";
-                    <li class="panel studio-agent-card" data-agent-role="@agent.Role" data-agent-status="@agent.Status">
+                    <li class="panel studio-agent-card" data-agent-discipline="@agent.DisciplineName" data-agent-status="@agent.Status">
                         <div class="studio-person">
-                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
+                            <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                             <div>
                                 <h3><a asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
-                                <p class="studio-card-role">@RoleLabel(agent.Role)</p>
+                                <p class="studio-card-role">@agent.DisciplineName</p>
                             </div>
                         </div>
                         <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>

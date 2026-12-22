@@ -33,7 +33,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
             var member = result.Members.SingleOrDefault(m => m.Id == memberId);
             if (member is null) return NotFound();
             form = new TeamMemberForm { Name = member.Name, Icon = member.Icon,
-                AgentId = member.AgentId, DepartmentId = member.DepartmentId, ReportsToId = member.ReportsToId,
+                AgentId = member.AgentId, DisciplineId = member.DisciplineId, ReportsToId = member.ReportsToId,
                 Description = member.Description, AdditionalInstructions = await directory.GetAdditionalInstructionsAsync(memberId, token) };
         }
         var page = new TeamMemberEditPage(id, form, result, await sender.Send(new ListAgentsQuery(), token));
@@ -57,7 +57,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
     public Task<IActionResult> Create([FromForm] TeamMemberForm form,
         [FromServices] CreateTeamMemberHandler handler, CancellationToken token) =>
         SaveAsync(null, form, () => handler.HandleAsync(new(form.Name, form.Icon,
-            form.AgentId, form.DepartmentId, form.ReportsToId, form.Description, form.AdditionalInstructions), token), token);
+            form.AgentId, form.DisciplineId, form.ReportsToId, form.Description, form.AdditionalInstructions), token), token);
 
     [HttpPost]
     [Authorize(Policy = YuMesAuthentication.TeamDirectoryPolicy)]
@@ -65,7 +65,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
         [FromServices] UpdateTeamMemberHandler handler, CancellationToken token) =>
         id == Guid.Empty ? Task.FromResult<IActionResult>(BadRequest()) :
             SaveAsync(id, form, () => handler.HandleAsync(new(id, form.Name, form.Icon,
-                form.AgentId, form.DepartmentId, form.ReportsToId, form.Description, form.AdditionalInstructions), token), token);
+                form.AgentId, form.DisciplineId, form.ReportsToId, form.Description, form.AdditionalInstructions), token), token);
 
     [HttpPost]
     [Authorize(Policy = YuMesAuthentication.TeamDirectoryPolicy)]
@@ -76,7 +76,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
     private async Task<IActionResult> SaveAsync(Guid? id, TeamMemberForm form, Func<Task<TeamMemberSaveResult>> save, CancellationToken token)
     {
         if (form.AgentId == Guid.Empty) ModelState.AddModelError(nameof(form.AgentId), "Select an agent.");
-        if (form.DepartmentId == Guid.Empty) ModelState.AddModelError(nameof(form.DepartmentId), "Select a department.");
+        if (form.DisciplineId == Guid.Empty) ModelState.AddModelError(nameof(form.DisciplineId), "Select a discipline.");
         if (!ModelState.IsValid) return await InvalidMemberFormAsync(id, form, token);
         try
         {
@@ -112,7 +112,7 @@ public sealed class TeamDirectoryController(ListTeamDirectoryHandler directory, 
         TeamMemberSaveResult.ConfirmationMismatch => "The name must match exactly.",
         TeamMemberSaveResult.NotFound => "Team member not found.",
         TeamMemberSaveResult.InvalidAgent => "Select an available agent.",
-        TeamMemberSaveResult.InvalidDepartment => "Select an active department.",
+        TeamMemberSaveResult.InvalidDiscipline => "Select an active discipline.",
         TeamMemberSaveResult.InvalidReportingLine => "Select a valid reporting member.",
         TeamMemberSaveResult.HasReports => "Reassign reporting members before deleting this member.",
         _ => "The team directory changed. Reload and try again."

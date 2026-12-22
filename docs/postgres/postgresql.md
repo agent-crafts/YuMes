@@ -11,6 +11,8 @@ Run the following commands from the solution root using PowerShell. Use a local,
 
 ## 2. Apply database migrations
 
+The pre-release baseline uses `disciplines` and `discipline_id` for agent and team member affiliation. It is intended for a fresh database. Do not apply the rewritten initial migrations over a database that already has the earlier baseline; a separate data-preserving migration would be required for that scenario.
+
 ```powershell
 dotnet tool restore
 $env:ASPNETCORE_ENVIRONMENT = 'Development'

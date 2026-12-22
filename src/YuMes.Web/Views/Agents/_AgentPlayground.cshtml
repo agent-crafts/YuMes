@@ -7,10 +7,10 @@
 }
 <div class="playground-shell">
     <header class="playground-header">
-        <span class="studio-icon" data-role="@Model.Role">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
+        <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
         <div class="playground-identity">
             <h2 id="playground-title">@Model.Name</h2>
-            <p>@Model.Role · @(version is null ? "No active version" : $"v{version.VersionNumber}")</p>
+            <p>@(Model.DisciplineName ?? "Unavailable") · @(version is null ? "No active version" : $"v{version.VersionNumber}")</p>
         </div>
         <button type="button" class="btn studio-icon-button" data-playground-new title="New chat" aria-label="New chat">＋</button>
         <button type="button" class="btn studio-icon-button" data-playground-expand title="Expand" aria-label="Expand" aria-pressed="false">⛶</button>

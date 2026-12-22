@@ -2,7 +2,7 @@
 @using YuMes.Domain.Enums
 @{
     ViewData["Title"] = "Headquarters";
-    var rooms = Model.Departments.Select(d => (Name: d.Name, Id: d.Id, People: Model.Members.Where(m => m.DepartmentId == d.Id).OrderBy(m => m.ReportsToId.HasValue).ThenBy(m => m.Name).ToArray())).Where(room => room.People.Length > 0).ToArray();
+    var rooms = Model.Disciplines.Select(d => (Name: d.Name, Id: d.Id, People: Model.Members.Where(m => m.DisciplineId == d.Id).OrderBy(m => m.ReportsToId.HasValue).ThenBy(m => m.Name).ToArray())).Where(room => room.People.Length > 0).ToArray();
     var statuses = new[] { TeamMemberStatus.Working, TeamMemberStatus.Idle, TeamMemberStatus.Waiting, TeamMemberStatus.Blocked, TeamMemberStatus.Error, TeamMemberStatus.Offline };
     var counts = Model.Members.ToLookup(m => m.Status);
 }
@@ -74,7 +74,7 @@
                         <div class="office-desks">
                             @foreach (var person in room.People)
                             {
-                                <button type="button" class="office-person" data-office-person data-name="@person.Name" data-role="@person.AgentName" data-department="@room.Name" data-status="@person.Status" data-task="Execution not connected" aria-haspopup="dialog" aria-controls="office-person-dialog">
+                                <button type="button" class="office-person" data-office-person data-name="@person.Name" data-role="@person.AgentName" data-discipline="@room.Name" data-status="@person.Status" data-task="Execution not connected" aria-haspopup="dialog" aria-controls="office-person-dialog">
                                     <span class="office-desk" aria-hidden="true"><span class="office-monitor"></span><span class="office-keyboard"></span><span class="office-mug"></span></span>
                                     <span class="office-seat"><img src="@Url.Content("~/images/avatars/" + person.Icon + ".svg")" alt="" width="48" height="48" /><span class="office-led office-led--@person.Status.ToString().ToLowerInvariant()" aria-hidden="true"></span></span>
                                     <strong>@person.Name</strong><small>@person.AgentName</small><span class="office-person-status">@person.Status</span>
@@ -83,7 +83,7 @@
                         </div>
                     </section>
                 }
-                @if (rooms.Length == 0) { <p>No team members assigned to departments in this project yet.</p> }
+                @if (rooms.Length == 0) { <p>No team members assigned to disciplines in this project yet.</p> }
             </div>
         </section>
         <aside class="office-approvals panel" aria-labelledby="office-approvals-title">
@@ -110,14 +110,14 @@
         <div class="office-summary-grid">
             @foreach (var person in Model.Members.OrderBy(m => m.Name))
             {
-                var department = Model.Departments.FirstOrDefault(d => d.Id == person.DepartmentId);
+                var discipline = Model.Disciplines.FirstOrDefault(d => d.Id == person.DisciplineId);
                 <article class="panel office-summary-card">
                     <header class="office-summary-person">
                         <img src="@Url.Content("~/images/avatars/" + person.Icon + ".svg")" alt="" width="52" height="52" loading="lazy" />
                         <div class="office-summary-identity">
                             <h4>@person.Name</h4>
                             <small>@person.AgentName</small>
-                            <span class="office-summary-department">@(department?.Name ?? "Unassigned department")</span>
+                            <span class="office-summary-discipline">@(discipline?.Name ?? "Unassigned discipline")</span>
                         </div>
                         <span class="office-summary-status yumes-status--@person.Status.ToString().ToLowerInvariant()"><span class="yumes-status-dot" aria-hidden="true"></span>@person.Status</span>
                     </header>
@@ -153,7 +153,7 @@
     </section>
     <dialog id="office-person-dialog" class="office-person-dialog" aria-labelledby="office-person-name">
         <h2 id="office-person-name"></h2><p id="office-person-role" class="sub"></p>
-        <dl><dt>Department</dt><dd id="office-person-department"></dd><dt>Status</dt><dd id="office-person-status"></dd><dt>Assignment</dt><dd id="office-person-task"></dd></dl>
+        <dl><dt>Discipline</dt><dd id="office-person-discipline"></dd><dt>Status</dt><dd id="office-person-status"></dd><dt>Assignment</dt><dd id="office-person-task"></dd></dl>
         <form method="dialog"><button class="btn" autofocus>Close</button></form>
     </dialog>
 </section>

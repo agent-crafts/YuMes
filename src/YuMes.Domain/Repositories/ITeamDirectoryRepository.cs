@@ -12,10 +12,10 @@ public interface ITeamDirectoryRepository : IGenericRepository<TeamMember>
     Task<TeamMemberSaveResult> DeleteAsync(Guid id, CancellationToken token);
 }
 
-public sealed record DepartmentSummary(Guid Id, string Name, string? Description = null, int AgentCount = 0);
+public sealed record DisciplineSummary(Guid Id, string Name, string? Description = null, int AgentCount = 0);
 public sealed record TeamMemberSummary(Guid Id, string Name, string Icon, string AgentName, string? Description,
-    Guid AgentId, Guid DepartmentId, Guid? ReportsToId, TeamMemberStatus Status);
-public sealed record TeamDirectoryResult(IReadOnlyList<DepartmentSummary> Departments, IReadOnlyList<TeamMemberSummary> Members);
+    Guid AgentId, Guid DisciplineId, Guid? ReportsToId, TeamMemberStatus Status);
+public sealed record TeamDirectoryResult(IReadOnlyList<DisciplineSummary> Disciplines, IReadOnlyList<TeamMemberSummary> Members);
 
-public enum TeamMemberSaveResult { Saved, NotFound, InvalidAgent, InvalidDepartment, InvalidReportingLine, HasReports, Conflict, ConfirmationMismatch }
+public enum TeamMemberSaveResult { Saved, NotFound, InvalidAgent, InvalidDiscipline, InvalidReportingLine, HasReports, Conflict, ConfirmationMismatch }
 

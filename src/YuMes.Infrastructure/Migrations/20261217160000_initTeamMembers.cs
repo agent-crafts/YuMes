@@ -22,7 +22,7 @@ public partial class InitTeamMembers : Migration
                 additional_instructions = table.Column<string>(type: "character varying(20000)", maxLength: 20000, nullable: true),
                 project_id = table.Column<Guid>(type: "uuid", nullable: true),
                 agent_id = table.Column<Guid>(type: "uuid", nullable: false),
-                department_id = table.Column<Guid>(type: "uuid", nullable: false),
+                discipline_id = table.Column<Guid>(type: "uuid", nullable: false),
                 reports_to_id = table.Column<Guid>(type: "uuid", nullable: true),
                 status = table.Column<int>(type: "integer", nullable: false),
                 is_active = table.Column<bool>(type: "boolean", nullable: false)
@@ -46,9 +46,9 @@ public partial class InitTeamMembers : Migration
                     principalColumn: "id",
                     onDelete: ReferentialAction.Restrict);
                 table.ForeignKey(
-                    name: "FK_team_members_departments_department_id",
-                    column: x => x.department_id,
-                    principalTable: "departments",
+                    name: "FK_team_members_disciplines_discipline_id",
+                    column: x => x.discipline_id,
+                    principalTable: "disciplines",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Restrict);
                 table.ForeignKey(
@@ -60,7 +60,7 @@ public partial class InitTeamMembers : Migration
             });
 
         migrationBuilder.CreateIndex("IX_team_members_agent_id", "team_members", "agent_id");
-        migrationBuilder.CreateIndex("IX_team_members_department_id", "team_members", "department_id");
+        migrationBuilder.CreateIndex("IX_team_members_discipline_id", "team_members", "discipline_id");
         migrationBuilder.CreateIndex("IX_team_members_reports_to_id", "team_members", "reports_to_id");
         migrationBuilder.CreateIndex("IX_team_members_project_id", "team_members", "project_id");
     }

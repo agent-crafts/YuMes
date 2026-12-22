@@ -15,7 +15,7 @@ public sealed class AgentSelectionTests
     [Fact]
     public async Task Draft_query_resolves_defaults_and_copy_source_without_editing_published_versions()
     {
-        var agent = Agent.Create("Agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Agent", null, Guid.NewGuid());
         var published = agent.AddDraft("Published instructions", "published-model", 0.35m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.25m);
@@ -52,7 +52,7 @@ public sealed class AgentSelectionTests
     [Fact]
     public async Task Confirmation_query_checks_version_membership_and_activation_rules()
     {
-        var agent = Agent.Create("Agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Agent", null, Guid.NewGuid());
         var published = agent.AddDraft("Published instructions", "published-model", 0.2m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.2m);
@@ -76,19 +76,19 @@ public sealed class AgentSelectionTests
     }
 
     [Fact]
-    public async Task Agent_details_include_department_name()
+    public async Task Agent_details_include_discipline_name()
     {
-        var agent = Agent.Create("Agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
-        var handler = new GetAgentHandler(new Repository(agent), null!, null!, new Context(), new DepartmentRepository());
+        var agent = Agent.Create("Agent", null, Guid.NewGuid());
+        var handler = new GetAgentHandler(new Repository(agent), null!, null!, new Context(), new DisciplineRepository());
         var result = await handler.Handle(new(agent.Id), default);
-        Assert.Equal(agent.DepartmentId, result!.DepartmentId);
-        Assert.Equal("Engineering", result.DepartmentName);
+        Assert.Equal(agent.DisciplineId, result!.DisciplineId);
+        Assert.Equal("Engineering", result.DisciplineName);
     }
 
     private static ISender CreateSender(Agent agent)
     {
         var sender = DispatchProxy.Create<ISender, AgentQuerySender>();
-        ((AgentQuerySender)(object)sender).Handler = new GetAgentHandler(new Repository(agent), null!, null!, new Context(), new DepartmentRepository());
+        ((AgentQuerySender)(object)sender).Handler = new GetAgentHandler(new Repository(agent), null!, null!, new Context(), new DisciplineRepository());
         return sender;
     }
 
@@ -111,19 +111,19 @@ public sealed class AgentSelectionTests
         public string? DefaultModel => "default-model";
     }
 
-    private sealed class DepartmentRepository : IDepartmentRepository
+    private sealed class DisciplineRepository : IDisciplineRepository
     {
-        public Task<DepartmentProfile?> GetProfileAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
-        public Task<IReadOnlyList<DepartmentSummary>> ListAsync(CancellationToken token) => throw new NotSupportedException();
-        public Task<DepartmentSaveResult> CreateAsync(Department department, CancellationToken token) => throw new NotSupportedException();
-        public Task<DepartmentSaveResult> UpdateAsync(Guid id, string name, string? description, CancellationToken token) => throw new NotSupportedException();
-        public Task<DepartmentSaveResult> DeleteAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
-        public Task<Department?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<Department?>(Department.Create("Engineering", null));
-        public Task<Department?> SingleOrDefaultAsync(Expression<Func<Department, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<Department>> ListAsync(int skip = 0, int take = 50, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public void Add(Department entity) => throw new NotSupportedException();
-        public void Update(Department entity) => throw new NotSupportedException();
-        public void Remove(Department entity) => throw new NotSupportedException();
+        public Task<DisciplineProfile?> GetProfileAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
+        public Task<IReadOnlyList<DisciplineSummary>> ListAsync(CancellationToken token) => throw new NotSupportedException();
+        public Task<DisciplineSaveResult> CreateAsync(Discipline discipline, CancellationToken token) => throw new NotSupportedException();
+        public Task<DisciplineSaveResult> UpdateAsync(Guid id, string name, string? description, CancellationToken token) => throw new NotSupportedException();
+        public Task<DisciplineSaveResult> DeleteAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
+        public Task<Discipline?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<Discipline?>(Discipline.Create("Engineering", null));
+        public Task<Discipline?> SingleOrDefaultAsync(Expression<Func<Discipline, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Discipline>> ListAsync(int skip = 0, int take = 50, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public void Add(Discipline entity) => throw new NotSupportedException();
+        public void Update(Discipline entity) => throw new NotSupportedException();
+        public void Remove(Discipline entity) => throw new NotSupportedException();
     }
 
     private sealed class Repository(Agent agent) : IAgentRepository

@@ -1,11 +1,11 @@
 namespace YuMes.Domain.Entities;
 
-public sealed class Department : Base
+public sealed class Discipline : Base
 {
     public const int NameLimit = 100;
     public const int DescriptionLimit = 1000;
 
-    private Department(string name, string? description)
+    private Discipline(string name, string? description)
     {
         Name = Agent.ValidateText(name, NameLimit, nameof(name));
         Description = CleanDescription(description);
@@ -15,11 +15,11 @@ public sealed class Department : Base
     public string? Description { get; private set; }
     public bool IsActive { get; private set; } = true;
 
-    public static Department Create(string name, string? description = null) => new(name, description);
+    public static Discipline Create(string name, string? description = null) => new(name, description);
 
     public void Update(string name, string? description)
     {
-        if (!IsActive) throw new InvalidOperationException("An inactive department cannot be updated.");
+        if (!IsActive) throw new InvalidOperationException("An inactive discipline cannot be updated.");
         var newName = Agent.ValidateText(name, NameLimit, nameof(name));
         var newDescription = CleanDescription(description);
         Name = newName;
@@ -32,7 +32,7 @@ public sealed class Department : Base
 
     public void Rename(string name)
     {
-        if (!IsActive) throw new InvalidOperationException("An inactive department cannot be renamed.");
+        if (!IsActive) throw new InvalidOperationException("An inactive discipline cannot be renamed.");
         Name = Agent.ValidateText(name, NameLimit, nameof(name));
         MarkUpdated();
     }

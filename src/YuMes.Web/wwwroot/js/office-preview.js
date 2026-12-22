@@ -6,7 +6,7 @@
     let opener, contextOpener;
     function showPerson(button,source){
         opener=source;
-        for(const field of ['name','role','department','status','task'])document.getElementById('office-person-'+field).textContent=button.dataset[field];
+        for(const field of ['name','role','discipline','status','task'])document.getElementById('office-person-'+field).textContent=button.dataset[field];
         personDialog.showModal();
     }
     roster.forEach(button=>button.addEventListener('click',()=>showPerson(button,button.offsetParent?button:document.querySelector('[data-camera="reset"]'))));

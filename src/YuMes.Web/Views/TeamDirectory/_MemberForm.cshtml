@@ -20,9 +20,9 @@
             <option value="">Select agent</option>
             @foreach (var agent in Model.Agents) { <option value="@agent.Id" selected="@(agent.Id == Model.Form.AgentId)">@agent.Name</option> }
         </select></div>
-        <div class="studio-field"><label for="DepartmentId">Department</label><select id="DepartmentId" name="DepartmentId" required>
-            <option value="">Select department</option>
-            @foreach (var department in Model.Directory.Departments) { <option value="@department.Id" selected="@(department.Id == Model.Form.DepartmentId)">@department.Name</option> }
+        <div class="studio-field"><label for="DisciplineId">Discipline</label><select id="DisciplineId" name="DisciplineId" required>
+            <option value="">Select discipline</option>
+            @foreach (var discipline in Model.Directory.Disciplines) { <option value="@discipline.Id" selected="@(discipline.Id == Model.Form.DisciplineId)">@discipline.Name</option> }
         </select></div>
         <div class="studio-field studio-wide"><label for="Description">Description</label><textarea id="Description" name="Description" maxlength="2000">@Model.Form.Description</textarea></div>
         <div class="studio-field studio-wide"><label for="AdditionalInstructions">Additional instructions</label><textarea id="AdditionalInstructions" name="AdditionalInstructions" maxlength="20000">@Model.Form.AdditionalInstructions</textarea></div>

@@ -1,0 +1,124 @@
+@model YuMes.Domain.Repositories.DisciplineProfile
+@using YuMes.Domain.Enums
+@using YuMes.Web.ViewModels.Disciplines
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["ShowDisciplinesBreadcrumb"] = true;
+    var form = ViewData["DisciplineForm"] as DisciplineForm ?? new DisciplineForm { Name = Model.Name, Description = Model.Description };
+    var selected = ViewData["DisciplineForm"] is null && string.Equals(Context.Request.Query["tab"].ToString(), "agents", StringComparison.OrdinalIgnoreCase)
+        ? "agents" : "overview";
+}
+<section class="agent-studio studio-profile" aria-labelledby="discipline-heading">
+    @if (TempData["DisciplineNotice"] is string notice)
+    {
+        var error = TempData["DisciplineNoticeError"] is true;
+        <partial name="_Toast" model="(notice, error)" />
+    }
+
+    <div class="panel">
+        <profile-header>
+            <div class="studio-profile-identity">
+                <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "shapes")</span>
+                <div>
+                    <h1 id="discipline-heading">@Model.Name</h1>
+                    <div class="studio-profile-labels"><span>Discipline</span></div>
+                </div>
+            </div>
+            <div class="studio-row-actions">
+                <button type="button" class="btn studio-icon-button" data-discipline-dialog="discipline-edit" aria-label="Edit profile" title="Edit profile" aria-haspopup="dialog" aria-controls="discipline-edit">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+            </div>
+        </profile-header>
+    </div>
+
+    <profile-layout data-profile-tabs>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Discipline profile sections", new[]
+        {
+            new ProfileNavigationItem("Overview", "overview", Url.Action("Profile", new { id = Model.Id, tab = "overview" })!, selected == "overview"),
+            new ProfileNavigationItem("Agents", "agents", Url.Action("Profile", new { id = Model.Id, tab = "agents" })!, selected == "agents")
+        }))
+        <div class="studio-profile-stack">
+            <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "overview")">
+                <section class="panel studio-profile-panel" aria-labelledby="discipline-details-heading">
+                    <h2 id="discipline-details-heading">Discipline information</h2>
+                    <p>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</p>
+                </section>
+                <section class="panel studio-profile-panel" aria-labelledby="discipline-management-heading">
+                    <h2 id="discipline-management-heading">Delete discipline</h2>
+                    <p>Remove this discipline from the workspace directory. Reassign its active agents and team members first.</p>
+                    <div class="mcp-management-actions">
+                        <button type="button" class="btn studio-danger" data-discipline-dialog="discipline-delete" aria-haspopup="dialog" aria-controls="discipline-delete">Delete discipline</button>
+                    </div>
+                </section>
+            </div>
+            <div data-profile-panel="agents" hidden="@(selected != "agents")">
+                <section class="panel studio-profile-panel studio-roster" aria-labelledby="discipline-agents-heading">
+                    <div class="studio-profile-panel-heading">
+                        <div class="studio-profile-heading-copy">
+                            <h2 id="discipline-agents-heading">Agents</h2>
+                            <p class="studio-profile-description">Agents assigned to this discipline across the workspace.</p>
+                        </div>
+                        <p class="studio-card-role">@Model.Agents.Count assigned</p>
+                    </div>
+                    @if (Model.Agents.Count == 0)
+                    {
+                        <div class="panel studio-empty"><strong>No agents assigned</strong><p>Discipline assignments are managed in Agent Studio.</p></div>
+                    }
+                    else
+                    {
+                        <ul class="studio-card-grid" role="list" aria-label="Discipline agents">
+                            @foreach (var agent in Model.Agents)
+                            {
+                                <li class="panel studio-agent-card mcp-server-card">
+                                    <div class="studio-person">
+                                        <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
+                                        <div class="mcp-server-identity">
+                                            <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
+                                        </div>
+                                    </div>
+                                    <div class="studio-card-footer">
+                                        <div class="mcp-card-badges">
+                                            <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
+                                            <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version: {version}" : "Version: None")</span>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+        </div>
+    </profile-layout>
+
+    <shared-modal id="discipline-edit" aria-labelledby="discipline-edit-title">
+        <form class="studio-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-agent-save>
+            <partial name="_ModalHeading" model='new ModalModel("discipline-edit-title", "Edit discipline", "edit")' />
+            <partial name="_DisciplineFields" model="form" />
+            <modal-footer>
+                <button type="button" class="btn" data-close-discipline-dialog>Cancel</button>
+                <partial name="_ActionButton" model="ActionButtonModel.Save()" />
+            </modal-footer>
+        </form>
+    </shared-modal>
+    @if (ViewData["DisciplineForm"] is not null)
+    {
+        <span hidden data-discipline-reopen="discipline-edit"></span>
+    }
+
+    <shared-modal id="discipline-delete" aria-labelledby="discipline-delete-title">
+        <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-agent-save>
+            <partial name="_ModalHeading" model='new ModalModel("discipline-delete-title", "Delete discipline?", "trash")' />
+            @await Html.PartialAsync("_DeleteConfirmationDetails", ("Removes the discipline from the directory. Its record is retained. Disciplines with active agents or team members cannot be deleted.", Model.Name))
+            @await Html.PartialAsync("_DeleteNameConfirmation", ("discipline-confirmation-name", Model.Name, "discipline"))
+            <modal-footer>
+                <button type="button" class="btn" data-close-discipline-dialog>Cancel</button>
+                <partial name="_ActionButton" model='ActionButtonModel.Delete("Delete discipline")' />
+            </modal-footer>
+        </form>
+    </shared-modal>
+</section>
+
+@section Scripts {
+    <script defer src="~/js/profile-tabs.js" asp-append-version="true"></script>
+    <script defer src="~/js/disciplines.js" asp-append-version="true"></script>
+}

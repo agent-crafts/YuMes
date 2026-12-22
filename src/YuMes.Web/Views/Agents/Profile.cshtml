@@ -3,7 +3,7 @@
 @using YuMes.Web.ViewModels.Shared
 @using YuMes.Web.ViewModels.Agents
 @using YuMes.Web.ViewModels.Authentication
-@using YuMes.Web.ViewModels.Departments
+@using YuMes.Web.ViewModels.Disciplines
 @using YuMes.Web.ViewModels.Integrations
 @using YuMes.Web.ViewModels.Projects
 @using YuMes.Web.ViewModels.Teams
@@ -159,15 +159,15 @@
                 <p class="studio-profile-description">@(Model.Description ?? "No description added.")</p>
                 <dl class="studio-metadata">
                     <div>
-                        <dt>Department</dt>
+                        <dt>Discipline</dt>
                         <dd>
-                            @if (User.IsInRole("Owner") && Model.DepartmentName is not null)
+                            @if (User.IsInRole("Owner") && Model.DisciplineName is not null)
                             {
-                                <a class="studio-link" asp-controller="Departments" asp-action="Profile" asp-route-id="@Model.DepartmentId">@Model.DepartmentName</a>
+                                <a class="studio-link" asp-controller="Disciplines" asp-action="Profile" asp-route-id="@Model.DisciplineId">@Model.DisciplineName</a>
                             }
                             else
                             {
-                                @(Model.DepartmentName ?? "Unavailable")
+                                @(Model.DisciplineName ?? "Unavailable")
                             }
                         </dd>
                     </div>

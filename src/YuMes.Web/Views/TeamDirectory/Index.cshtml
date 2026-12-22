@@ -3,18 +3,18 @@
 @using YuMes.Web.ViewModels.Shared
 @using YuMes.Web.ViewModels.Agents
 @using YuMes.Web.ViewModels.Authentication
-@using YuMes.Web.ViewModels.Departments
+@using YuMes.Web.ViewModels.Disciplines
 @using YuMes.Web.ViewModels.Integrations
 @using YuMes.Web.ViewModels.Projects
 @using YuMes.Web.ViewModels.Teams
 @{
     ViewData["Title"] = "Team directory";
     var byId = Model.Directory.Members.ToDictionary(m => m.Id);
-    var byDepartment = Model.Directory.Departments.ToDictionary(d => d.Id);
+    var byDiscipline = Model.Directory.Disciplines.ToDictionary(d => d.Id);
     var reports = Model.Directory.Members.Where(m => m.ReportsToId.HasValue).ToLookup(m => m.ReportsToId!.Value);
     var visited = new HashSet<Guid>();
     TeamDirectoryMemberCard MakeCard(TeamMemberSummary member) => new(member,
-        byDepartment.TryGetValue(member.DepartmentId, out var department) ? department.Name : "Unknown department",
+        byDiscipline.TryGetValue(member.DisciplineId, out var discipline) ? discipline.Name : "Unknown discipline",
         member.ReportsToId is Guid managerId ? (byId.TryGetValue(managerId, out var manager) ? manager.Name : "Unknown manager") : "Founder",
         Model.CanManage);
     TeamDirectoryBranch BuildBranch(TeamMemberSummary member)
@@ -48,13 +48,13 @@
         var error = TempData["DirectoryNoticeError"] is true;
         <partial name="_Toast" model="(notice, error)" />
     }
-    @if (Model.Directory.Departments.Count == 0)
+    @if (Model.Directory.Disciplines.Count == 0)
     {
-        <p>No departments yet. @if (Model.CanManage) { <a asp-controller="Departments" asp-action="Index">Manage departments in Settings.</a> }</p>
+        <p>No disciplines yet. @if (Model.CanManage) { <a asp-controller="Disciplines" asp-action="Index">Manage disciplines in Settings.</a> }</p>
     }
     <section class="panel" aria-labelledby="td-chart-title">
         <div class="panelhead td-toolbar">
-            <div><h2 id="td-chart-title">Organization chart</h2><p class="sub">@Model.Directory.Members.Count members · @Model.Directory.Departments.Count departments</p></div>
+            <div><h2 id="td-chart-title">Organization chart</h2><p class="sub">@Model.Directory.Members.Count members · @Model.Directory.Disciplines.Count disciplines</p></div>
             <div class="td-controls"><button type="button" class="btn" data-td-action="expand">Expand all</button><button type="button" class="btn" data-td-action="collapse">Collapse all</button></div>
         </div>
         <div class="td-canvas" tabindex="0" aria-label="Scrollable organization chart">

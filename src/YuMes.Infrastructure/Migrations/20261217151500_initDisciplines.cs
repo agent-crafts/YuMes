@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace YuMes.Infrastructure.Migrations;
 
-public partial class InitDepartments : Migration
+public partial class InitDisciplines : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.CreateTable(
-            name: "departments",
+            name: "disciplines",
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -20,11 +20,11 @@ public partial class InitDepartments : Migration
                 name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 is_active = table.Column<bool>(type: "boolean", nullable: false)
             },
-            constraints: table => table.PrimaryKey("pk_departments", x => x.id));
+            constraints: table => table.PrimaryKey("pk_disciplines", x => x.id));
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropTable("departments");
+        migrationBuilder.DropTable("disciplines");
     }
 }
