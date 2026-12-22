@@ -20,7 +20,7 @@ export function resolveRepositoryLinks(markdown,{file,source,repoRoot,repository
     const published=handbookPath!=='..'&&!handbookPath.startsWith('..'+sep)&&!destination.endsWith(sep+'AGENTS.md');
     if(!published){
      const kind=statSync(destination).isDirectory()?'tree':'blob';
-     const url='https://github.com/agent-crafts/YuMes/'+kind+'/'+repositoryRef+'/'+repoPath.split(sep).map(encodeURIComponent).join('/')+(fragment.length?'#'+fragment.join('#'):'');
+     const url='https://github.com/agent-crafts/YuMes-FDE/'+kind+'/'+repositoryRef+'/'+repoPath.split(sep).map(encodeURIComponent).join('/')+(fragment.length?'#'+fragment.join('#'):'');
      const start=node.position.start.offset,end=node.position.end.offset;
      const raw=markdown.slice(start,end);
      const offset=raw.lastIndexOf(node.url);

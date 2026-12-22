@@ -196,3 +196,62 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .lesson-document .lesson-alert-caution{--alert-color:var(--reading-error)}
 .studio .lesson-document .lesson-mermaid{width:100%;min-width:0;overflow-x:auto;padding:16px 0;margin:16px 0;text-align:center}
 .studio .lesson-document .lesson-mermaid svg{max-width:100%;height:auto}
+
+.studio .days .topic-subtitle{font-size:10px;line-height:1.35;overflow-wrap:anywhere}.studio .days button:disabled,.handbook-home button:disabled{cursor:default;opacity:1}.home-topic{display:flex;flex-direction:column;text-align:left;min-width:0}.home-topic small{color:var(--muted);font-size:11px;line-height:1.4}
+
+/* Compact discipline navigation: no counters, subtitles or progress bars. */
+.studio .days .curriculum-section{padding:3px 0}
+.studio .days .discipline-heading{margin:0;font-size:inherit}
+.studio .days .discipline-toggle{gap:8px;padding:7px 8px;min-height:36px;color:var(--muted);font-size:12px;font-weight:600}
+.studio .days .discipline-toggle[aria-expanded="true"]{color:var(--text,inherit)}
+.studio .days .discipline-toggle>span{flex:1;min-width:0;line-height:1.35}
+.discipline-icon,.discipline-chevron,.topic-status-icon{width:16px;height:16px;flex:0 0 16px}
+.studio .days .discipline-chevron{width:13px;height:13px;flex-basis:13px}
+.studio .days .curriculum-items{padding-left:12px}
+.studio .days .curriculum-items[hidden]{display:none}
+.studio .days .curriculum-topic{gap:8px;padding:6px 8px;min-height:34px}
+.studio .days .curriculum-topic[aria-current="page"]{background:var(--raised);border-color:var(--line);box-shadow:inset 2px 0 #527bd4;color:#315fae}
+[data-theme="dark"] .studio .days .curriculum-topic[aria-current="page"]{color:#9ab5ff}
+.studio .days .curriculum-topic:disabled{color:var(--muted);cursor:default}
+.topic-status-icon{color:var(--muted)}
+.topic-status-icon[data-status="complete"]{color:var(--day-complete)}
+.topic-status-icon[data-status="in progress"]{color:var(--day-progress)}
+.studio .days .discipline-toggle:focus-visible,.studio .days .curriculum-topic:focus-visible{outline:2px solid #527bd4;outline-offset:-2px}
+
+/* Editorial connected curriculum cards */
+.studio .handbook-sections{align-items:start;gap:16px}
+.studio .handbook-sections>.journey-card{padding:0;overflow:hidden;border-radius:12px;min-width:0}
+.studio .journey-card-header{padding:12px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.studio .journey-card-title{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.studio .journey-card-title svg{width:18px;height:18px;flex:0 0 18px;color:var(--accent)}
+.studio .journey-card-header h3{font-size:15px;line-height:1.3;margin:0;color:var(--ink)}
+.studio .journey-card-header p{font-size:11px;line-height:1.4;color:var(--muted);margin:0}
+.studio .journey-topics{list-style:none;padding:12px;margin:0}
+.studio .journey-topics li{position:relative;margin:0;padding:0}
+.studio .journey-topics li:not(:last-child):before{content:'';position:absolute;left:22px;top:24px;bottom:-24px;width:1px;background:var(--line);pointer-events:none}
+.studio .journey-topics button{position:relative;align-items:flex-start;gap:12px;background:transparent;border:1px solid transparent;margin:0;padding:8px 7px;min-height:52px}
+.studio .journey-topics button:hover{background:var(--raised)}
+.studio .journey-topics button:focus-visible{outline-offset:-2px}
+.studio .journey-topic-icon{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;background:var(--raised);color:var(--accent);border-radius:6px}
+.studio .journey-topic-icon svg{width:16px;height:16px}
+.studio .journey-topics .home-topic{flex:1;gap:3px;padding-top:3px;overflow-wrap:anywhere}
+.studio .journey-topics .home-topic strong{font-size:13px;line-height:1.4}
+.studio .journey-topics .home-topic small{margin:0;font-size:11px}
+
+.studio .journey-card-header .journey-card-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:0;margin:0 0 3px;border:0;background:transparent;font-size:inherit;font-weight:inherit;line-height:inherit;text-align:left}
+.studio .journey-card-header .journey-card-toggle:hover{color:var(--ink);background:transparent}
+.studio .journey-card-toggle>span{flex:1;min-width:0}
+.studio .journey-card-toggle>svg{width:18px;height:18px;flex:0 0 18px;color:var(--accent)}
+.studio .journey-card-toggle>.journey-card-chevron{width:14px;height:14px;flex-basis:14px;color:var(--muted)}
+.studio .journey-topics[hidden]{display:none}
+
+/* Center the collapse affordance across the complete header height. */
+.studio .journey-card-header{position:relative;padding-right:38px}
+.studio .journey-card-header .journey-card-toggle>.journey-card-chevron{position:absolute;right:14px;top:50%;transform:translateY(-50%)}
+
+.studio .handbook-sections>.journey-card{cursor:pointer}
+.studio .journey-card-header:hover{background:color-mix(in srgb,var(--raised) 94%,var(--accent))}
+
+.studio .explorer.concept-atlas-only{grid-template-columns:minmax(0,1fr)}
+
+.studio .coming-soon{display:block;padding:8px 12px;color:var(--muted);font-size:12px}

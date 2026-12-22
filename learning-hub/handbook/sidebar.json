@@ -1,67 +1,119 @@
 {
   "sections": [
     {
-      "id": "foundations",
-      "title": "Agent Architecture & SDLC",
+      "id": "01-agent-foundation",
+      "title": "Agent Foundation",
       "days": [
         "01",
         "02",
-        "03"
-      ]
-    },
-    {
-      "id": "tools",
-      "title": "Tool Use & Environment",
-      "days": [
         "04",
-        "05"
+        "05",
+        "06"
+      ],
+      "topics": [
+        {
+          "id": "foundation-1",
+          "title": "Agentic AI Fundamentals",
+          "subtitle": "Core Concepts, Autonomy & Agentic Intelligence",
+          "day": "01"
+        },
+        {
+          "id": "foundation-2",
+          "title": "Agentic AI Architecture",
+          "subtitle": "Architectural Principles, Components & Design Patterns",
+          "day": "02"
+        },
+        {
+          "id": "foundation-3",
+          "title": "Agent Anatomy",
+          "subtitle": "Identity, Instructions, Models, Context & Capabilities",
+          "day": null
+        },
+        {
+          "id": "foundation-4",
+          "title": "Agent Lifecycle & Versioning",
+          "subtitle": "Configuration, Publishing, Activation & Reproducibility",
+          "day": null
+        },
+        {
+          "id": "foundation-5",
+          "title": "Agent Runtime",
+          "subtitle": "Execution Pipeline, Middleware & Runtime Contracts",
+          "day": null
+        },
+        {
+          "id": "foundation-6",
+          "title": "Tool Calling & Environment",
+          "subtitle": "Function Calling, Native Tools & Model Context Protocol",
+          "day": "04"
+        },
+        {
+          "id": "foundation-7",
+          "title": "Structured Output & Validation",
+          "subtitle": "Response Contracts, Schemas & Output Validation",
+          "day": "05"
+        },
+        {
+          "id": "foundation-8",
+          "title": "Agent Security & Guardrails",
+          "subtitle": "Authorization, Isolation & Execution Boundaries",
+          "day": "06"
+        },
+        {
+          "id": "foundation-9",
+          "title": "Agent Testing & Reliability",
+          "subtitle": "Testing Strategies, Failure Handling & Resilient Execution",
+          "day": null
+        }
       ]
     },
     {
-      "id": "memory",
-      "title": "Memory, State & Execution",
-      "days": [
-        "06",
-        "07",
-        "08"
-      ]
+      "id": "02-execution-and-observability",
+      "title": "Execution & Observability",
+      "days": [],
+      "topics": []
     },
     {
-      "id": "evaluation",
-      "title": "Evaluation & Observability",
-      "days": [
-        "09",
-        "10",
-        "11",
-        "12"
-      ]
+      "id": "03-conversations-and-sessions",
+      "title": "Conversations & Sessions",
+      "days": [],
+      "topics": []
     },
     {
-      "id": "multi-agent",
-      "title": "Multi-Agent Orchestration",
-      "days": [
-        "13",
-        "14",
-        "15",
-        "16"
-      ]
+      "id": "04-knowledge-and-context-engineering",
+      "title": "Knowledge & Context Engineering",
+      "days": [],
+      "topics": []
     },
     {
-      "id": "governance",
-      "title": "Security & Governance",
-      "days": [
-        "17",
-        "18",
-        "19"
-      ]
+      "id": "05-skills-and-memory",
+      "title": "Skills & Memory",
+      "days": [],
+      "topics": []
     },
     {
-      "id": "review",
-      "title": "Review & Assessment",
-      "days": [
-        "20",
-        "21"
-      ]
+      "id": "06-trust-and-evaluation",
+      "title": "Trust & Evaluation",
+      "days": [],
+      "topics": []
+    },
+    {
+      "id": "07-multi-agent-collaboration",
+      "title": "Multi-Agent Collaboration",
+      "days": [],
+      "topics": []
+    },
+    {
+      "id": "08-missions-and-workflows",
+      "title": "Missions & Workflows",
+      "days": [],
+      "topics": []
+    },
+    {
+      "id": "09-forward-deployed-engineering",
+      "title": "Forward Deployed Engineering",
+      "days": [],
+      "topics": []
     }
   ]
 }

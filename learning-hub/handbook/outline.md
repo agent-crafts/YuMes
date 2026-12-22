@@ -1,11 +1,11 @@
-# GH-600 — 21-day learning outline and progress tracker
+# YuMes — five-lesson learning outline and progress tracker
 
 [Handbook index](README.md) · [Glossary](glossary.md) · [References](references.md)
 
 ## Progress snapshot
 
-- Theory completed: 3 of 21 days (14.3%); Day 4 in progress.
-- Completed daily assessments: 3 of 21; cumulative 41/42 (97.6%).
+- Theory completed: 2 of 5 days (40%); Day 4 in progress.
+- Completed daily assessments: 2 of 5; historical cumulative including removed Day 03: 41/42 (97.6%).
 - Day 4 checkpoint: 5/6 (83.3%); excluded from cumulative daily scores.
 - Current focus: Day 4, Part 9 — Atlas repository intelligence; Parts 6–8 conceptual study completed.
 - Practical mastery is tracked independently from theory and quiz completion. A day is not fully mastered merely because its theory is complete.
@@ -13,38 +13,24 @@
 
 ## Learning Hub engineering track
 
-- Foundation: [specification and agent handoff](../../learning-hub/README.md) and [Day 01 pilot data](day01-agentic-ai-fundamentals/knowledge-map.json) authored; initial UI implementation authored; build/browser/deployment pending.
+- Foundation: [specification and agent handoff](../../learning-hub/README.md) and [Day 01 pilot data](01-agent-foundation/01-agentic-ai-fundamentals/knowledge-map.json) authored; initial UI implementation authored; build/browser/deployment pending.
 - Interactive assessment engine authored: Markdown projection, deterministic scoring, feedback and browser-local attempts; verification pending. No learner scores changed.
 - Knowledge maps authored for Days 02–04 from existing theory; Days 05–21 remain planned. Map source anchors checked; browser/build verification pending.
 - Next: generate lockfile, validate build and browser behavior, then expand maps as lessons are authored. No change to lesson completion, lab verification or mastery.
 
-## 21-day tracker
+The first discipline, [Agent Foundation](01-agent-foundation/README.md), groups Days 01 and 02. Only the five Agent Foundation lessons remain. Lesson and assessment progress is unchanged.
+
+## five-lesson tracker
 
 | Day | Topic | Theory | Practical / verification |
 | --- | --- | --- | --- |
-| 01 | [Agentic AI Fundamentals](day01-agentic-ai-fundamentals/README.md) · [Practice](day01-agentic-ai-fundamentals/Lab.md) | Complete | Introductory example; execution unverified |
-| 02 | [Agentic AI Architecture](day02-agentic-ai-architecture/README.md) · [Practice](day02-agentic-ai-architecture/Lab.md) | Complete | M1/M2 merged; live sample owner-confirmed |
-| 03 | [Agentic SDLC](day03-agentic-sdlc/README.md) · [Practice](day03-agentic-sdlc/Lab.md) | Complete | CI lab merged; 59 tests passed |
-| 04 | [Tool Calling And Environment](day04-tool-calling-and-environment/README.md) · [Practice](day04-tool-calling-and-environment/Lab.md) | In progress | Offline lab in PR #15; execution pending |
-| 05 | [Structured Output And Validation](day05-structured-output-and-validation/README.md) · [Practice](day05-structured-output-and-validation/Lab.md) | Not started | Not started |
-| 06 | [Sessions And Execution State](day06-sessions-and-execution-state/README.md) · [Practice](day06-sessions-and-execution-state/Lab.md) | Not started | Not started |
-| 07 | [Memory And Context](day07-memory-and-context/README.md) · [Practice](day07-memory-and-context/Lab.md) | Not started | Not started |
-| 08 | [Durable Execution And Recovery](day08-durable-execution-and-recovery/README.md) · [Practice](day08-durable-execution-and-recovery/Lab.md) | Not started | Not started |
-| 09 | [Evaluation Fundamentals](day09-evaluation-fundamentals/README.md) · [Practice](day09-evaluation-fundamentals/Lab.md) | Not started | Not started |
-| 10 | [Error Analysis](day10-error-analysis/README.md) · [Practice](day10-error-analysis/Lab.md) | Not started | Not started |
-| 11 | [Agent Tuning](day11-agent-tuning/README.md) · [Practice](day11-agent-tuning/Lab.md) | Not started | Not started |
-| 12 | [Observability And Tracing](day12-observability-and-tracing/README.md) · [Practice](day12-observability-and-tracing/Lab.md) | Not started | Not started |
-| 13 | [Multi Agent Fundamentals](day13-multi-agent-fundamentals/README.md) · [Practice](day13-multi-agent-fundamentals/Lab.md) | Not started | Not started |
-| 14 | [Orchestration Patterns](day14-orchestration-patterns/README.md) · [Practice](day14-orchestration-patterns/Lab.md) | Not started | Not started |
-| 15 | [Handoffs And Shared State](day15-handoffs-and-shared-state/README.md) · [Practice](day15-handoffs-and-shared-state/Lab.md) | Not started | Not started |
-| 16 | [Team Workflow Integration](day16-team-workflow-integration/README.md) · [Practice](day16-team-workflow-integration/Lab.md) | Not started | Not started |
-| 17 | [Guardrails And Security](day17-guardrails-and-security/README.md) · [Practice](day17-guardrails-and-security/Lab.md) | Not started | Not started |
-| 18 | [Human Oversight And Accountability](day18-human-oversight-and-accountability/README.md) · [Practice](day18-human-oversight-and-accountability/Lab.md) | Not started | Not started |
-| 19 | [Integrated YuMes Capstone](day19-integrated-yumes-capstone/README.md) · [Practice](day19-integrated-yumes-capstone/Lab.md) | Not started | Not started |
-| 20 | [Exam Review And Practice](day20-exam-review-and-practice/README.md) · [Practice](day20-exam-review-and-practice/Lab.md) | Not started | Not started |
-| 21 | [Final Assessment And Retrospective](day21-final-assessment-and-retrospective/README.md) · [Practice](day21-final-assessment-and-retrospective/Lab.md) | Not started | Not started |
+| 01 | [Agentic AI Fundamentals](01-agent-foundation/01-agentic-ai-fundamentals/README.md) · [Practice](01-agent-foundation/01-agentic-ai-fundamentals/Lab.md) | Complete | Introductory example; execution unverified |
+| 02 | [Agentic AI Architecture](01-agent-foundation/02-agentic-ai-architecture/README.md) · [Practice](01-agent-foundation/02-agentic-ai-architecture/Lab.md) | Complete | M1/M2 merged; live sample owner-confirmed |
+| 04 | [Tool Calling And Environment](01-agent-foundation/04-tool-calling-and-environment/README.md) · [Practice](01-agent-foundation/04-tool-calling-and-environment/Lab.md) | In progress | Offline lab in PR #15; execution pending |
+| 05 | [Structured Output And Validation](01-agent-foundation/05-structured-output-and-validation/README.md) · [Practice](01-agent-foundation/05-structured-output-and-validation/Lab.md) | Not started | Not started |
+| 06 | [Guardrails And Security](01-agent-foundation/06-guardrails-and-security/README.md) · [Practice](01-agent-foundation/06-guardrails-and-security/Lab.md) | Not started | Not started |
 
-Days 5–21 are a proposed learning sequence, not an official exam schedule or a commitment to new YuMes architecture. Refine it against the official GH-600 study guide and verified business needs.
+Days 5–6 are a proposed learning sequence, not a commitment to new YuMes architecture. Refine it against the [product roadmap](../../ROADMAP.md) and verified business needs.
 
 ## Detailed topic tracking
 
@@ -54,8 +40,8 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 - [x] ReAct, planning, evaluation and autonomy
 - [x] Human oversight and GitHub Copilot fundamentals
 - [ ] Independently verify introductory code examples
-- [ ] [Lab](day01-agentic-ai-fundamentals/Lab.md)
-- [x] [Daily Assessment](day01-agentic-ai-fundamentals/assessment.md)
+- [ ] [Lab](01-agent-foundation/01-agentic-ai-fundamentals/Lab.md)
+- [x] [Daily Assessment](01-agent-foundation/01-agentic-ai-fundamentals/assessment.md)
 
 
 ### Day 2
@@ -65,19 +51,9 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 - [x] YuMes runtime foundation and OpenAI sample (PRs #7–8)
 - [x] Owner-confirmed live inference
 - [ ] Revisit structured plan validation error
-- [x] [Lab](day02-agentic-ai-architecture/Lab.md)
-- [x] [Daily Assessment](day02-agentic-ai-architecture/assessment.md)
+- [x] [Lab](01-agent-foundation/02-agentic-ai-architecture/Lab.md)
+- [x] [Daily Assessment](01-agent-foundation/02-agentic-ai-architecture/assessment.md)
 
-
-### Day 3
-- [x] Agentic SDLC, decomposition, acceptance criteria and quality gates
-- [x] Atlas, Forge and Sentinel configured
-- [x] CI implementation (PR #13, issue #11 closed)
-- [x] CI evidence — 59 passed, zero skipped, seven PostgreSQL repository tests
-- [x] Practical lab documented (PR #14)
-- [ ] Independently verify branch protection enforcement and final merged revision
-- [x] [Lab](day03-agentic-sdlc/Lab.md)
-- [x] [Daily Assessment](day03-agentic-sdlc/assessment.md)
 
 
 ### Day 4
@@ -96,94 +72,34 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 - [ ] Part 11 — YuMes architecture (initial inspection complete; final synthesis after integration verification)
 - Session conceptual checkpoints: Part 6 4/4, Part 7 5/5, Part 8 8/8 (17/17; not a completed daily assessment). Advanced reliability solution was explained, not independently demonstrated. Part 5 assessment and practical verification remain pending. M3 enterprise integration in draft PR #34 on `feature/m3-enterprise-tool-integration`. Connection definition, bearer credential provider contract and endpoint-bound per-request authentication handler authored; authenticated factory transport and credential-aware run-scoped client cache authored; tool definitions, credential-isolated resolver discovery cache and runtime scoped provider resolution wired; standalone authenticated discovery wired through the shared client scope; host-configuration credential provider and explicit user/agent/tool grant selection and recheck authored; initial connection and bearer transport regression tests authored; CI on 4f768af reported 141 passing tests, zero skipped, including seven PostgreSQL repository tests. Learning Hub stale architecture anchor fixed in 6a39b5d. Authenticated argument authorization and conservative GitHub repository read policy plus seven policy tests authored; new revision verification, actual GitHub tool contract verification, authenticated application discovery, reliability policies, remaining tests and live verification pending. Owner requires complete authenticated MCP management through the existing UI (credential creation, rotation, revocation, authenticated discovery/import, Try Now, permissions and Playground). Server-bound credential store contract authored; encrypted persistence, UI wiring and verification pending.
 - [ ] Synchronize PR #15 with main and verify CI before authorized merge
-- [ ] [Lab](day04-tool-calling-and-environment/Lab.md)
-- [ ] [Daily Assessment](day04-tool-calling-and-environment/assessment.md)
+- [ ] [Lab](01-agent-foundation/04-tool-calling-and-environment/Lab.md)
+- [ ] [Daily Assessment](01-agent-foundation/04-tool-calling-and-environment/assessment.md)
 
 
 ### Day 5
-- [ ] [Theory](day05-structured-output-and-validation/README.md)
-- [ ] [Lab](day05-structured-output-and-validation/Lab.md)
-- [ ] [Daily Assessment](day05-structured-output-and-validation/assessment.md)
+- [ ] [Theory](01-agent-foundation/05-structured-output-and-validation/README.md)
+- [ ] [Lab](01-agent-foundation/05-structured-output-and-validation/Lab.md)
+- [ ] [Daily Assessment](01-agent-foundation/05-structured-output-and-validation/assessment.md)
+
+
+
+
+
+
+
+
+
+
+
 
 ### Day 6
-- [ ] [Theory](day06-sessions-and-execution-state/README.md)
-- [ ] [Lab](day06-sessions-and-execution-state/Lab.md)
-- [ ] [Daily Assessment](day06-sessions-and-execution-state/assessment.md)
+- [ ] [Theory](01-agent-foundation/06-guardrails-and-security/README.md)
+- [ ] [Lab](01-agent-foundation/06-guardrails-and-security/Lab.md)
+- [ ] [Daily Assessment](01-agent-foundation/06-guardrails-and-security/assessment.md)
 
-### Day 7
-- [ ] [Theory](day07-memory-and-context/README.md)
-- [ ] [Lab](day07-memory-and-context/Lab.md)
-- [ ] [Daily Assessment](day07-memory-and-context/assessment.md)
 
-### Day 8
-- [ ] [Theory](day08-durable-execution-and-recovery/README.md)
-- [ ] [Lab](day08-durable-execution-and-recovery/Lab.md)
-- [ ] [Daily Assessment](day08-durable-execution-and-recovery/assessment.md)
 
-### Day 9
-- [ ] [Theory](day09-evaluation-fundamentals/README.md)
-- [ ] [Lab](day09-evaluation-fundamentals/Lab.md)
-- [ ] [Daily Assessment](day09-evaluation-fundamentals/assessment.md)
 
-### Day 10
-- [ ] [Theory](day10-error-analysis/README.md)
-- [ ] [Lab](day10-error-analysis/Lab.md)
-- [ ] [Daily Assessment](day10-error-analysis/assessment.md)
-
-### Day 11
-- [ ] [Theory](day11-agent-tuning/README.md)
-- [ ] [Lab](day11-agent-tuning/Lab.md)
-- [ ] [Daily Assessment](day11-agent-tuning/assessment.md)
-
-### Day 12
-- [ ] [Theory](day12-observability-and-tracing/README.md)
-- [ ] [Lab](day12-observability-and-tracing/Lab.md)
-- [ ] [Daily Assessment](day12-observability-and-tracing/assessment.md)
-
-### Day 13
-- [ ] [Theory](day13-multi-agent-fundamentals/README.md)
-- [ ] [Lab](day13-multi-agent-fundamentals/Lab.md)
-- [ ] [Daily Assessment](day13-multi-agent-fundamentals/assessment.md)
-
-### Day 14
-- [ ] [Theory](day14-orchestration-patterns/README.md)
-- [ ] [Lab](day14-orchestration-patterns/Lab.md)
-- [ ] [Daily Assessment](day14-orchestration-patterns/assessment.md)
-
-### Day 15
-- [ ] [Theory](day15-handoffs-and-shared-state/README.md)
-- [ ] [Lab](day15-handoffs-and-shared-state/Lab.md)
-- [ ] [Daily Assessment](day15-handoffs-and-shared-state/assessment.md)
-
-### Day 16
-- [ ] [Theory](day16-team-workflow-integration/README.md)
-- [ ] [Lab](day16-team-workflow-integration/Lab.md)
-- [ ] [Daily Assessment](day16-team-workflow-integration/assessment.md)
-
-### Day 17
-- [ ] [Theory](day17-guardrails-and-security/README.md)
-- [ ] [Lab](day17-guardrails-and-security/Lab.md)
-- [ ] [Daily Assessment](day17-guardrails-and-security/assessment.md)
-
-### Day 18
-- [ ] [Theory](day18-human-oversight-and-accountability/README.md)
-- [ ] [Lab](day18-human-oversight-and-accountability/Lab.md)
-- [ ] [Daily Assessment](day18-human-oversight-and-accountability/assessment.md)
-
-### Day 19
-- [ ] [Theory](day19-integrated-yumes-capstone/README.md)
-- [ ] [Lab](day19-integrated-yumes-capstone/Lab.md)
-- [ ] [Daily Assessment](day19-integrated-yumes-capstone/assessment.md)
-
-### Day 20
-- [ ] [Theory](day20-exam-review-and-practice/README.md)
-- [ ] [Lab](day20-exam-review-and-practice/Lab.md)
-- [ ] [Daily Assessment](day20-exam-review-and-practice/assessment.md)
-
-### Day 21
-- [ ] [Theory](day21-final-assessment-and-retrospective/README.md)
-- [ ] [Lab](day21-final-assessment-and-retrospective/Lab.md)
-- [ ] [Daily Assessment](day21-final-assessment-and-retrospective/assessment.md)
 
 ## YuMes milestone tracking
 
@@ -200,20 +116,6 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 | M9 — Governance | Planned |
 | M10 — YuMes integration | Planned |
 
-
-## Exam objective alignment
-
-The following study-day mapping is provisional; official exam objectives take precedence.
-
-| Domain | Exam weight | Study days |
-| --- | --- | --- |
-| Agent architecture and SDLC | 15–20% | 1–3 |
-| Tool use and environment interaction | 20–25% | 4–5 |
-| Memory, state and execution | 10–15% | 6–8 |
-| Evaluation, error analysis and tuning | 15–20% | 9–12 |
-| Multi-agent orchestration | 15–20% | 13–16 |
-| Guardrails and accountability | 10–15% | 17–19 |
-| Cross-domain review | — | 20–21 |
 
 ## Tracking rules
 
