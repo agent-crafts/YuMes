@@ -12,6 +12,8 @@ Organize learning topics under the nine disciplines aligned with [ROADMAP.md](..
 
 ## Chapter structure
 
+- Give each discipline topic a concise title and descriptive subtitle that communicates its learning scope. Keep folder names and stable lesson identifiers independent of display wording.
+
 - Explain the business problem and why the concept matters.
 - Provide the English term and precise definition, then explain internals, responsibilities, boundaries and execution flow.
 - Include diagrams, comparison tables, relevant C# or protocol examples, alternatives and trade-offs where useful.
