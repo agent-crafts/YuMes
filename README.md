@@ -2,7 +2,7 @@
 
 **The agentic solution for Forward Deployed Engineers (FDEs).**
 
-YuMes helps FDEs turn customer problems into measurable business outcomes through collaborative intelligence, a coordinated workforce of specialized AI agents, and an integrated work environment. It is a specialized professional work tool, not a learning platform or a general-purpose agent builder.
+YuMes helps FDEs turn customer problems into measurable business outcomes through collaborative intelligence, a coordinated workforce of specialized AI agents, and an integrated work environment.
 
 ## Product definition
 
