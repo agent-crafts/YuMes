@@ -31,19 +31,20 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | # | Component | Responsibility | Current status |
 | --- | --- | --- | --- |
 | 01 | Identity | Name, description and discipline | Implemented |
-| 02 | Instructions | Behavior, responsibilities and constraints | Implemented |
-| 03 | Model Configuration | LLM selection, temperature and generation settings | Implemented |
-| 04 | Versioning | Draft, publication, activation and archival | Implemented |
-| 05 | Tools | Native tools, MCP tools and capability assignments | Implemented |
-| 06 | Context | User, project and execution context | Partial |
-| 07 | Runtime | Model interaction, reasoning and tool execution | Implemented |
-| 08 | Middleware | Execution interception and cross-cutting behavior | Implemented |
-| 09 | Guardrails | Execution budgets, timeouts and safety constraints | Partial |
-| 10 | Authorization | Agent access, tool permissions and project boundaries | Implemented |
+| 02 | Instructions | Purpose, behavior and constraints | Implemented |
+| 03 | Model Configuration | Model selection and generation settings | Implemented |
+| 04 | Tools | Native tools, MCP tools and capability assignments | Implemented |
+| 05 | Versioning | Version creation, publication, activation and reproducibility | Partial |
+| 06 | Context | User, project and conversation context | Partial |
+| 07 | Runtime | Model interaction, tool calling and response handling | Implemented |
+| 08 | Middleware | Execution interception and extensibility | Implemented |
+| 09 | Guardrails | Execution limits, timeouts and cancellation | Partial |
+| 10 | Security & Authorization | Access control, isolation and authorized tool execution | Partial |
 | 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | Implemented |
-| 12 | Testing | Playground, draft testing and behavior validation | Partial |
+| 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | Partial |
+| 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | Partial |
 
-**Baseline assessment:** 9 implemented, 3 partial. These statuses reflect existing component coverage, not production readiness or percentage of development effort. Review and validate each component individually before closing M01.
+**Baseline assessment:** 7 implemented, 6 partial. These statuses reflect existing component coverage, not production readiness or percentage of development effort. Review and validate each component individually before closing M01.
 
 **Exit evidence:** An authorized user can configure and execute an active agent with permitted tools; unauthorized access and invalid lifecycle transitions are rejected. Existing behavior must be preserved. Remaining hardening is tracked separately.
 
