@@ -17,10 +17,9 @@ public sealed class GetAgentToolAssignmentCatalogHandler(IToolRepository tools, 
         var statuses = query.ProjectId is Guid projectId
             ? await projectTools.ListStatusesAsync(projectId, token) : new Dictionary<Guid, ToolStatus>();
         var integrations = (await servers.ListByStatusAsync(enabled: null, token)).OrderBy(s => s.Name).ToArray();
-        var lookup = new Dictionary<Guid, YuMes.Domain.Entities.McpServer>();
-        foreach (var server in integrations)
-            foreach (var remote in await mcpTools.ListByServerIdAsync(server.Id, token))
-                lookup[remote.ToolId] = server;
+        var serversById = integrations.ToDictionary(server => server.Id);
+        var remotes = await mcpTools.ListByServerIdsAsync(serversById.Keys.ToArray(), token);
+        var lookup = remotes.ToDictionary(remote => remote.ToolId, remote => serversById[remote.McpServerId]);
         var options = (await tools.ListAsync(token)).Where(t => t.IsActive && (t.Type == ToolType.Native || lookup.ContainsKey(t.Id)))
             .OrderBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(t => t.Id)
             .Select(t => new AgentToolAssignmentOption(new AgentToolSummary(t.Id, t.Name, t.DisplayName, t.Description, t.Type,

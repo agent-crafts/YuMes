@@ -22,12 +22,9 @@ public sealed class GetAgentToolsHandler(IToolRepository tools, IProjectToolRepo
             .Select(tool => new AgentToolSummary(tool.Id, tool.Name, tool.DisplayName, tool.Description, tool.Type, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled), tool.Permissions.Select(p => p.AgentId).Distinct().Count()))
             .ToArray();
         if (!assigned.Any(tool => tool.Type == ToolType.Mcp)) return assigned;
-        var integrationNames = new Dictionary<Guid, string>();
-        foreach (var server in await servers.ListByStatusAsync(enabled: null, token))
-        {
-            foreach (var remote in await mcpTools.ListByServerIdAsync(server.Id, token))
-                integrationNames[remote.ToolId] = server.Name;
-        }
+        var integrations = (await servers.ListByStatusAsync(enabled: null, token)).ToDictionary(server => server.Id);
+        var remotes = await mcpTools.ListByServerIdsAsync(integrations.Keys.ToArray(), token);
+        var integrationNames = remotes.ToDictionary(remote => remote.ToolId, remote => integrations[remote.McpServerId].Name);
         return assigned.Select(tool => tool with { IntegrationName = integrationNames.GetValueOrDefault(tool.Id) }).ToArray();
     }
 }

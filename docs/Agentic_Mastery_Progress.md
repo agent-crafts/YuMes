@@ -4,6 +4,8 @@ Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
+- Engineering update (2026-12-22): Addressed three PR #53 review comments by bulk-loading tracked tools for assignment and read-only MCP tool mappings for both agent tool queries. Removed per-item database reads; build and tests pending. Knowledge and Demonstrated Mastery unchanged.
+
 - Goal: independently design, implement, evaluate, secure and operate enterprise agentic solutions using Microsoft Agent Framework (MAF/MAFI).
 - Current learning position: GH-600 Day 4, Part 6 — External systems integration, according to the [existing learning tracker](../learning-hub/handbook/outline.md).
 - Proposed next focus: L3 Context & Harness Engineering, while closing L1/L2 gaps.

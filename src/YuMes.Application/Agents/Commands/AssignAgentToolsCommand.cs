@@ -17,13 +17,10 @@ public sealed class AssignAgentToolsHandler(IToolRepository tools, IAgentReposit
         return await work.ExecuteAsync(async ct =>
         {
             if (!await agents.ExistAllAsync(new[] { command.AgentId }, ct)) return SetToolPermissionsResult.NotFound;
-            var selected = new List<YuMes.Domain.Entities.Tool>();
-            foreach (var id in command.ToolIds.Distinct())
-            {
-                var tool = await tools.GetByIdAsync(id, ct);
-                if (tool is null || !tool.IsActive) return SetToolPermissionsResult.Invalid;
-                selected.Add(tool);
-            }
+            var ids = command.ToolIds.Distinct().ToArray();
+            var selected = await tools.ListTrackedByIdsAsync(ids, ct);
+            if (selected.Count != ids.Length || selected.Any(tool => !tool.IsActive))
+                return SetToolPermissionsResult.Invalid;
             foreach (var tool in selected) tool.GrantPermission(command.AgentId);
             return SetToolPermissionsResult.Saved;
         }, SetToolPermissionsResult.Saved, _ => SetToolPermissionsResult.Conflict, token);

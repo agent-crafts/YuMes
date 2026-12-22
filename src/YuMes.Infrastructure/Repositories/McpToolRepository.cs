@@ -20,6 +20,10 @@ internal sealed class McpToolRepository(YuMesDbContext context) : GenericReposit
     public Task<McpTool?> GetByToolIdAsync(Guid toolId, CancellationToken token = default) =>
         context.McpTools.SingleOrDefaultAsync(tool => tool.ToolId == toolId, token);
 
+    public async Task<IReadOnlyList<McpTool>> ListByServerIdsAsync(IReadOnlyCollection<Guid> serverIds, CancellationToken token = default) =>
+        await context.McpTools.AsNoTracking().Where(tool => serverIds.Contains(tool.McpServerId))
+            .OrderBy(tool => tool.RemoteName).ThenBy(tool => tool.Id).ToListAsync(token);
+
     public async Task<IReadOnlyList<McpTool>> ListByServerIdAsync(Guid serverId, CancellationToken token = default) =>
         await context.McpTools.AsNoTracking().Where(tool => tool.McpServerId == serverId)
             .OrderBy(tool => tool.RemoteName).ThenBy(tool => tool.Id).ToListAsync(token);

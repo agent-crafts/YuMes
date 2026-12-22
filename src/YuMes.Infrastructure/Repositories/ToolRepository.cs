@@ -66,6 +66,10 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
             .AsSplitQuery().AsNoTracking().OrderBy(t => t.Name).ThenBy(t => t.Id).ToListAsync(token);
     }
 
+    public async Task<IReadOnlyList<Tool>> ListTrackedByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) =>
+        await context.Tools.Where(t => ids.Contains(t.Id)).Include(t => t.Permissions).Include(t => t.UserPermissions)
+            .AsSplitQuery().ToListAsync(token);
+
     public override Task<Tool?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Tools.Include(t => t.Permissions).Include(t => t.UserPermissions).AsSplitQuery().SingleOrDefaultAsync(tool => tool.Id == id, cancellationToken);
 
