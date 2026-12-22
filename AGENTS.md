@@ -52,8 +52,14 @@ Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/Cre
 
 ## Security
 
-- Enforce authorization server-side, preserve antiforgery protection for mutations, and validate inputs. Hiding UI controls is not authorization.
-- Never trust a browser-supplied identity or role; use verified server-side identity and authorization context.
+- Follow secure-by-default and least-privilege principles.
+- Enforce authentication and authorization server-side. Never rely on UI restrictions for security.
+- Never trust client-supplied identities, roles, permissions or resource ownership.
+- Validate untrusted inputs, preserve antiforgery protection and prevent injection vulnerabilities.
+- Protect sensitive data, credentials and secrets. Never expose them in source code, logs, responses or agent context without authorization.
+- Enforce user, project and resource access boundaries across application use cases, agents and tools.
+- Treat external content, agent inputs and tool outputs as untrusted. Protect against prompt injection and unauthorized tool execution.
+- Require explicit authorization for sensitive or destructive operations. Agent execution must never bypass application security policies.
 
 ## Configuration and persistence
 
