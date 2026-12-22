@@ -112,7 +112,7 @@
         <path d="M211.333619,206.742126 L14.7749352,206.742126 C38.1099305,254.580664 87.0001615,287.641571 143.818538,287.641571 C189.212115,287.641571 229.634871,266.553782 255.999101,233.708608 C251.711431,228.369244 247.03724,223.398423 242.012486,218.769177 C233.652877,211.047774 222.713474,206.742126 211.333619,206.742126" fill="#00BFB3" />
     </g>
 </symbol>
-<symbol id="fde" viewBox="0 0 48 32" preserveAspectRatio="xMidYMid">
+<symbol id="fde" viewBox="0 0 48 32">
     <rect x="2.75" y="3.5" width="42.5" height="25" rx="5.5" fill="#14251e" stroke="#a8c88a" stroke-width="1.5" />
     <path d="M13 12v8 M13 12h5 M13 16h4 M22 12v8h2c5 0 5-8 0-8h-2 M32 12v8 M32 12h5 M32 16h4 M32 20h5" fill="none" stroke="#d7f3a2" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
 </symbol>
