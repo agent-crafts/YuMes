@@ -79,17 +79,18 @@ Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/Cre
 
 ## Validation
 
-From the repository root, use the .NET 10 SDK:
-
-```sh
+Run the following commands from the repository root using the .NET 10 SDK:
+```
 dotnet restore YuMes.slnx
 dotnet build YuMes.slnx --no-restore
 dotnet test YuMes.slnx --no-build
 ```
 
-For code changes, run the build and relevant existing tests; use the full solution test command when practical. Add focused regression tests for changed business rules, authorization, persistence or workflows. Verify affected UI behavior at mobile and desktop widths when applicable. Do not introduce arbitrary coverage targets or unrelated test suites.
-
-For documentation-only changes, review accuracy, links and the diff; a runtime build is not required. Report actual checks, failures and environmental limitations. Never claim unrun checks passed.
+- Ensure code changes build successfully and relevant tests pass.
+- Add focused unit tests for new or changed domain behavior and application use cases.
+- Verify affected UI behavior when applicable.
+- For documentation-only changes, verify accuracy, links and the diff without requiring a runtime build.
+- Report actual validation results, failures and blockers. Never claim unexecuted checks passed.
 
 ## Delivery workflow
 
