@@ -69,25 +69,6 @@ Playground conversation continuity is not equivalent to durable server-owned ses
 
 **Baseline assessment:** 9 implemented, 3 partial. These statuses reflect existing component coverage, not production readiness or percentage of development effort. Review and validate each component individually before closing M01.
 
-#### Components outside M01
-
-| Component | Target milestone |
-| --- | --- |
-| Observability & Telemetry | M02 |
-| Conversations & Sessions | M03 |
-| Knowledge & Retrieval | M04 |
-| Context Engineering | M04 |
-| Skills | M05 |
-| Long-term Memory | M05 |
-| Human Approvals | M06 |
-| Evaluations | M06 |
-| Agent Delegation | M07 |
-| Orchestration | M08 |
-| Missions & Workflows | M08 |
-| FDE Workspace & Team Intelligence | M09 |
-
-These are planning boundaries; essential security, authorization and validation remain cross-cutting requirements.
-
 **Exit evidence:** An authorized user can configure and execute an active agent with permitted tools; unauthorized access and invalid lifecycle transitions are rejected. Existing behavior must be preserved. Remaining hardening is tracked separately.
 
 ### M02 — Execution & Observability
