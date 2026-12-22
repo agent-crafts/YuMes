@@ -8,28 +8,28 @@ public sealed class Agent : Base
     public const int DescriptionLimit = 2000;
     private readonly List<AgentVersion> versions = [];
 
-    private Agent(string name, string? description, Guid departmentId)
+    private Agent(string name, string? description, Guid disciplineId)
     {
-        DepartmentId = ValidateDepartmentId(departmentId);
+        DisciplineId = ValidateDisciplineId(disciplineId);
         Name = ValidateText(name, NameLimit, nameof(name));
         Description = CleanDescription(description);
     }
 
-    public Guid DepartmentId { get; private set; }
+    public Guid DisciplineId { get; private set; }
     public string Name { get; private set; }
     public string? Description { get; private set; }
     public bool IsActive { get; private set; } = true;
     public IReadOnlyCollection<AgentVersion> Versions => versions.AsReadOnly();
 
-    public static Agent Create(string name, string? description, Guid departmentId) => new(name, description, departmentId);
+    public static Agent Create(string name, string? description, Guid disciplineId) => new(name, description, disciplineId);
 
-    public void Update(string name, string? description, Guid departmentId)
+    public void Update(string name, string? description, Guid disciplineId)
     {
         EnsureNotDeleted();
-        var newDepartmentId = ValidateDepartmentId(departmentId);
+        var newDisciplineId = ValidateDisciplineId(disciplineId);
         var newName = ValidateText(name, NameLimit, nameof(name));
         var newDescription = CleanDescription(description);
-        DepartmentId = newDepartmentId;
+        DisciplineId = newDisciplineId;
         Name = newName;
         Description = newDescription;
         MarkUpdated();
@@ -81,8 +81,8 @@ public sealed class Agent : Base
         if (!versions.Contains(version)) throw new ArgumentException("The version does not belong to this agent.", nameof(version));
     }
 
-    private static Guid ValidateDepartmentId(Guid departmentId) => departmentId != Guid.Empty
-        ? departmentId : throw new ArgumentException("A department is required.", nameof(departmentId));
+    private static Guid ValidateDisciplineId(Guid disciplineId) => disciplineId != Guid.Empty
+        ? disciplineId : throw new ArgumentException("A discipline is required.", nameof(disciplineId));
 
     private static string? CleanDescription(string? description) => string.IsNullOrWhiteSpace(description)
         ? null : ValidateText(description, DescriptionLimit, nameof(description));

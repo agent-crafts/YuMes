@@ -13,7 +13,7 @@ public interface IAgentRepository : IGenericRepository<Agent>
 }
 
 /// <summary>Catalog identity with availability projected for the current project (disabled when unassigned).</summary>
-public sealed record AgentSummary(Guid Id, string Name, string DepartmentName, AgentStatus Status, int? ActiveVersionNumber, string? ActiveModel, string? Description = null);
+public sealed record AgentSummary(Guid Id, string Name, string DisciplineName, AgentStatus Status, int? ActiveVersionNumber, string? ActiveModel, string? Description = null);
 
-public enum AgentSaveResult { Saved, NotFound, DuplicateName, Conflict, InvalidTransition, ConfirmationMismatch, InvalidDepartment }
-public sealed record ProjectAgentSummary(Guid Id, string Name, string DepartmentName, AgentStatus Status, int? ActiveVersionNumber, int ActiveToolCount, string? ActiveModel = null);
+public enum AgentSaveResult { Saved, NotFound, DuplicateName, Conflict, InvalidTransition, ConfirmationMismatch, InvalidDiscipline }
+public sealed record ProjectAgentSummary(Guid Id, string Name, string DisciplineName, AgentStatus Status, int? ActiveVersionNumber, int ActiveToolCount, string? ActiveModel = null);
