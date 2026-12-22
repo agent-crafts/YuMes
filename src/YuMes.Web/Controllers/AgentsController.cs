@@ -1,4 +1,6 @@
 using Mediator;
+using YuMes.Application.Departments.Queries;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Markdig;
 using Ganss.Xss;
 using YuMes.Application.Agents.Enums;
@@ -185,7 +187,7 @@ public sealed class AgentsController(ISender sender) : Controller
     public async Task<IActionResult> Create([FromForm] AgentForm form, CancellationToken token)
     {
         if (!ModelState.IsValid) return await ShowProfileAsync(form, token);
-        var result = await sender.Send(new CreateAgentCommand(form.Name, form.Role!.Value, form.Description), token);
+        var result = await sender.Send(new CreateAgentCommand(form.Name, form.Role!.Value, form.Description, form.DepartmentId!.Value), token);
         return await ProfileResultAsync(result, form, "Agent added.", token);
     }
 
@@ -196,7 +198,7 @@ public sealed class AgentsController(ISender sender) : Controller
         var agent = await sender.Send(new GetAgentQuery(id), token);
         if (agent is null) return NotFound();
         ViewData["AgentId"] = id;
-        return await ShowProfileAsync(new AgentForm { Name = agent.Name, Role = agent.Role, Description = agent.Description }, token, agent);
+        return await ShowProfileAsync(new AgentForm { Name = agent.Name, Role = agent.Role, Description = agent.Description, DepartmentId = agent.DepartmentId }, token, agent);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -206,7 +208,7 @@ public sealed class AgentsController(ISender sender) : Controller
         ViewData["AgentId"] = id;
         if (!ModelState.IsValid)
             return await sender.Send(new GetAgentQuery(id), token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
-        var result = await sender.Send(new UpdateAgentCommand(id, form.Name, form.Role!.Value, form.Description), token);
+        var result = await sender.Send(new UpdateAgentCommand(id, form.Name, form.Role!.Value, form.Description, form.DepartmentId!.Value), token);
         return await ProfileResultAsync(result, form, "Agent updated.", token, id);
     }
 
@@ -332,6 +334,7 @@ public sealed class AgentsController(ISender sender) : Controller
 
     private async Task<IActionResult> ShowProfileAsync(AgentForm form, CancellationToken token, AgentDetails? agent = null)
     {
+        ViewData["Departments"] = new SelectList(await sender.Send(new ListDepartmentsQuery(), token), "Id", "Name");
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
         if (Request.Headers["X-YuMes-Agent-Dialog"] == "1") return PartialView("_ProfileForm", form);
@@ -347,9 +350,10 @@ public sealed class AgentsController(ISender sender) : Controller
             TempData["AgentNotice"] = notice;
             return id.HasValue ? RedirectToAction(nameof(Profile), new { id }) : RedirectToAction(nameof(Index));
         }
-        if (result == AgentSaveResult.DuplicateName && form is not null)
+        if (result is (AgentSaveResult.DuplicateName or AgentSaveResult.InvalidDepartment) && form is not null)
         {
-            ModelState.AddModelError(nameof(form.Name), "An agent with this name already exists.");
+            if (result == AgentSaveResult.InvalidDepartment) ModelState.AddModelError(nameof(form.DepartmentId), "Select an active department.");
+            else ModelState.AddModelError(nameof(form.Name), "An agent with this name already exists.");
             if (id is Guid agentId)
                 return await sender.Send(new GetAgentQuery(agentId), token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
             return await ShowProfileAsync(form, token);

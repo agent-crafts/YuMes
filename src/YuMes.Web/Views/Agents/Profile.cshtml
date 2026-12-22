@@ -158,6 +158,19 @@
                 <h2 id="about-heading">About</h2>
                 <p class="studio-profile-description">@(Model.Description ?? "No description added.")</p>
                 <dl class="studio-metadata">
+                    <div>
+                        <dt>Department</dt>
+                        <dd>
+                            @if (User.IsInRole("Owner") && Model.DepartmentName is not null)
+                            {
+                                <a class="studio-link" asp-controller="Departments" asp-action="Profile" asp-route-id="@Model.DepartmentId">@Model.DepartmentName</a>
+                            }
+                            else
+                            {
+                                @(Model.DepartmentName ?? "Unavailable")
+                            }
+                        </dd>
+                    </div>
                     <div><dt>Created (UTC)</dt><dd><time datetime="@Model.CreatedAtUtc.ToString("O")">@Model.CreatedAtUtc.ToString("MMM d, yyyy")</time></dd></div>
                     @if (Model.UpdatedAtUtc is { } updated)
                     {

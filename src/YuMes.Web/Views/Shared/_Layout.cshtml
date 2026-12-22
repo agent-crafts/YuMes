@@ -184,6 +184,10 @@
                 {
                     <a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a><em aria-hidden="true">/</em>
                 }
+                @if (ViewData["ShowDepartmentsBreadcrumb"] is true)
+                {
+                    <a asp-controller="Departments" asp-action="Index" asp-route-id="">Departments</a><em aria-hidden="true">/</em>
+                }
                 @if (ViewData["ShowProjectsBreadcrumb"] is true && isOwner)
                 {
                     <a asp-controller="Projects" asp-action="Index" asp-route-id="">Projects</a><em aria-hidden="true">/</em>

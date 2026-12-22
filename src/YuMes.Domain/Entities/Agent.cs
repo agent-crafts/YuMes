@@ -8,27 +8,31 @@ public sealed class Agent : Base
     public const int DescriptionLimit = 2000;
     private readonly List<AgentVersion> versions = [];
 
-    private Agent(string name, AgentRole role, string? description)
+    private Agent(string name, AgentRole role, string? description, Guid departmentId)
     {
+        DepartmentId = ValidateDepartmentId(departmentId);
         Name = ValidateText(name, NameLimit, nameof(name));
         Role = ValidateEnum(role);
         Description = CleanDescription(description);
     }
 
+    public Guid DepartmentId { get; private set; }
     public string Name { get; private set; }
     public AgentRole Role { get; private set; }
     public string? Description { get; private set; }
     public bool IsActive { get; private set; } = true;
     public IReadOnlyCollection<AgentVersion> Versions => versions.AsReadOnly();
 
-    public static Agent Create(string name, AgentRole role, string? description) => new(name, role, description);
+    public static Agent Create(string name, AgentRole role, string? description, Guid departmentId) => new(name, role, description, departmentId);
 
-    public void Update(string name, AgentRole role, string? description)
+    public void Update(string name, AgentRole role, string? description, Guid departmentId)
     {
         EnsureNotDeleted();
+        var newDepartmentId = ValidateDepartmentId(departmentId);
         var newName = ValidateText(name, NameLimit, nameof(name));
         var newRole = ValidateEnum(role);
         var newDescription = CleanDescription(description);
+        DepartmentId = newDepartmentId;
         Name = newName;
         Role = newRole;
         Description = newDescription;
@@ -80,6 +84,9 @@ public sealed class Agent : Base
     {
         if (!versions.Contains(version)) throw new ArgumentException("The version does not belong to this agent.", nameof(version));
     }
+
+    private static Guid ValidateDepartmentId(Guid departmentId) => departmentId != Guid.Empty
+        ? departmentId : throw new ArgumentException("A department is required.", nameof(departmentId));
 
     private static T ValidateEnum<T>(T value) where T : struct, Enum => Enum.IsDefined(value)
         ? value : throw new ArgumentOutOfRangeException(nameof(value));

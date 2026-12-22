@@ -6,13 +6,14 @@
     var action = id.HasValue ? "Edit" : "Create";
     var cancelAction = id.HasValue ? "Profile" : "Index";
 }
-<form class="studio-form" asp-action="@action" asp-route-id="@id" method="post" data-agent-save>
+<form class="studio-form studio-agent-profile-form" asp-action="@action" asp-route-id="@id" method="post" data-agent-save>
     <partial name="_ModalHeading" model='new ModalModel("agent-profile-title", id.HasValue ? "Edit agent" : "Add agent", id.HasValue ? "edit" : "plus")' />
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <div class="studio-fields">
         <div class="studio-field"><label asp-for="Name"></label><input asp-for="Name" maxlength="@Agent.NameLimit" required autofocus /><span asp-validation-for="Name"></span></div>
         <div class="studio-field"><label asp-for="Role"></label><select asp-for="Role" asp-items="Html.GetEnumSelectList<AgentRole>()" required><option value="">Select a role</option></select><span asp-validation-for="Role"></span></div>
-        <div class="studio-field studio-wide"><label asp-for="Description">Description <span>(optional)</span></label><textarea asp-for="Description" rows="3" maxlength="@Agent.DescriptionLimit"></textarea><span asp-validation-for="Description"></span></div>
+        <div class="studio-field"><label asp-for="DepartmentId"></label><select asp-for="DepartmentId" asp-items="@(ViewData["Departments"] as Microsoft.AspNetCore.Mvc.Rendering.SelectList)" required><option value="">Select a department</option></select><span asp-validation-for="DepartmentId"></span></div>
+        <div class="studio-field"><label asp-for="Description">Description <span>(optional)</span></label><textarea asp-for="Description" rows="3" maxlength="@Agent.DescriptionLimit"></textarea><span asp-validation-for="Description"></span></div>
     </div>
     <modal-footer>
         <a class="btn" asp-action="@cancelAction" asp-route-id="@id" data-close-agent-dialog>Cancel</a>

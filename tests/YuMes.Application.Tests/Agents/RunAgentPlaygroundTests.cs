@@ -28,7 +28,7 @@ public class RunAgentPlaygroundTests
     [InlineData(AgentRole.SecurityAnalyst, false)]
     public async Task Only_assigned_agents_receive_the_explicitly_allowed_tool(AgentRole role, bool allowed)
     {
-        var agent = Agent.Create("Test agent", role, null);
+        var agent = Agent.Create("Test agent", role, null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
@@ -52,7 +52,7 @@ public class RunAgentPlaygroundTests
     [Fact]
     public async Task Disabled_agent_cannot_run()
     {
-        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null);
+        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
 
         var runtime = new CapturingRuntime();
@@ -68,7 +68,7 @@ public class RunAgentPlaygroundTests
     [Fact]
     public async Task Version_change_prevents_replaying_history()
     {
-        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null);
+        var agent = Agent.Create("Test agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
         var active = agent.AddDraft("Test instructions", "test-model", 0.2m);
         agent.Activate(active);
         var runtime = new CapturingRuntime();

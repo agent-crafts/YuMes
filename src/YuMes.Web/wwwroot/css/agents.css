@@ -878,3 +878,6 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 @media (pointer: coarse) {
     .agent-preview-tabs .btn, .agent-preview-filters .studio-field select { min-height: 44px; }
 }
+
+/* Agent identity forms: one full-width field group per row. */
+.studio-agent-profile-form .studio-fields { grid-template-columns: minmax(0, 1fr); }

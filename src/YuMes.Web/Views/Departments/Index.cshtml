@@ -10,7 +10,7 @@
                     <p class="studio-roster-description">Manage your engineering departments.</p>
                 </div>
             </div>
-            <button class="btn primary studio-add-agent studio-icon-button" aria-label="Add department" title="Add department" type="button" data-department-dialog="department-create" aria-haspopup="dialog">@await Html.PartialAsync("_SidebarIcon", "plus")</button>
+            <button class="btn primary studio-add-agent studio-icon-button" aria-label="Add department" title="Add department" type="button" data-department-dialog="department-create" aria-haspopup="dialog" aria-controls="department-create">@await Html.PartialAsync("_SidebarIcon", "plus")</button>
         </div>
     </div>
     @if (TempData["DepartmentNotice"] is string notice)
@@ -41,7 +41,7 @@
                         <div class="studio-person">
                             <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "directory")</span>
                             <div>
-                                <h3>@department.Name</h3>
+                                <h3><a asp-action="Profile" asp-route-id="@department.Id">@department.Name</a></h3>
                                 @if (!string.IsNullOrWhiteSpace(department.Description))
                                 {
                                     <p style="overflow-wrap: anywhere;">@department.Description</p>
@@ -49,65 +49,23 @@
                             </div>
                         </div>
                         <div class="studio-card-footer">
-                            <div class="studio-card-actions">
-                                <button class="btn studio-icon-button" type="button" data-department-dialog="department-edit-@department.Id" aria-haspopup="dialog" aria-label="Edit @department.Name" title="Edit department">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
-                                <button class="btn studio-icon-button studio-danger-link" type="button" data-department-dialog="department-delete-@department.Id" aria-haspopup="dialog" aria-label="Delete @department.Name" title="Delete department">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
-                            </div>
+                            <a class="studio-model-badge studio-link" asp-action="Profile" asp-route-id="@department.Id" asp-route-tab="agents" title="View agents in @department.Name">Agents: @department.AgentCount</a>
                         </div>
                     </li>
                 }
             </ul>
         </section>
     }
-<dialog class="studio-profile-dialog" id="department-create" aria-labelledby="department-create-title">
-    <form class="studio-form" asp-action="Create" method="post" data-agent-save>
-        <div class="studio-dialog-heading"><h2 id="department-create-title">Add department</h2></div>
-        <div class="studio-fields"><div class="studio-field studio-wide"><label for="department-name">Department name</label>
-        <input id="department-name" name="Name" required maxlength="100" autofocus /></div>
-        <div class="studio-field studio-wide"><label for="department-description">Description (optional)</label>
-        <textarea id="department-description" name="Description" maxlength="1000" rows="4"></textarea></div></div>
-        <div class="studio-footer">
-            <button type="button" class="btn" data-close-department-dialog>Cancel</button>
-            <button type="submit" class="btn primary">
-                    <partial name="_SaveButtonIndicator" />
-                    Add department
-                </button>
-        </div>
-    </form>
-</dialog>
-@foreach (var department in Model)
-{
-    <dialog class="studio-profile-dialog" id="department-edit-@department.Id" aria-labelledby="department-edit-title-@department.Id">
-        <form class="studio-form" asp-action="Edit" asp-route-id="@department.Id" method="post" data-agent-save>
-            <div class="studio-dialog-heading"><h2 id="department-edit-title-@department.Id">Edit department</h2></div>
-            <div class="studio-fields"><div class="studio-field studio-wide"><label for="department-name-@department.Id">Department name</label>
-            <input id="department-name-@department.Id" name="Name" value="@department.Name" required maxlength="100" autofocus /></div>
-            <div class="studio-field studio-wide"><label for="department-description-@department.Id">Description (optional)</label>
-            <textarea id="department-description-@department.Id" name="Description" maxlength="1000" rows="4">@department.Description</textarea></div></div>
-            <div class="studio-footer">
+    <shared-modal id="department-create" aria-labelledby="department-create-title">
+        <form class="studio-form" asp-action="Create" method="post" data-agent-save>
+            <partial name="_ModalHeading" model='new ModalModel("department-create-title", "Add department", "plus")' />
+            <partial name="_DepartmentFields" model="new YuMes.Web.ViewModels.Departments.DepartmentForm()" />
+            <modal-footer>
                 <button type="button" class="btn" data-close-department-dialog>Cancel</button>
-                <button type="submit" class="btn primary">
-                    <partial name="_SaveButtonIndicator" />
-                    Save changes
-                </button>
-            </div>
+                <partial name="_ActionButton" model='(ActionButtonModel.Save() with { Label = "Add department" })' />
+            </modal-footer>
         </form>
-    </dialog>
-    <dialog class="studio-profile-dialog" id="department-delete-@department.Id" aria-labelledby="department-delete-title-@department.Id">
-        <form class="studio-form" asp-action="Delete" asp-route-id="@department.Id" method="post" data-agent-save>
-            <div class="studio-dialog-heading"><h2 id="department-delete-title-@department.Id">Delete department?</h2></div>
-            @await Html.PartialAsync("_DeleteConfirmationDetails", ("Removes the department from the directory. Its record is retained, but it can no longer be edited. Departments with active members cannot be deleted.", department.Name))
-                    @await Html.PartialAsync("_DeleteNameConfirmation", ($"department-confirmation-{department.Id}", department.Name, "department"))
-            <div class="studio-footer">
-                <button type="button" class="btn" data-close-department-dialog>Cancel</button>
-                <button type="submit" class="btn studio-danger">
-                    <partial name="_SaveButtonIndicator" />
-                    Delete department
-                </button>
-            </div>
-        </form>
-    </dialog>
-}
+    </shared-modal>
 </section>
 @section Scripts {
     <script defer src="~/js/departments.js" asp-append-version="true"></script>

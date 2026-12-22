@@ -1,12 +1,13 @@
+using Mediator;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Departments.Commands;
 
-public sealed record UpdateDepartmentCommand(Guid DepartmentId, string Name, string? Description = null);
+public sealed record UpdateDepartmentCommand(Guid DepartmentId, string Name, string? Description = null) : ICommand<DepartmentSaveResult>;
 
-public sealed class UpdateDepartmentHandler(IDepartmentRepository departments, IUnitOfWork work)
+public sealed class UpdateDepartmentHandler(IDepartmentRepository departments, IUnitOfWork work) : ICommandHandler<UpdateDepartmentCommand, DepartmentSaveResult>
 {
-    public Task<DepartmentSaveResult> HandleAsync(UpdateDepartmentCommand command, CancellationToken token = default) =>
-        work.ExecuteAsync(ct => departments.UpdateAsync(command.DepartmentId, command.Name, command.Description, ct), DepartmentSaveResult.Saved, _ => DepartmentSaveResult.Conflict, token);
+    public async ValueTask<DepartmentSaveResult> Handle(UpdateDepartmentCommand command, CancellationToken token) =>
+        await work.ExecuteAsync(ct => departments.UpdateAsync(command.DepartmentId, command.Name, command.Description, ct), DepartmentSaveResult.Saved, _ => DepartmentSaveResult.Conflict, token);
 }

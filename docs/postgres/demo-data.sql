@@ -1,7 +1,6 @@
--- Fictional operating-workspace fixtures for an isolated, migrated development database.
--- Project delivery narratives and duty states are illustrative, not execution or deployment evidence.
--- No real identities, owner changes, or execution history. Do not run against production.
--- Requires all initialization migrations. Existing fixture records are not overwritten.
+-- Demo users, remote MCP servers, and projects. Requires their initialization migrations.
+-- Fictional identities for local development; not Google sign-in accounts.
+-- Do not run against production. Existing records are not overwritten.
 BEGIN;
 
 INSERT INTO users (id, google_subject, display_name, email, role, is_active, created_at_utc)
@@ -12,6 +11,160 @@ FROM generate_series(1,15) AS n
 CROSS JOIN (SELECT ARRAY['Adam Morgan','Sarah Mitchell','Omar Hassan','Emma Wilson','Daniel Brooks','Lina Ahmed','James Carter','Sophia Clark','Youssef Ali','Olivia Parker','Noah Bennett','Maya Ibrahim','Lucas Reed','Nora Khaled','Ethan Cooper'] AS names) data
 ON CONFLICT DO NOTHING;
 
+-- Remote MCP server catalog. Credentials must be configured separately.
+-- McpAuthenticationType: None=0, BearerToken=1, Basic=2.
+-- Basic demo and Jira gateway endpoints are disabled placeholders; replace them before enabling.
+-- Jira REST Basic authentication is not the same as Atlassian's hosted MCP authentication.
+INSERT INTO mcp_servers (id, name, endpoint, icon, is_active, authentication_type, created_at_utc)
+VALUES
+    (md5('yumes-demo-mcp-microsoft-learn')::uuid, 'Microsoft Learn', 'https://learn.microsoft.com/api/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-github')::uuid, 'GitHub', 'https://api.githubcopilot.com/mcp/', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-context7')::uuid, 'Context7', 'https://mcp.context7.com/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-deepwiki')::uuid, 'DeepWiki', 'https://mcp.deepwiki.com/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-astro')::uuid, 'Astro Docs', 'https://mcp.docs.astro.build/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-cloudflare')::uuid, 'Cloudflare API', 'https://mcp.cloudflare.com/mcp', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-postman')::uuid, 'Postman', 'https://mcp.postman.com/minimal', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-basic')::uuid, 'Basic Auth Demo (configure endpoint)', 'https://mcp.example.com/mcp', 'tool-mcp', false, 2, now()),
+    (md5('yumes-demo-mcp-supabase')::uuid, 'Supabase', 'https://mcp.supabase.com/mcp', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-exa')::uuid, 'Exa', 'https://mcp.exa.ai/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-jira')::uuid, 'Jira MCP (Basic gateway)', 'https://jira-mcp.example.com/mcp', 'tool-mcp', false, 2, now())
+ON CONFLICT DO NOTHING;
+
+-- Fictional project scenarios for FDE demonstrations.
+INSERT INTO projects (id, name, description, logo_url, project_manager_id, is_active, created_at_utc)
+SELECT md5('yumes-workspace-project-' || n)::uuid, name, description,
+       'https://api.dicebear.com/9.x/initials/svg?seed=' || name,
+       (SELECT id FROM users WHERE id = md5('yumes-workspace-user-' || CASE WHEN n IN (1,4) THEN 1 WHEN n IN (2,5) THEN 6 ELSE 11 END)::uuid), true,
+       now() - interval '4 months' + n * interval '7 days'
+FROM (VALUES
+    (1, 'YuMes', 'Human-led agentic workspace for Forward Deployed Engineers.'),
+    (2, 'Atlas', 'Legacy application modernization and service migration.'),
+    (3, 'Nexus', 'Enterprise API integration and partner onboarding.'),
+    (4, 'Sentinel', 'Observability, incident response, and operational reliability.'),
+    (5, 'Pulse', 'Engineering analytics and delivery reporting.'),
+    (6, 'Horizon', 'AI-assisted customer onboarding and workflow automation.')
+) data(n, name, description)
+ON CONFLICT DO NOTHING;
+
+-- Project integrations: authenticated servers remain disabled until credentials are configured.
+INSERT INTO project_mcp_servers (id, project_id, mcp_server_id, is_enabled, settings, created_at_utc)
+SELECT md5('yumes-demo-project-mcp-' || mapping.n || '-' || mapping.server)::uuid,
+       p.id, s.id, s.is_active AND s.authentication_type = 0, '{}', now()
+FROM (VALUES
+    (1,'microsoft-learn'),(1,'github'),(1,'context7'),(1,'jira'),
+    (2,'github'),(2,'deepwiki'),(2,'microsoft-learn'),
+    (3,'postman'),(3,'github'),(3,'basic'),
+    (4,'cloudflare'),(4,'github'),(4,'jira'),
+    (5,'supabase'),(5,'exa'),(5,'github'),
+    (6,'astro'),(6,'context7'),(6,'exa')
+) mapping(n,server)
+JOIN projects p ON p.id = md5('yumes-workspace-project-' || mapping.n)::uuid
+JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || mapping.server)::uuid
+ON CONFLICT DO NOTHING;
+
+-- Native tool implemented by YuMes.
+INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
+VALUES ('e5c726a3-83df-49f0-82c1-fd2f97a1b501', 'list_engineering_agents',
+        'List Engineering Agents',
+        'Lists configured YuMes agents with their IDs, names, roles, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
+        0, true, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
+ON CONFLICT DO NOTHING;
+
+-- Illustrative remote tool catalog snapshots; discover live schemas before execution.
+WITH catalog(server, name, display_name, description, schema) AS (VALUES
+    ('microsoft-learn','microsoft_docs_search','Microsoft Docs Search','Search Microsoft documentation.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('deepwiki','read_wiki_structure','Read Wiki Structure','List documentation topics for a repository.','{"type":"object","properties":{"repoName":{"type":"string"}},"required":["repoName"]}'::jsonb),
+    ('deepwiki','read_wiki_contents','Read Wiki Contents','Read repository documentation.','{"type":"object","properties":{"repoName":{"type":"string"}},"required":["repoName"]}'::jsonb),
+    ('deepwiki','ask_question','Ask Repository Question','Ask a question about a repository.','{"type":"object","properties":{"repoName":{"type":"string"},"question":{"type":"string"}},"required":["repoName","question"]}'::jsonb),
+    ('github','get_me','Get GitHub User','Read the authenticated GitHub user profile.','{"type":"object","properties":{}}'::jsonb),
+    ('microsoft-learn','microsoft_docs_fetch','Microsoft Docs Fetch','Fetch a Microsoft documentation page.','{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}'::jsonb),
+    ('microsoft-learn','microsoft_code_sample_search','Microsoft Code Sample Search','Search Microsoft code samples.','{"type":"object","properties":{"query":{"type":"string"},"language":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_repositories','Search Repositories','Search GitHub repositories.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_issues','Search Issues','Search GitHub issues.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_pull_requests','Search Pull Requests','Search GitHub pull requests.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_code','Search Code','Search GitHub source code.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','get_file_contents','Get File Contents','Read a repository file or directory.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"},"path":{"type":"string"}},"required":["owner","repo","path"]}'::jsonb),
+    ('github','list_branches','List Branches','List repository branches.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('github','list_commits','List Commits','List repository commits.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('github','list_issues','List Issues','List repository issues.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('github','list_pull_requests','List Pull Requests','List repository pull requests.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('context7','resolve-library-id','Resolve Library ID','Resolve a library to a Context7 identifier.','{"type":"object","properties":{"libraryName":{"type":"string"},"query":{"type":"string"}},"required":["libraryName","query"]}'::jsonb),
+    ('context7','query-docs','Query Library Docs','Retrieve relevant library documentation.','{"type":"object","properties":{"libraryId":{"type":"string"},"query":{"type":"string"}},"required":["libraryId","query"]}'::jsonb),
+    ('exa','web_search_exa','Web Search','Search the web for relevant information.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb)
+), inserted AS (
+    INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
+    SELECT md5('yumes-demo-tool-' || c.server || '-' || c.name)::uuid,
+           c.name, c.display_name, c.description, 1, true, now(), c.schema
+    FROM catalog c
+    JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || c.server)::uuid
+    WHERE NOT EXISTS (SELECT 1 FROM mcp_tools m WHERE m.mcp_server_id = s.id AND m.remote_name = c.name)
+    ON CONFLICT DO NOTHING
+    RETURNING id
+)
+INSERT INTO mcp_tools (id, tool_id, mcp_server_id, remote_name, created_at_utc)
+SELECT md5('yumes-demo-mcp-tool-' || c.server || '-' || c.name)::uuid,
+       i.id, s.id, c.name, now()
+FROM catalog c
+JOIN inserted i ON i.id = md5('yumes-demo-tool-' || c.server || '-' || c.name)::uuid
+JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || c.server)::uuid
+ON CONFLICT DO NOTHING;
+
+-- Tool permissions: Owner=0, User=1, ProjectManager=2.
+-- Scope grants to the demo catalog; do not modify unrelated tools.
+WITH demo_tools AS (
+    SELECT t.id, t.type, s.name AS server_name
+    FROM tools t
+    LEFT JOIN mcp_tools m ON m.tool_id = t.id
+    LEFT JOIN mcp_servers s ON s.id = m.mcp_server_id
+    WHERE t.is_active AND (
+        (t.type = 0 AND t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501'::uuid)
+        OR (t.type = 1 AND t.id = md5('yumes-demo-tool-' ||
+            CASE s.name WHEN 'Microsoft Learn' THEN 'microsoft-learn'
+                        WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
+                        WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
+            || '-' || m.remote_name)::uuid)
+    )
+)
+INSERT INTO tool_permissions (id, tool_id, role, created_at_utc)
+SELECT md5('yumes-demo-tool-permission-' || t.id::text || '-' || r.role)::uuid,
+       t.id, r.role, now()
+FROM demo_tools t
+CROSS JOIN (VALUES (0),(1),(2)) r(role)
+WHERE r.role IN (0,2) OR t.server_name IN ('Microsoft Learn','DeepWiki','Context7','Exa')
+ON CONFLICT DO NOTHING;
+
+-- Project tools: Active=0, Disabled=1.
+-- Enable native tools and tools on enabled, unauthenticated project integrations.
+WITH demo_projects AS (
+    SELECT p.id FROM generate_series(1,6) n
+    JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid
+    WHERE p.is_active
+), assignments AS (
+    SELECT p.id AS project_id, t.id AS tool_id, 0 AS status
+    FROM demo_projects p
+    CROSS JOIN tools t
+    WHERE t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501'::uuid AND t.type = 0 AND t.is_active
+    UNION ALL
+    SELECT p.id, t.id,
+           CASE WHEN pm.is_enabled AND s.is_active AND s.authentication_type = 0 THEN 0 ELSE 1 END
+    FROM demo_projects p
+    JOIN project_mcp_servers pm ON pm.project_id = p.id
+    JOIN mcp_servers s ON s.id = pm.mcp_server_id
+    JOIN mcp_tools m ON m.mcp_server_id = s.id
+    JOIN tools t ON t.id = m.tool_id AND t.type = 1 AND t.is_active
+    WHERE t.id = md5('yumes-demo-tool-' ||
+        CASE s.name WHEN 'Microsoft Learn' THEN 'microsoft-learn'
+                    WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
+                    WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
+        || '-' || m.remote_name)::uuid
+)
+INSERT INTO project_tools (id, project_id, tool_id, status, created_at_utc)
+SELECT md5('yumes-demo-project-tool-' || project_id::text || '-' || tool_id::text)::uuid,
+       project_id, tool_id, status, now()
+FROM assignments
+ON CONFLICT DO NOTHING;
+
+-- Functional departments.
 INSERT INTO departments (id,name,description,is_active,created_at_utc)
 SELECT md5('yumes-workspace-department-' || n)::uuid,name,description,true,
        now() - interval '5 months' + n * interval '1 day'
@@ -25,31 +178,10 @@ FROM (VALUES
 ) data(n,name,description)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO projects (id,name,description,logo_url,is_active,created_at_utc,updated_at_utc)
-SELECT md5('yumes-workspace-project-' || n)::uuid,name,description,NULL,true,
-       now() - interval '14 months' + n * interval '25 days',now() - n * interval '2 days'
-FROM (VALUES
-(1,'YuMes','A workspace for organizing teams, projects, and AI-powered work.'),
-(2,'Atlas','Modernization program with migrated service boundaries and contract tests; current work covers remaining legacy integrations.'),
-(3,'Nexus','Established integration platform with versioned API contracts and gateway policies; current work covers partner onboarding.'),
-(4,'Sentinel','Operational monitoring platform with alert routing and service dashboards; current work covers trace coverage and incident readiness.'),
-(5,'Pulse','Engineering analytics workspace with delivery dashboards and recurring reporting; current work covers data quality and trend analysis.'),
-(6,'Horizon','Active delivery program with specification and review workflows; current work covers automated acceptance checks.')
-) data(n,name,description)
-ON CONFLICT DO NOTHING;
-
-INSERT INTO project_members (id,project_id,user_id,created_at_utc)
-SELECT md5('yumes-workspace-membership-' || p.n || '-' || u.n)::uuid,p.id,u.id,
-       greatest(p.created_at_utc,u.created_at_utc) + interval '1 day'
-FROM (SELECT n,id,created_at_utc FROM generate_series(1,6) n JOIN projects ON id=md5('yumes-workspace-project-' || n)::uuid) p
-CROSS JOIN (SELECT n,id,created_at_utc FROM generate_series(1,15) n JOIN users ON id=md5('yumes-workspace-user-' || n)::uuid AND google_subject='yumes-workspace-subject-' || n) u
-WHERE mod(u.n+p.n,5) IN (0,1)
-ON CONFLICT DO NOTHING;
-
 -- AgentRole: ProductManager=8, Designer=9, SoftwareEngineer=10,
 -- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13.
-INSERT INTO agents (id,name,description,role,is_active,created_at_utc,updated_at_utc)
-SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,true,
+INSERT INTO agents (id,name,description,role,department_id,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,md5('yumes-workspace-department-' || CASE role WHEN 8 THEN 5 WHEN 9 THEN 4 WHEN 10 THEN 1 WHEN 11 THEN 2 WHEN 12 THEN 3 WHEN 13 THEN 6 END)::uuid,true,
        now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
 FROM (VALUES
 (1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',8),
@@ -88,6 +220,38 @@ FROM (SELECT n,id,name,description,created_at_utc FROM generate_series(1,20) n J
 CROSS JOIN generate_series(1,3) v(n)
 ON CONFLICT DO NOTHING;
 
+-- Grant read-only tools to demo agents according to their functional role.
+INSERT INTO agent_tools (id, agent_id, tool_id, created_at_utc)
+SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uuid,
+       a.id, t.id, now()
+FROM generate_series(1,20) n
+JOIN agents a ON a.id = md5('yumes-workspace-agent-' || n)::uuid AND a.is_active
+CROSS JOIN tools t
+LEFT JOIN mcp_tools m ON m.tool_id = t.id
+LEFT JOIN mcp_servers s ON s.id = m.mcp_server_id
+WHERE t.is_active AND (
+    (t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501'::uuid AND n IN (1,5,13,17))
+    OR (t.id = md5('yumes-demo-tool-' ||
+        CASE s.name WHEN 'Microsoft Learn' THEN 'microsoft-learn'
+                    WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
+                    WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
+        || '-' || m.remote_name)::uuid
+        AND ((a.role IN (10,11,12,13) AND s.name IN ('Microsoft Learn','DeepWiki','Context7','GitHub'))
+          OR (a.role IN (8,9) AND s.name IN ('DeepWiki','Exa'))))
+)
+ON CONFLICT DO NOTHING;
+
+-- Assign the nine team agent profiles to each demo project.
+INSERT INTO project_agents (id, project_id, agent_id, status, created_at_utc)
+SELECT md5('yumes-workspace-project-agent-' || p.id::text || '-' || a.id::text)::uuid,
+       p.id, a.id, 0, now()
+FROM generate_series(1,6) n
+JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid AND p.is_active
+CROSS JOIN generate_series(1,20) AS slots(agent_number)
+JOIN agents a ON a.id = md5('yumes-workspace-agent-' || slots.agent_number)::uuid AND a.is_active
+WHERE slots.agent_number IN (1,2,3,4,5,6,7,8,10)
+ON CONFLICT DO NOTHING;
+
 -- Six fictional project teams, each covering Product, Design, Engineering, Quality Assurance, DevOps, and Security.
 -- Duty states are fictional fixture values, not evidence of running agent executions.
 -- Insert leaders first so reporting references always exist.
@@ -96,13 +260,13 @@ SELECT md5('yumes-workspace-team-' || p.n || '-1')::uuid,
        (ARRAY['Atlas','Morgan','Jordan','Taylor','Casey','Riley'])[p.n],
        'avatar-' || lpad(p.n::text,2,'0'),
        'Coordinates delivery, prioritizes the backlog and reviews acceptance criteria for ' || p.name || '.',
-       'Coordinate the team and require human approval for releases.',p.id,a.id,d.id,NULL,2,true,
+       'Coordinate the team and require human approval for releases.',p.id,a.id,d.id,NULL,1,true,
        greatest(p.created_at_utc,a.created_at_utc,d.created_at_utc)+interval '1 day',now()-interval '2 hours'
 FROM generate_series(1,6) n
 JOIN projects p0 ON p0.id=md5('yumes-workspace-project-' || n)::uuid
 CROSS JOIN LATERAL (SELECT n AS n,p0.id,p0.name,p0.created_at_utc) p
 JOIN agents a ON a.id=md5('yumes-workspace-agent-1')::uuid
-JOIN departments d ON d.id=md5('yumes-workspace-department-5')::uuid
+JOIN departments d ON d.id=a.department_id
 ON CONFLICT DO NOTHING;
 
 INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,department_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
@@ -110,7 +274,7 @@ SELECT md5('yumes-workspace-team-' || p.n || '-' || s.slot)::uuid,
        s.member_name,'avatar-' || lpad((mod(p.n*7+s.slot,24)+1)::text,2,'0'),
        s.responsibility || ' Project: ' || p.name || '.',
        'Work within the project scope; report evidence and blockers to the delivery lead.',
-       p.id,a.id,d.id,lead.id,CASE WHEN mod(p.n+s.slot,4)=0 THEN 1 ELSE 2 END,true,
+       p.id,a.id,d.id,lead.id,1,true,
        greatest(lead.created_at_utc,a.created_at_utc,d.created_at_utc)+interval '1 day',now()-interval '1 hour'
 FROM generate_series(1,6) n
 JOIN projects p0 ON p0.id=md5('yumes-workspace-project-' || n)::uuid
@@ -126,55 +290,8 @@ CROSS JOIN (VALUES
  (9,'Blair',7,6,'Reviews security risks and recommends safeguards.')
 ) s(slot,member_name,agent_number,department_number,responsibility)
 JOIN agents a ON a.id=md5('yumes-workspace-agent-' || s.agent_number)::uuid
-JOIN departments d ON d.id=md5('yumes-workspace-department-' || s.department_number)::uuid
+JOIN departments d ON d.id=a.department_id
 JOIN team_members lead ON lead.id=md5('yumes-workspace-team-' || p.n || '-1')::uuid AND lead.project_id=p.id AND lead.is_active
 ON CONFLICT DO NOTHING;
-
--- Enable only the synthetic agents assigned to the six synthetic teams.
-INSERT INTO project_agents (id, project_id, agent_id, status, created_at_utc)
-SELECT DISTINCT md5('yumes-workspace-project-agent-' || m.project_id::text || '-' || m.agent_id::text)::uuid,
-       m.project_id, m.agent_id, 0, transaction_timestamp()
-FROM team_members m
-JOIN projects p ON p.id = m.project_id AND p.is_active
-JOIN agents a ON a.id = m.agent_id AND a.is_active
-WHERE m.is_active
-  AND m.project_id IN (SELECT md5('yumes-workspace-project-' || n)::uuid FROM generate_series(1,6) n)
-  AND m.agent_id IN (SELECT md5('yumes-workspace-agent-' || n)::uuid FROM generate_series(1,20) n)
-  AND m.id IN (SELECT md5('yumes-workspace-team-' || p || '-' || s)::uuid
-               FROM generate_series(1,6) p CROSS JOIN generate_series(1,9) s)
-ON CONFLICT DO NOTHING;
-
--- Native tool catalog: Native=0. Preserve existing catalog settings.
-INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
-VALUES ('e5c726a3-83df-49f0-82c1-fd2f97a1b501', 'list_engineering_agents',
-        'List Engineering Agents',
-        'Lists configured YuMes agents with their IDs, names, roles, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
-        0, true, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
-ON CONFLICT DO NOTHING;
-
--- Populate the known parameterless native tool snapshot without changing permissions or status.
-UPDATE tools SET input_schema = '{"type":"object","properties":{}}'::jsonb
-WHERE name = 'list_engineering_agents' AND type = 0 AND is_active AND input_schema IS NULL;
-
--- Enable only the synthetic tool in the six synthetic projects; preserve existing project settings.
-INSERT INTO project_tools (id, project_id, tool_id, status, created_at_utc)
-SELECT md5('yumes-workspace-project-tool-' || p.id::text || '-' || t.id::text)::uuid,
-       p.id, t.id, 0, CURRENT_TIMESTAMP
-FROM generate_series(1,6) n
-JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid AND p.is_active
-JOIN tools t ON t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501' AND t.type = 0 AND t.is_active
-ON CONFLICT DO NOTHING;
-
--- Assign only the two fixture software engineers responsible for architecture; never grant access to real agents.
-INSERT INTO agent_tools (id, agent_id, tool_id, created_at_utc)
-SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uuid,
-       a.id, t.id, CURRENT_TIMESTAMP
-FROM (VALUES (5), (13)) fixture(n)
-JOIN agents a ON a.id = md5('yumes-workspace-agent-' || fixture.n)::uuid
-JOIN tools t ON t.name = 'list_engineering_agents' AND t.type = 0
-WHERE a.role = 10 AND a.is_active AND t.is_active
-ON CONFLICT DO NOTHING;
-
--- User-role permissions remain explicit; no automatic grants.
 
 COMMIT;

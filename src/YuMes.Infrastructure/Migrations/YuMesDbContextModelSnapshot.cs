@@ -36,6 +36,10 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -72,6 +76,9 @@ namespace YuMes.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_agents");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_agents_department_id");
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
@@ -1008,6 +1015,12 @@ namespace YuMes.Infrastructure.Migrations
 
             modelBuilder.Entity("YuMes.Domain.Entities.Agent", b =>
                 {
+                    b.HasOne("YuMes.Domain.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Versions");
                 });
 
