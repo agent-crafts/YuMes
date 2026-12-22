@@ -1,0 +1,116 @@
+@model YuMes.Domain.Repositories.DepartmentProfile
+@using YuMes.Domain.Enums
+@using YuMes.Web.ViewModels.Departments
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["ShowDepartmentsBreadcrumb"] = true;
+    var form = ViewData["DepartmentForm"] as DepartmentForm ?? new DepartmentForm { Name = Model.Name, Description = Model.Description };
+    var selected = ViewData["DepartmentForm"] is null && string.Equals(Context.Request.Query["tab"].ToString(), "agents", StringComparison.OrdinalIgnoreCase)
+        ? "agents" : "overview";
+}
+<section class="agent-studio studio-profile" aria-labelledby="department-heading">
+    @if (TempData["DepartmentNotice"] is string notice)
+    {
+        var error = TempData["DepartmentNoticeError"] is true;
+        <partial name="_Toast" model="(notice, error)" />
+    }
+
+    <div class="panel">
+        <profile-header>
+            <div class="studio-profile-identity">
+                <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "directory")</span>
+                <div>
+                    <h1 id="department-heading">@Model.Name</h1>
+                    <div class="studio-profile-labels"><span>Department</span><span>@Model.Agents.Count @(Model.Agents.Count == 1 ? "agent" : "agents")</span></div>
+                </div>
+            </div>
+        </profile-header>
+    </div>
+
+    <profile-layout data-profile-tabs>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Department profile sections", new[]
+        {
+            new ProfileNavigationItem("Profile", "overview", Url.Action("Profile", new { id = Model.Id, tab = "overview" })!, selected == "overview"),
+            new ProfileNavigationItem("Agents", "agents", Url.Action("Profile", new { id = Model.Id, tab = "agents" })!, selected == "agents")
+        }))
+        <div class="studio-profile-stack">
+            <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "overview")">
+                <section class="panel studio-profile-panel" aria-labelledby="department-details-heading">
+                    <h2 id="department-details-heading">Department information</h2>
+                    <form class="studio-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-agent-save>
+                        <partial name="_DepartmentFields" model="form" />
+                        <div class="studio-footer">
+                            <partial name="_ActionButton" model="ActionButtonModel.Save()" />
+                        </div>
+                    </form>
+                </section>
+                <section class="panel studio-profile-panel" aria-labelledby="department-management-heading">
+                    <h2 id="department-management-heading">Delete department</h2>
+                    <p>Remove this department from the workspace directory. Reassign its active agents and team members first.</p>
+                    <div class="mcp-management-actions">
+                        <button type="button" class="btn studio-danger" data-department-dialog="department-delete" aria-haspopup="dialog" aria-controls="department-delete">Delete department</button>
+                    </div>
+                </section>
+            </div>
+            <div data-profile-panel="agents" hidden="@(selected != "agents")">
+                <section class="panel studio-profile-panel studio-roster" aria-labelledby="department-agents-heading">
+                    <div class="studio-profile-panel-heading">
+                        <div class="studio-profile-heading-copy">
+                            <h2 id="department-agents-heading">Agents</h2>
+                            <p class="studio-profile-description">Agents assigned to this department across the workspace.</p>
+                        </div>
+                        <p class="studio-card-role">@Model.Agents.Count assigned</p>
+                        <a class="btn primary studio-icon-button" asp-controller="Agents" asp-action="Create" asp-route-returnDepartmentId="@Model.Id"
+                           data-agent-dialog-link aria-label="Add agent" title="Add agent" aria-controls="agent-profile-dialog">@await Html.PartialAsync("_SidebarIcon", "plus")</a>
+                    </div>
+                    @if (Model.Agents.Count == 0)
+                    {
+                        <div class="panel studio-empty"><strong>No agents assigned</strong><p>Use Add agent to create an agent in this department.</p></div>
+                    }
+                    else
+                    {
+                        <ul class="studio-card-grid" role="list" aria-label="Department agents">
+                            @foreach (var agent in Model.Agents)
+                            {
+                                <li class="panel studio-agent-card mcp-server-card">
+                                    <div class="studio-person">
+                                        <span class="studio-icon" data-role="@agent.Role" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
+                                        <div class="mcp-server-identity">
+                                            <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
+                                            <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
+                                        </div>
+                                    </div>
+                                    <div class="studio-card-footer">
+                                        <div class="mcp-card-badges">
+                                            <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
+                                            <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version: {version}" : "Version: None")</span>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+        </div>
+    </profile-layout>
+
+    <shared-modal id="department-delete" aria-labelledby="department-delete-title">
+        <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-agent-save>
+            <partial name="_ModalHeading" model='new ModalModel("department-delete-title", "Delete department?", "trash")' />
+            @await Html.PartialAsync("_DeleteConfirmationDetails", ("Removes the department from the directory. Its record is retained. Departments with active agents or team members cannot be deleted.", Model.Name))
+            @await Html.PartialAsync("_DeleteNameConfirmation", ("department-confirmation-name", Model.Name, "department"))
+            <modal-footer>
+                <button type="button" class="btn" data-close-department-dialog>Cancel</button>
+                <partial name="_ActionButton" model='ActionButtonModel.Delete("Delete department")' />
+            </modal-footer>
+        </form>
+    </shared-modal>
+    <shared-modal id="agent-profile-dialog" aria-labelledby="agent-profile-title"></shared-modal>
+</section>
+
+@section Scripts {
+    <script defer src="~/js/profile-tabs.js" asp-append-version="true"></script>
+    <script defer src="~/js/departments.js" asp-append-version="true"></script>
+    <script defer src="~/js/agents.js" asp-append-version="true"></script>
+}

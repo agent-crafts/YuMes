@@ -14,8 +14,6 @@ using YuMes.Application.Tools.Mcp.Commands;
 using YuMes.Application.Tools.Mcp.Queries;
 using YuMes.Application.TeamDirectory.Queries;
 using YuMes.Application.TeamDirectory.Commands;
-using YuMes.Application.Departments.Commands;
-using YuMes.Application.Departments.Queries;
 using YuMes.Application.Users.Commands;
 using YuMes.Application.Users.Queries;
 
@@ -37,7 +35,6 @@ public static class DependencyInjection
             .AddScoped<ListMcpServerToolDetailsHandler>()
             .AddScoped<ListTeamDirectoryHandler>()
             .AddScoped<CreateTeamMemberHandler>().AddScoped<UpdateTeamMemberHandler>().AddScoped<DeleteTeamMemberHandler>()
-            .AddScoped<ListDepartmentsHandler>().AddScoped<CreateDepartmentHandler>().AddScoped<UpdateDepartmentHandler>().AddScoped<DeleteDepartmentHandler>()
             .AddScoped<YuMes.Application.ProjectMcpServers.Helpers.ProjectMcpAccess>()
             .AddScoped<CreateProjectHandler>().AddScoped<UpdateProjectHandler>().AddScoped<DeleteProjectHandler>().AddScoped<AssignProjectMemberHandler>().AddScoped<RemoveProjectMemberHandler>().AddScoped<ListProjectsHandler>().AddScoped<ListAssignedProjectsHandler>().AddScoped<GetProjectHandler>().AddScoped<ListProjectMembersHandler>().AddScoped<CheckProjectManagementHandler>();
 }
