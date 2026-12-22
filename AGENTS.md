@@ -22,6 +22,19 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 
 Follow existing feature conventions, dependency injection, nullable reference types and async patterns. Keep changes focused; reuse existing abstractions and UI components before introducing new ones. Do not add frameworks, speculative modules or broad refactors without an agreed need.
 
+## Application layer — CQRS and vertical slices
+
+Follow Command Query Responsibility Segregation (CQRS) with feature-oriented vertical slices in `src/YuMes.Application`. Use the existing [Agents feature](src/YuMes.Application/Agents) as the reference implementation for new and changed application use cases.
+
+- Organize use cases by business feature, with `Commands/` for operations that change state or execute work and `Queries/` for read-only operations.
+- Follow the existing Mediator library conventions: define typed request records implementing `ICommand<TResult>` or `IQuery<TResult>`, and colocate each request with its dedicated `ICommandHandler<TCommand, TResult>` or `IQueryHandler<TQuery, TResult>` in the same file.
+- Use constructor injection, asynchronous `ValueTask<TResult>` handlers, and propagate cancellation tokens through repository and execution calls.
+- Commands coordinate domain behavior and use `IUnitOfWork` for transactional persistence where applicable. Queries retrieve and project data into appropriate read models without changing business state.
+- Keep domain invariants in Domain and persistence implementations in Infrastructure. Keep HTTP concerns in Web; dispatch application requests through Mediator's `ISender` rather than duplicating use-case logic in controllers or tool adapters.
+- Reuse existing contracts and feature-local models. Do not introduce a second mediator framework, generic service layer, separate read database, or event sourcing merely to implement CQRS.
+
+Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/CreateAgentCommand.cs), [UpdateAgentCommand](src/YuMes.Application/Agents/Commands/UpdateAgentCommand.cs), [ListAgentsQuery](src/YuMes.Application/Agents/Queries/ListAgentsQuery.cs), and [GetAgentQuery](src/YuMes.Application/Agents/Queries/GetAgentQuery.cs). Existing features that use older handler conventions should be aligned when relevant changes are approved; do not perform unrelated migrations or refactors.
+
 ## Business and data invariants
 
 - Preserve Agent Studio's existing agent identity, role, status, soft deletion and version lifecycle. Only drafts are editable; activation must preserve the single-active-version invariant and existing transactional safeguards.
