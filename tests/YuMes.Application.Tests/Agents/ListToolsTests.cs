@@ -131,7 +131,7 @@ public class ListToolsTests
 
     private sealed class AgentRepository : IAgentRepository
     {
-        public AgentSummary Summary { get; } = new(Guid.NewGuid(), "Engineer", AgentRole.SoftwareEngineer, AgentStatus.Active, null, null);
+        public AgentSummary Summary { get; } = new(Guid.NewGuid(), "Engineer", "Engineering", AgentStatus.Active, null, null);
         public int ListCalls { get; private set; }
         public int SearchCalls { get; private set; }
         public string? LastQuery { get; private set; }

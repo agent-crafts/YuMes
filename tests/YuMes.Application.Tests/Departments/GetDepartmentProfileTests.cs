@@ -12,7 +12,7 @@ public sealed class GetDepartmentProfileTests
     public async Task Returns_department_with_its_agents_and_propagates_cancellation()
     {
         var departmentId = Guid.NewGuid();
-        var agent = new DepartmentAgentSummary(Guid.NewGuid(), "Engineer", AgentRole.SoftwareEngineer, 2, "configured-model");
+        var agent = new DepartmentAgentSummary(Guid.NewGuid(), "Engineer", 2, "configured-model");
         var profile = new DepartmentProfile(departmentId, "Engineering", "Engineering agents", [agent]);
         var repository = new Repository(profile);
         using var cancellation = new CancellationTokenSource();

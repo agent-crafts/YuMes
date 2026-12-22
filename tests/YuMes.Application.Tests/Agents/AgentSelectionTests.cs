@@ -15,7 +15,7 @@ public sealed class AgentSelectionTests
     [Fact]
     public async Task Draft_query_resolves_defaults_and_copy_source_without_editing_published_versions()
     {
-        var agent = Agent.Create("Agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Agent", null, Guid.NewGuid());
         var published = agent.AddDraft("Published instructions", "published-model", 0.35m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.25m);
@@ -52,7 +52,7 @@ public sealed class AgentSelectionTests
     [Fact]
     public async Task Confirmation_query_checks_version_membership_and_activation_rules()
     {
-        var agent = Agent.Create("Agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Agent", null, Guid.NewGuid());
         var published = agent.AddDraft("Published instructions", "published-model", 0.2m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.2m);
@@ -78,7 +78,7 @@ public sealed class AgentSelectionTests
     [Fact]
     public async Task Agent_details_include_department_name()
     {
-        var agent = Agent.Create("Agent", AgentRole.SoftwareEngineer, null, Guid.NewGuid());
+        var agent = Agent.Create("Agent", null, Guid.NewGuid());
         var handler = new GetAgentHandler(new Repository(agent), null!, null!, new Context(), new DepartmentRepository());
         var result = await handler.Handle(new(agent.Id), default);
         Assert.Equal(agent.DepartmentId, result!.DepartmentId);
