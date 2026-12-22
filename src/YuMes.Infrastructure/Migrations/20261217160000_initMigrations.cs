@@ -8,21 +8,6 @@ public partial class InitMigrations : Migration
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.CreateTable(
-            name: "departments",
-            columns: table => new
-            {
-                id = table.Column<Guid>(type: "uuid", nullable: false),
-                created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                created_by = table.Column<Guid>(type: "uuid", nullable: true),
-                updated_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                updated_by = table.Column<Guid>(type: "uuid", nullable: true),
-                description = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
-                name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                is_active = table.Column<bool>(type: "boolean", nullable: false)
-            },
-            constraints: table => table.PrimaryKey("pk_departments", x => x.id));
-
-        migrationBuilder.CreateTable(
             name: "team_members",
             columns: table => new
             {
@@ -112,6 +97,5 @@ public partial class InitMigrations : Migration
     {
         migrationBuilder.DropTable("tool_permissions");
         migrationBuilder.DropTable("team_members");
-        migrationBuilder.DropTable("departments");
     }
 }

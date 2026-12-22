@@ -31,6 +31,7 @@ public class FreshMigrationTests
         var expectedMigrationIds = new[]
         {
             "20261217130000_initUsers",
+            "20261217131000_initDepartments",
             "20261217140000_initMcpServers",
             "20261217141000_initProject",
             "20261217142000_initProjectMcpServer",
@@ -49,6 +50,25 @@ public class FreshMigrationTests
             var migration = migrationsAssembly.CreateMigration(
                 migrationsAssembly.Migrations[migrationId],
                 db.Database.ProviderName!);
+
+            var department = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.Department");
+            if (migrationId == "20261217130000_initUsers")
+                Assert.Null(department);
+            else
+                Assert.NotNull(department);
+
+            if (migrationId == "20261217131000_initDepartments")
+            {
+                var table = Assert.Single(migration.UpOperations.OfType<CreateTableOperation>());
+                Assert.Equal("departments", table.Name);
+                var drop = Assert.Single(migration.DownOperations.OfType<DropTableOperation>());
+                Assert.Equal("departments", drop.Name);
+            }
+            else
+            {
+                Assert.DoesNotContain(migration.UpOperations.OfType<CreateTableOperation>(), table => table.Name == "departments");
+                Assert.DoesNotContain(migration.DownOperations.OfType<DropTableOperation>(), table => table.Name == "departments");
+            }
 
             var tool = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.Tool");
             if (tool is not null)
@@ -109,6 +129,7 @@ public class FreshMigrationTests
             }
 
             await db.GetService<IMigrator>().MigrateAsync("20261217150000_initTools");
+            Assert.Empty(await db.Departments.AsNoTracking().ToListAsync());
             Assert.DoesNotContain("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
 
             // The rollback drops only the project association; it never recreates a global status.
