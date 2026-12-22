@@ -32,6 +32,7 @@
 .studio-empty { margin: 0; padding: 38px var(--studio-padding); text-align: center; }
 .studio-empty .studio-icon { margin-inline: auto; }
 .studio-empty h2 { margin: 10px 0 2px; font-size: 18px; }
+.studio-empty > p + .btn { margin-block-start: 12px; }
 
 .studio-group-heading {
     display: flex;
@@ -570,6 +571,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
     min-width: 0;
     overflow-wrap: anywhere;
 }
+/* Grid details stretch children by default; keep the status background snug to its label. */
+#agent-assign-tools .tool-discovery-details > .studio-pill { justify-self: start; }
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-discovery-description {
     color: var(--muted);
     font-size: 12px;
@@ -604,6 +607,9 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 /* Add Tool: segmented type selection and two-step MCP discovery. */
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) { --modal-width: 560px; width: min(calc(100% - 24px), var(--modal-width)); }
+#agent-assign-tools { max-height: calc(100dvh - 24px); overflow: hidden; }
+#agent-assign-tools > .studio-form { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 24px); overflow: hidden; }
+#agent-assign-tools .studio-dialog-heading, #agent-assign-tools .studio-footer { flex: none; }
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-discovery-steps {
     display: flex; align-items: center; gap: 12px; list-style: none;
     padding: 0; margin: 12px 0; font-size: 12px; flex-wrap: wrap;
@@ -623,7 +629,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-connected-status { color: #174b39; font-size: 12px; }
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-connected-endpoint { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-discovery-list {
-    max-height: min(340px, 40vh); overflow-y: auto; padding: 3px;
+    flex: 1 1 auto; min-height: 80px; max-height: none; overflow-y: auto; padding: 3px;
     overscroll-behavior: contain;
 }
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-selection-count { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
@@ -656,6 +662,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-server-card .studio-model-badge { background: transparent; overflow-wrap: anywhere; }
 .mcp-server-empty { display: grid; justify-items: center; gap: 8px; padding-block: 28px; text-align: center; }
 .mcp-server-empty p { margin: 0; }
+/* The 8px grid gap contributes to the shared 12px action spacing. */
+.studio-empty.mcp-server-empty > p + .btn { margin-block-start: 4px; }
 @media (pointer: coarse) {
     .mcp-server-card .studio-card-actions .btn { min-height: 44px; }
 }

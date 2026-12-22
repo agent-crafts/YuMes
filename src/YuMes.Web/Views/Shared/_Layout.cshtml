@@ -77,12 +77,12 @@
     <a href="#main" class="skip">Skip to workspace</a>
     <div id="sidebar-backdrop"><button type="button" id="sidebar-close" aria-label="Close workspace navigation" aria-controls="sidebar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <aside id="sidebar">
-        <a class="brand -translate-y-[6px]" asp-controller="Home" asp-action="Index" aria-label="YuMes home">@await Html.PartialAsync("_YuMesMark", 33)YuMes<span class="os">HQ</span></a>
+        <a class="brand -translate-y-[6px]" asp-controller="Home" asp-action="Index" aria-label="YuMes home">@await Html.PartialAsync("_YuMesMark", 33)YuMes<span class="os">FDE</span></a>
         @await Html.PartialAsync("_ProjectSelector")
         <div class="sidebar-navigation">
         <div id="workspace-heading" class="navlabel">WORKSPACE</div>
         <nav aria-labelledby="workspace-heading">
-            <a asp-controller="Home" asp-action="Index" class="@navLink" aria-current="@(isHome ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "office")<span>HQ</span></a>
+            <a asp-controller="Home" asp-action="Index" class="@navLink" aria-current="@(isHome ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "office")<span>FDE</span></a>
             @foreach (var item in upcomingItems)
             {
                 <span class="@navLink" role="link" aria-disabled="true" title="Page not yet available">@await Html.PartialAsync("_SidebarIcon", item.Icon)<span>@item.Label</span></span>
@@ -165,7 +165,7 @@
     </aside>
     <div class="shell">
         <header>
-            <a class="mobile-brand brand" asp-controller="Home" asp-action="Index" aria-label="YuMes HQ home">@await Html.PartialAsync("_YuMesMark", 28)<span class="mobile-brand-copy"><span class="mobile-brand-name">YuMes<span class="os">HQ</span></span></span></a>
+            <a class="mobile-brand brand" asp-controller="Home" asp-action="Index" aria-label="YuMes FDE home">@await Html.PartialAsync("_YuMesMark", 28)<span class="mobile-brand-copy"><span class="mobile-brand-name">YuMes<span class="os">FDE</span></span></span></a>
             <nav class="crumb" aria-label="Breadcrumb">
                 <span>Workspace</span><em aria-hidden="true">/</em>
                 @if (ViewData["ShowToolsBreadcrumb"] is true)
@@ -194,7 +194,7 @@
                 }
                 <b aria-current="page">@title</b>
             </nav>
-            <div class="headright"><span class="header-date">ENGINEERING HQ</span>
+            <div class="headright"><span class="header-date">ENGINEERING FDE</span>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <button type="button" id="open-signout" class="btn" aria-label="Sign out" aria-haspopup="dialog" aria-controls="signout-dialog"><span class="desktop-signout">Sign out</span><span class="mobile-account"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span></button>
@@ -212,7 +212,7 @@
         </header>
         <main id="main" class="@(isAgents || isTools || isIntegrations || isProjects || isDepartments || isTeamDirectory || isHome ? "agent-studio-main" : null)" tabindex="-1">@RenderBody()</main>
         <nav class="mobile-bottom-nav" aria-label="Mobile workspace navigation">
-            <a asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "office")</span><span>HQ</span></a>
+            <a asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "office")</span><span>FDE</span></a>
             @if (canManageTeam)
             {
             <a asp-controller="TeamDirectory" asp-action="Index" aria-current="@(isTeamDirectory ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "directory")</span><span>Team</span></a>
