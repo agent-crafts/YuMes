@@ -103,6 +103,9 @@ dotnet test YuMes.slnx --no-build
 - Never push directly to `main`, rewrite published history, merge or deploy without explicit authorization.
 - Write code, documentation, commit messages and pull requests in English.
 
-## Native tools
+## Agent skills
 
-Read and apply the repository-local [`native-tool-development` skill](.agents/skills/native-tool-development/SKILL.md) before implementing or modifying native tools.
+Discover and apply relevant repository-local skills from `.agents/skills/` based on the task.
+
+- [`ui-ux-pro-max`](.agents/skills/ui-ux-pro-max/SKILL.md): Required for UI and UX changes.
+- [`native-tool-development`](.agents/skills/native-tool-development/SKILL.md): Required for implementing or modifying native tools.
