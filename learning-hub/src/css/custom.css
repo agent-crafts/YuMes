@@ -251,3 +251,5 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 
 .studio .handbook-sections>.journey-card{cursor:pointer}
 .studio .journey-card-header:hover{background:color-mix(in srgb,var(--raised) 94%,var(--accent))}
+
+.studio .explorer.concept-atlas-only{grid-template-columns:minmax(0,1fr)}
