@@ -66,7 +66,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
 VALUES ('e5c726a3-83df-49f0-82c1-fd2f97a1b501', 'list_engineering_agents',
         'List Engineering Agents',
-        'Lists configured YuMes agents with their IDs, names, roles, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
+        'Lists configured YuMes agents with their IDs, names, departments, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
         0, true, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
 ON CONFLICT DO NOTHING;
 
@@ -178,33 +178,32 @@ FROM (VALUES
 ) data(n,name,description)
 ON CONFLICT DO NOTHING;
 
--- AgentRole: ProductManager=8, Designer=9, SoftwareEngineer=10,
--- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13.
-INSERT INTO agents (id,name,description,role,department_id,is_active,created_at_utc,updated_at_utc)
-SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,md5('yumes-workspace-department-' || CASE role WHEN 8 THEN 5 WHEN 9 THEN 4 WHEN 10 THEN 1 WHEN 11 THEN 2 WHEN 12 THEN 3 WHEN 13 THEN 6 END)::uuid,true,
+-- Agents are affiliated with the seeded departments by department number.
+INSERT INTO agents (id,name,description,department_id,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,md5('yumes-workspace-department-' || department_number)::uuid,true,
        now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
 FROM (VALUES
-(1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',8),
-(2,'Backend Engineer','Backend implementation and API development.',10),
-(3,'Code Reviewer','Code quality and maintainability reviews.',10),
-(4,'Test Engineer','Automated testing and regression analysis.',11),
-(5,'Solution Architect','Architecture design and technical decisions.',10),
-(6,'DevOps Engineer','CI/CD and deployment workflows.',12),
-(7,'Security Analyst','Security analysis and risk assessment.',13),
-(8,'UX/UI Designer','Designs accessible interfaces and user journeys.',9),
-(9,'Database Engineer','Database design and query optimization.',10),
-(10,'API Engineer','API contracts and integration.',10),
-(11,'Performance Analyst','Performance and scalability analysis.',10),
-(12,'Integration Tester','Integration and contract testing.',11),
-(13,'Cloud Architect','Cloud infrastructure architecture.',10),
-(14,'Release Engineer','Release management and delivery.',12),
-(15,'Dependency Auditor','Dependency and vulnerability reviews.',13),
-(16,'UX Researcher','Studies user needs and validates experience assumptions.',9),
-(17,'Sprint Planner','Sprint planning and prioritization.',8),
-(18,'Refactoring Engineer','Code modernization and refactoring.',10),
-(19,'Quality Reviewer','Engineering quality assessment.',11),
-(20,'Reliability Engineer','Reliability and operational readiness.',12)
-) data(n,name,description,role)
+(1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',5),
+(2,'Backend Engineer','Backend implementation and API development.',1),
+(3,'Code Reviewer','Code quality and maintainability reviews.',1),
+(4,'Test Engineer','Automated testing and regression analysis.',2),
+(5,'Solution Architect','Architecture design and technical decisions.',1),
+(6,'DevOps Engineer','CI/CD and deployment workflows.',3),
+(7,'Security Analyst','Security analysis and risk assessment.',6),
+(8,'UX/UI Designer','Designs accessible interfaces and user journeys.',4),
+(9,'Database Engineer','Database design and query optimization.',1),
+(10,'API Engineer','API contracts and integration.',1),
+(11,'Performance Analyst','Performance and scalability analysis.',1),
+(12,'Integration Tester','Integration and contract testing.',2),
+(13,'Cloud Architect','Cloud infrastructure architecture.',1),
+(14,'Release Engineer','Release management and delivery.',3),
+(15,'Dependency Auditor','Dependency and vulnerability reviews.',6),
+(16,'UX Researcher','Studies user needs and validates experience assumptions.',4),
+(17,'Sprint Planner','Sprint planning and prioritization.',5),
+(18,'Refactoring Engineer','Code modernization and refactoring.',1),
+(19,'Quality Reviewer','Engineering quality assessment.',2),
+(20,'Reliability Engineer','Reliability and operational readiness.',3)
+) data(n,name,description,department_number)
 ON CONFLICT DO NOTHING;
 
 -- Version history: archived, active, draft. Verify model availability;
@@ -220,7 +219,7 @@ FROM (SELECT n,id,name,description,created_at_utc FROM generate_series(1,20) n J
 CROSS JOIN generate_series(1,3) v(n)
 ON CONFLICT DO NOTHING;
 
--- Grant read-only tools to demo agents according to their functional role.
+-- Grant read-only tools to demo agents according to their department.
 INSERT INTO agent_tools (id, agent_id, tool_id, created_at_utc)
 SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uuid,
        a.id, t.id, now()
@@ -236,8 +235,8 @@ WHERE t.is_active AND (
                     WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
                     WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
         || '-' || m.remote_name)::uuid
-        AND ((a.role IN (10,11,12,13) AND s.name IN ('Microsoft Learn','DeepWiki','Context7','GitHub'))
-          OR (a.role IN (8,9) AND s.name IN ('DeepWiki','Exa'))))
+        AND ((a.department_id IN (SELECT md5('yumes-workspace-department-' || department_number)::uuid FROM (VALUES (1),(2),(3),(6)) AS departments(department_number)) AND s.name IN ('Microsoft Learn','DeepWiki','Context7','GitHub'))
+          OR (a.department_id IN (SELECT md5('yumes-workspace-department-' || department_number)::uuid FROM (VALUES (4),(5)) AS departments(department_number)) AND s.name IN ('DeepWiki','Exa'))))
 )
 ON CONFLICT DO NOTHING;
 
