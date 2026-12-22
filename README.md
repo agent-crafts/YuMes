@@ -50,6 +50,71 @@ flowchart TD
     V --> O["Customer business outcomes"]
 ```
 
+### Detailed FDE lifecycle
+
+```mermaid
+flowchart TD
+    Start["Customer problem or opportunity"] --> A
+
+    subgraph Understand["Discover and qualify"]
+        direction TB
+        A["Customer Intelligence<br/>Customer and industry brief"]
+        B["Discovery and Consulting<br/>Problem statement and requirements"]
+        C["Business and Strategy<br/>Business case and success metrics"]
+        A --> B --> C
+    end
+
+    C --> D
+    subgraph Design["Design and validate"]
+        direction TB
+        D["Product and Solution Design<br/>Prioritized scope and acceptance criteria"]
+        E["Architecture<br/>Solution blueprint and technical decisions"]
+        D --> E
+    end
+
+    E --> Gate{"FDE approves solution and scope"}
+    Gate -->|Revise| D
+    Gate -->|Approve| F
+
+    subgraph Deliver["Build and deploy"]
+        direction TB
+        F["Engineering<br/>Prototype, implementation and verified tests"]
+        G["Deployment and Operations<br/>Production readiness and approved rollout"]
+        F --> G
+    end
+
+    G --> H
+    subgraph Realize["Operate and realize value"]
+        direction TB
+        H["Production Engineering<br/>Monitor, troubleshoot, resolve and optimize"]
+        I["Adoption and Value Realization<br/>Adoption, feedback and measured outcomes"]
+        H --> I
+        I -->|Operational feedback| H
+    end
+
+    I --> Outcome["Measured customer business outcomes"]
+    I -->|New needs and opportunities| B
+
+    Y["YuMes: specialized AI agents, shared context, authorized tools and human oversight"]
+    Y -.-> A
+    Y -.-> D
+    Y -.-> F
+    Y -.-> H
+
+    classDef discovery fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef design fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    classDef delivery fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef operations fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f
+    class A,B,C discovery
+    class D,E design
+    class F,G delivery
+    class H,I,Outcome operations
+    class Gate decision
+```
+
+The lifecycle is iterative: production findings and customer feedback can reopen discovery or solution design. YuMes supports each stage, while the FDE retains responsibility for decisions and approvals.
+
 ## System boundary
 
 YuMes is a hybrid solution: it owns the FDE work experience, context and agent coordination while integrating with specialized systems for execution.
