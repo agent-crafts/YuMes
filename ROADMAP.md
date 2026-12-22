@@ -30,19 +30,19 @@ This milestone covers the core agent components, runtime, lifecycle management a
 
 | # | Component | Responsibility | Current status |
 | --- | --- | --- | --- |
-| 01 | Identity | Name, description and discipline | Implemented |
-| 02 | Instructions | Purpose, behavior and constraints | Implemented |
-| 03 | Model Configuration | Model selection and generation settings | Implemented |
-| 04 | Tools | Native tools, MCP tools and capability assignments | Implemented |
-| 05 | Versioning | Version creation, publication, activation and reproducibility | Partial |
-| 06 | Context | User, project and conversation context | Partial |
-| 07 | Runtime | Model interaction, tool calling and response handling | Implemented |
-| 08 | Middleware | Execution interception and extensibility | Implemented |
-| 09 | Guardrails | Execution limits, timeouts and cancellation | Partial |
-| 10 | Security & Authorization | Access control, isolation and authorized tool execution | Partial |
-| 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | Implemented |
-| 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | Partial |
-| 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | Partial |
+| 01 | Identity | Name, description and discipline | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 02 | Instructions | Purpose, behavior and constraints | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 03 | Model Configuration | Model selection and generation settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 04 | Tools | Native tools, MCP tools and capability assignments | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 05 | Versioning | Version creation, publication, activation and reproducibility | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 06 | Context | User, project and conversation context | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 07 | Runtime | Model interaction, tool calling and response handling | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 08 | Middleware | Execution interception and extensibility | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 09 | Guardrails | Execution limits, timeouts and cancellation | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 10 | Security & Authorization | Access control, isolation and authorized tool execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Partial](https://img.shields.io/badge/Partial-orange) |
 
 **Completion criteria:** Authorized users can define, configure, version, test and reliably execute agents within project and tool permission boundaries. Lifecycle rules and execution safeguards are enforced, essential gaps are resolved, and existing behavior is preserved. Any non-blocking improvements are tracked separately.
 
