@@ -14,7 +14,7 @@ Follow the architecture and security policies in [AGENTS.md](../../../AGENTS.md)
 - Preserve persisted data compatibility and existing enum values.
 - Include reviewed EF Core migrations and model snapshots with schema changes. Never rewrite applied migrations.
 - Never automatically apply migrations on startup or modify shared databases without authorization.
-- Follow the [PostgreSQL demo setup](../../../docs/postgresql.md) and use synthetic data for local development.
+- Follow the [PostgreSQL demo setup](../../../docs/postgres/postgresql.md) and use synthetic data for local development.
 
 ## Implementation conventions
 

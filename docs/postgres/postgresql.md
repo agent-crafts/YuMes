@@ -19,10 +19,10 @@ dotnet ef database update --project src/YuMes.Infrastructure --startup-project s
 
 ## 3. Seed demo data
 
-After applying the migrations, run the [demo data script](../scripts/postgresql/seed-demo-data.sql):
+After applying the migrations, run the [demo data script](demo-data.sql):
 
 ```powershell
-psql -h localhost -p 5432 -U postgres -d yumes -v ON_ERROR_STOP=1 -f scripts/postgresql/seed-demo-data.sql
+psql -h localhost -p 5432 -U postgres -d yumes -v ON_ERROR_STOP=1 -f docs/postgres/demo-data.sql
 ```
 
 Alternatively, open the SQL script in pgAdmin's Query Tool connected to `yumes` and execute it.

@@ -94,4 +94,4 @@ dotnet build YuMes.slnx --no-restore
 dotnet test YuMes.slnx --no-build
 ```
 
-See [PostgreSQL configuration](docs/postgresql.md) for database setup and migrations. Keep credentials outside source control.
+See [PostgreSQL configuration](docs/postgres/postgresql.md) for database setup and migrations. Keep credentials outside source control.
