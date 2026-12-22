@@ -50,6 +50,44 @@ Playground conversation continuity is not equivalent to durable server-owned ses
 - Existing: agent catalog, disciplines, versions, model configuration, project availability, native and MCP tools, Playground and SDK runtime.
 - Remaining hardening: assess controlled draft testing, dependency security, configuration reproducibility and runtime limitations.
 
+#### Component review checklist
+
+| # | Component | Responsibility | Current status |
+| --- | --- | --- | --- |
+| 01 | Identity | Name, description and discipline | Implemented |
+| 02 | Instructions | Behavior, responsibilities and constraints | Implemented |
+| 03 | Model Configuration | LLM selection, temperature and generation settings | Implemented |
+| 04 | Versioning | Draft, publication, activation and archival | Implemented |
+| 05 | Tools | Native tools, MCP tools and capability assignments | Implemented |
+| 06 | Context | User, project and execution context | Partial |
+| 07 | Runtime | Model interaction, reasoning and tool execution | Implemented |
+| 08 | Middleware | Execution interception and cross-cutting behavior | Implemented |
+| 09 | Guardrails | Execution budgets, timeouts and safety constraints | Partial |
+| 10 | Authorization | Agent access, tool permissions and project boundaries | Implemented |
+| 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | Implemented |
+| 12 | Testing | Playground, draft testing and behavior validation | Partial |
+
+**Baseline assessment:** 9 implemented, 3 partial. These statuses reflect existing component coverage, not production readiness or percentage of development effort. Review and validate each component individually before closing M01.
+
+#### Components outside M01
+
+| Component | Target milestone |
+| --- | --- |
+| Observability & Telemetry | M02 |
+| Conversations & Sessions | M03 |
+| Knowledge & Retrieval | M04 |
+| Context Engineering | M04 |
+| Skills | M05 |
+| Long-term Memory | M05 |
+| Human Approvals | M06 |
+| Evaluations | M06 |
+| Agent Delegation | M07 |
+| Orchestration | M08 |
+| Missions & Workflows | M08 |
+| FDE Workspace & Team Intelligence | M09 |
+
+These are planning boundaries; essential security, authorization and validation remain cross-cutting requirements.
+
 **Exit evidence:** An authorized user can configure and execute an active agent with permitted tools; unauthorized access and invalid lifecycle transitions are rejected. Existing behavior must be preserved. Remaining hardening is tracked separately.
 
 ### M02 — Execution & Observability
