@@ -4,6 +4,8 @@ Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
+- Engineering update (2026-12-22): Project-scoped Tool Profile agent lists now include only agents active in the selected project. Workspace-level profile behavior and tool assignment commands remain unchanged. Tests not run per instruction; Knowledge and Demonstrated Mastery unchanged.
+
 - Engineering update (2026-12-22): Project Profile Agents and Integrations tabs now show only project-active agents and enabled integrations for managers and read-only viewers. Catalog state and management behavior are unchanged. Tests not run per instruction; Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-22): Standardized the description-to-action spacing to 12px across Projects, Departments, Agents, Tools and Integrations empty states through the shared studio CSS, accounting for the existing 8px grid gap. No behavior or markup changes. [CI #1128](https://github.com/agent-crafts/YuMes/actions/runs/51011190115) passed on `6bc04e9`: solution build, 11 migrations and 206 tests (zero failures/skips). Live visual verification pending. Knowledge and Demonstrated Mastery unchanged.
