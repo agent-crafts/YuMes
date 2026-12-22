@@ -80,7 +80,7 @@ The existing engineering and learning roadmap remains in place. See [Agentic Mas
 
 ## Learning and engineering
 
-YuMes also serves as a practical project for GH-600 (Developing in Agentic AI Systems). Concepts are translated into reusable engineering capabilities rather than relying on repeated manual agent handoffs.
+YuMes also serves as a practical project for Developing in Agentic AI Systems. Concepts are translated into reusable engineering capabilities rather than relying on repeated manual agent handoffs.
 
 See the [Agentic AI Engineering Handbook](learning-hub/handbook/README.md) for detailed study material, the [21-day progress tracker](learning-hub/handbook/outline.md), and [repository engineering instructions](AGENTS.md) for contribution and validation requirements.
 
