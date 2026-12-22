@@ -34,7 +34,6 @@ public static class McpServerIcons
         new("slack", "Slack", IsBrandIcon: true),
         new("discord", "Discord", IsBrandIcon: true),
         new("zoom", "Zoom", IsBrandIcon: true),
-        new("fde", "FDE", IsBrandIcon: true),
         new("figma", "Figma", IsBrandIcon: true),
         new("dropbox", "Dropbox", IsBrandIcon: true),
         new("salesforce", "Salesforce", IsBrandIcon: true),
@@ -72,6 +71,5 @@ public static class McpServerIcons
     public static IReadOnlyList<string> All { get; } = Array.AsReadOnly(Options.Select(option => option.Id).ToArray());
 
     public static bool IsValid(string? icon) => icon is not null && All.Contains(icon, StringComparer.Ordinal);
-    public static string ForDisplay(string? icon) => string.Equals(icon, "hq", StringComparison.OrdinalIgnoreCase)
-        ? "fde" : IsValid(icon) ? icon! : Default;
+    public static string ForDisplay(string? icon) => IsValid(icon) ? icon! : Default;
 }
