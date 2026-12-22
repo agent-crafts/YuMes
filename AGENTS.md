@@ -18,7 +18,7 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 - `src/YuMes.Application`: feature-oriented commands and queries, application use cases and dependency registration. Depend on Domain, not Web or Infrastructure.
 - `src/YuMes.Infrastructure`: EF Core, Npgsql/PostgreSQL, repository implementations, persistence configurations and migrations.
 - `src/YuMes.Web`: ASP.NET Core MVC, Razor views, view models, authentication, authorization, composition root and browser assets. Keep controllers focused on HTTP concerns and delegate business operations to application use cases.
-- `tests/`: existing xUnit domain, application and integration test projects.
+- `tests/`: existing xUnit domain and application test projects.
 
 Follow existing feature conventions, dependency injection, nullable reference types and async patterns. Keep changes focused; reuse existing abstractions and UI components before introducing new ones. Do not add frameworks, speculative modules or broad refactors without an agreed need.
 
