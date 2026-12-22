@@ -36,7 +36,7 @@ export default function HandbookHome({onSelect}:{onSelect:(day:Day)=>void}){
  const topics=section.topics.filter(topic=>topic.day!=null);
  const open=!collapsed.includes(section.id);
  const itemsId=`journey-${section.id}-topics`;
- return <section className="journey-card" key={section.id}>
+ return <section className="journey-card" key={section.id} onClick={event=>{if(!(event.target as Element).closest("button"))toggle(section.id)}}>
   <header className="journey-card-header">
    <h3><button type="button" className="journey-card-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><JourneyIcon id={id}/><span>{section.title}</span><svg className="journey-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?"m6 9 6 6 6-6":"m9 6 6 6-6 6"}/></svg></button></h3><p>{disciplineDescriptions[id]}</p>
   </header>

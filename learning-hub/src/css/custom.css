@@ -248,3 +248,6 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 /* Center the collapse affordance across the complete header height. */
 .studio .journey-card-header{position:relative;padding-right:38px}
 .studio .journey-card-header .journey-card-toggle>.journey-card-chevron{position:absolute;right:14px;top:50%;transform:translateY(-50%)}
+
+.studio .handbook-sections>.journey-card{cursor:pointer}
+.studio .journey-card-header:hover{background:color-mix(in srgb,var(--raised) 94%,var(--accent))}
