@@ -1,12 +1,12 @@
 # YuMes — Product vision and evolution
 
-YuMes is an agentic operating system designed to help Forward Deployed Engineers (FDEs) become more effective across their work lifecycle. It starts with the individual FDE and evolves into a collaborative environment for teams.
+YuMes is an agentic solution designed to help Forward Deployed Engineers (FDEs) become more effective across their work lifecycle. It starts with the individual FDE and evolves into a collaborative environment for teams.
 
 **Empower the individual. Connect the team.**
 
 The two visions are complementary: personal effectiveness is the foundation, and team collaboration extends that value to multiple people. The [product definition](README.md#product-definition) remains the reference for current product direction. The experiences below describe intended outcomes, not a claim of implemented capabilities or an approved MVP scope.
 
-## Phase 1 — Individual FDE operating system
+## Phase 1 — Individual FDE solution
 
 ### Personal vision
 
