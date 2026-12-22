@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1010" viewBox="0 0 800 1010" role="img" aria-labelledby="title description">
+  <title id="title">YuMes end-to-end FDE lifecycle</title>
+  <desc id="description">Customer problems flow through discovery and strategy, design and architecture, build and deployment, then production engineering and value realization. Feedback returns to discovery. YuMes supports the whole lifecycle with agents, collaborative intelligence, context, workflows, integrations and human oversight.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
+    <marker id="feedback" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L7 3.5 L0 7 Z" fill="#047857"/></marker>
+  </defs>
+  <rect x="1" y="1" width="798" height="1008" rx="20" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="400" y="43" font-size="28" font-weight="700" fill="#172b4d" text-anchor="middle">End-to-End FDE Lifecycle</text>
+    <rect x="64" y="66" width="640" height="54" rx="11" fill="#172b4d"/>
+    <text x="384" y="99" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">Customer Problem &amp; Opportunity</text>
+    <g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M384 123 V138"/>
+      <path d="M384 275 V288"/>
+      <path d="M384 425 V438"/>
+      <path d="M384 575 V588"/>
+      <path d="M384 725 V740"/>
+    </g>
+    <g>
+      <rect x="64" y="142" width="640" height="130" rx="12" fill="#fff" stroke="#cbd5e1"/>
+      <rect x="64" y="154" width="6" height="106" rx="3" fill="#0e7490"/>
+      <text x="87" y="173" font-weight="700" font-size="21" fill="#0e7490">Discover &amp; Strategize</text>
+      <circle cx="93" cy="196" r="3.5" fill="#0e7490"/><text x="106" y="202" font-size="17" fill="#243447">Customer Intelligence</text>
+      <circle cx="93" cy="220" r="3.5" fill="#0e7490"/><text x="106" y="226" font-size="17" fill="#243447">Discovery &amp; Consulting</text>
+      <circle cx="93" cy="244" r="3.5" fill="#0e7490"/><text x="106" y="250" font-size="17" fill="#243447">Business &amp; Strategy</text>
+      <rect x="453" y="158" width="233" height="98" rx="8" fill="#e0f2fe"/>
+      <text x="569.5" y="183" fill="#0e7490" text-anchor="middle" font-size="13" font-weight="700">OUTPUT</text>
+      <text x="569.5" y="217" text-anchor="middle" font-size="17" font-weight="700" fill="#172b4d">Business Case</text>
+    </g>
+    <g>
+      <rect x="64" y="292" width="640" height="130" rx="12" fill="#fff" stroke="#cbd5e1"/>
+      <rect x="64" y="304" width="6" height="106" rx="3" fill="#7c3aed"/>
+      <text x="87" y="323" font-weight="700" font-size="21" fill="#7c3aed">Design &amp; Architect</text>
+      <circle cx="93" cy="346" r="3.5" fill="#7c3aed"/><text x="106" y="352" font-size="17" fill="#243447">Product &amp; Solution Design</text>
+      <circle cx="93" cy="370" r="3.5" fill="#7c3aed"/><text x="106" y="376" font-size="17" fill="#243447">Solution Architecture</text>
+      <rect x="453" y="308" width="233" height="98" rx="8" fill="#ede9fe"/>
+      <text x="569.5" y="333" fill="#7c3aed" text-anchor="middle" font-size="13" font-weight="700">OUTPUT</text>
+      <text x="569.5" y="367" text-anchor="middle" font-size="17" font-weight="700" fill="#172b4d">Solution Blueprint</text>
+    </g>
+    <g>
+      <rect x="64" y="442" width="640" height="130" rx="12" fill="#fff" stroke="#cbd5e1"/>
+      <rect x="64" y="454" width="6" height="106" rx="3" fill="#2563eb"/>
+      <text x="87" y="473" font-weight="700" font-size="21" fill="#2563eb">Build &amp; Deploy</text>
+      <circle cx="93" cy="496" r="3.5" fill="#2563eb"/><text x="106" y="502" font-size="17" fill="#243447">Software &amp; AI Engineering</text>
+      <circle cx="93" cy="520" r="3.5" fill="#2563eb"/><text x="106" y="526" font-size="17" fill="#243447">Deployment &amp; Operations</text>
+      <rect x="453" y="458" width="233" height="98" rx="8" fill="#dbeafe"/>
+      <text x="569.5" y="483" fill="#2563eb" text-anchor="middle" font-size="13" font-weight="700">OUTPUT</text>
+      <text x="569.5" y="517" text-anchor="middle" font-size="17" font-weight="700" fill="#172b4d">Production Solution</text>
+    </g>
+    <g>
+      <rect x="64" y="592" width="640" height="130" rx="12" fill="#fff" stroke="#cbd5e1"/>
+      <rect x="64" y="604" width="6" height="106" rx="3" fill="#047857"/>
+      <text x="87" y="623" font-weight="700" font-size="21" fill="#047857">Operate &amp; Realize Value</text>
+      <circle cx="93" cy="646" r="3.5" fill="#047857"/><text x="106" y="652" font-size="17" fill="#243447">Production Engineering</text>
+      <circle cx="93" cy="670" r="3.5" fill="#047857"/><text x="106" y="676" font-size="17" fill="#243447">Adoption &amp; Value Realization</text>
+      <rect x="453" y="608" width="233" height="98" rx="8" fill="#dcfce7"/>
+      <text x="569.5" y="633" fill="#047857" text-anchor="middle" font-size="13" font-weight="700">OUTPUT</text>
+      <text x="569.5" y="659" text-anchor="middle" font-size="17" font-weight="700" fill="#172b4d">Measured Business</text>
+      <text x="569.5" y="681" text-anchor="middle" font-size="17" font-weight="700" fill="#172b4d">Outcomes</text>
+    </g>
+    <rect x="64" y="744" width="640" height="54" rx="11" fill="#065f46"/>
+    <text x="384" y="777" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">Measurable Customer Business Outcomes</text>
+    <path d="M706 771 H748 Q760 771 760 759 V197 Q760 185 748 185 H709" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#feedback)"/>
+    <text x="782" y="478" transform="rotate(-90 782 478)" fill="#047857" font-size="14" font-weight="700" text-anchor="middle">Continuous Feedback &amp; Improvement</text>
+    <rect x="64" y="826" width="672" height="158" rx="12" fill="#172b4d"/>
+    <text x="400" y="858" font-size="25" font-weight="700" fill="#fff" text-anchor="middle">YuMes . FDE</text>
+    <text x="400" y="880" font-size="14" fill="#cbd5e1" text-anchor="middle">Cross-lifecycle enablement</text>
+    <rect x="79" y="895" width="208" height="30" rx="5" fill="#334155"/><text x="183" y="914" font-size="14" fill="#fff" text-anchor="middle">Specialized AI Agents</text>
+    <rect x="296" y="895" width="208" height="30" rx="5" fill="#334155"/><text x="400" y="914" font-size="14" fill="#fff" text-anchor="middle">Collaborative Intelligence</text>
+    <rect x="513" y="895" width="208" height="30" rx="5" fill="#334155"/><text x="617" y="914" font-size="14" fill="#fff" text-anchor="middle">Context &amp; Knowledge</text>
+    <rect x="79" y="932" width="208" height="30" rx="5" fill="#334155"/><text x="183" y="951" font-size="14" fill="#fff" text-anchor="middle">Workflow Orchestration</text>
+    <rect x="296" y="932" width="208" height="30" rx="5" fill="#334155"/><text x="400" y="951" font-size="14" fill="#fff" text-anchor="middle">Tools &amp; Integrations</text>
+    <rect x="513" y="932" width="208" height="30" rx="5" fill="#334155"/><text x="617" y="951" font-size="12" fill="#fff" text-anchor="middle">Human Oversight &amp; Governance</text>
+  </g>
+</svg>
