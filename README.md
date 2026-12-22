@@ -66,14 +66,14 @@ Specific integrations and the exact ownership of synchronized records remain des
 
 ## Existing engineering foundation
 
-YuMes uses .NET 10, ASP.NET Core MVC, PostgreSQL, Microsoft Agent Framework, and Microsoft.Extensions.AI. Its reusable agent runtime separates application-facing contracts from framework and provider implementation details.
-
-The following diagram represents the earlier engineering-runtime target. It remains a foundation for the FDE product, not the complete FDE solution or a claim of implemented capabilities.
-
 ![YuMes target architecture showing human oversight, orchestration, specialized agents, runtime, and tool integration](docs/images/agentic/yumes-target-architecture.svg)
 
 
 ### Component interaction architecture
+
+YuMes uses .NET 10, ASP.NET Core MVC, PostgreSQL, Microsoft Agent Framework, and Microsoft.Extensions.AI. Its reusable agent runtime separates application-facing contracts from framework and provider implementation details.
+
+The following diagram represents the earlier engineering-runtime target. It remains a foundation for the FDE product, not the complete FDE solution or a claim of implemented capabilities.
 
 ![Conceptual YuMes component interactions: FDE, operating environment, agent coordination, reusable runtime and external tools, with cross-cutting governance](docs/images/agentic/yumes-component-interaction.svg)
 
