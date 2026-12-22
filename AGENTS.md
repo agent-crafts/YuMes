@@ -17,7 +17,7 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 - `src/YuMes.Domain`: entities, enums, domain invariants, repository contracts and shared query models. Keep independent of persistence and web frameworks.
 - `src/YuMes.Application`: feature-oriented commands and queries, application use cases and dependency registration. Depend on Domain, not Web or Infrastructure.
 - `src/YuMes.Infrastructure`: EF Core, Npgsql/PostgreSQL, repository implementations, persistence configurations and migrations.
-- `src/YuMes.Web`: ASP.NET Core MVC, Razor views, view models, authentication, authorization, composition root and browser assets. Keep controllers focused on HTTP concerns and delegate business operations to application use cases.
+- `src/YuMes.Web`: ASP.NET Core MVC, Razor views, view models, authentication, authorization, composition root and browser assets. Keep controllers thin: handle HTTP concerns only and dispatch application use cases exclusively through Mediator's `ISender`.
 - `tests/`: existing xUnit domain and application test projects.
 
 Follow existing feature conventions, dependency injection, nullable reference types and async patterns. Keep changes focused; reuse existing abstractions and UI components before introducing new ones. Do not add frameworks, speculative modules or broad refactors without an agreed need.
@@ -30,7 +30,10 @@ Follow Command Query Responsibility Segregation (CQRS) with feature-oriented ver
 - Follow the existing Mediator library conventions: define typed request records implementing `ICommand<TResult>` or `IQuery<TResult>`, and colocate each request with its dedicated `ICommandHandler<TCommand, TResult>` or `IQueryHandler<TQuery, TResult>` in the same file.
 - Use constructor injection, asynchronous `ValueTask<TResult>` handlers, and propagate cancellation tokens through repository and execution calls.
 - Commands coordinate domain behavior and use `IUnitOfWork` for transactional persistence where applicable. Queries retrieve and project data into appropriate read models without changing business state.
-- Keep domain invariants in Domain and persistence implementations in Infrastructure. Keep HTTP concerns in Web; dispatch application requests through Mediator's `ISender` rather than duplicating use-case logic in controllers or tool adapters.
+- Keep domain invariants in Domain and persistence implementations in Infrastructure.
+- Controllers must contain no business logic, application workflow logic, data access, or business validation. Limit controllers to HTTP concerns: request binding, transport-level validation, authentication and authorization integration, dispatching requests, and mapping results to HTTP responses.
+- Always dispatch application commands and queries through Mediator's `ISender.Send(request, cancellationToken)`. Never instantiate, inject, or invoke command/query handlers directly from controllers or other application consumers. Do not bypass Mediator by calling handler `Handle` methods directly. Constructing typed request records for dispatch is expected.
+- Keep use-case orchestration in application handlers; reuse application requests from tool adapters instead of duplicating business logic.
 - Reuse existing contracts and feature-local models. Do not introduce a second mediator framework, generic service layer, separate read database, or event sourcing merely to implement CQRS.
 
 Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/CreateAgentCommand.cs), [UpdateAgentCommand](src/YuMes.Application/Agents/Commands/UpdateAgentCommand.cs), [ListAgentsQuery](src/YuMes.Application/Agents/Queries/ListAgentsQuery.cs), and [GetAgentQuery](src/YuMes.Application/Agents/Queries/GetAgentQuery.cs). Existing features that use older handler conventions should be aligned when relevant changes are approved; do not perform unrelated migrations or refactors.
