@@ -109,4 +109,59 @@ JOIN inserted i ON i.id = md5('yumes-demo-tool-' || c.server || '-' || c.name)::
 JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || c.server)::uuid
 ON CONFLICT DO NOTHING;
 
+-- Tool permissions: Owner=0, User=1, ProjectManager=2.
+-- Scope grants to the demo catalog; do not modify unrelated tools.
+WITH demo_tools AS (
+    SELECT t.id, t.type, s.name AS server_name
+    FROM tools t
+    LEFT JOIN mcp_tools m ON m.tool_id = t.id
+    LEFT JOIN mcp_servers s ON s.id = m.mcp_server_id
+    WHERE t.is_active AND (
+        (t.type = 0 AND t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501'::uuid)
+        OR (t.type = 1 AND t.id = md5('yumes-demo-tool-' ||
+            CASE s.name WHEN 'Microsoft Learn' THEN 'microsoft-learn'
+                        WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
+                        WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
+            || '-' || m.remote_name)::uuid)
+    )
+)
+INSERT INTO tool_permissions (id, tool_id, role, created_at_utc)
+SELECT md5('yumes-demo-tool-permission-' || t.id::text || '-' || r.role)::uuid,
+       t.id, r.role, now()
+FROM demo_tools t
+CROSS JOIN (VALUES (0),(1),(2)) r(role)
+WHERE r.role IN (0,2) OR t.server_name IN ('Microsoft Learn','DeepWiki','Context7','Exa')
+ON CONFLICT DO NOTHING;
+
+-- Project tools: Active=0, Disabled=1.
+-- Enable native tools and tools on enabled, unauthenticated project integrations.
+WITH demo_projects AS (
+    SELECT p.id FROM generate_series(1,6) n
+    JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid
+    WHERE p.is_active
+), assignments AS (
+    SELECT p.id AS project_id, t.id AS tool_id, 0 AS status
+    FROM demo_projects p
+    CROSS JOIN tools t
+    WHERE t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501'::uuid AND t.type = 0 AND t.is_active
+    UNION ALL
+    SELECT p.id, t.id,
+           CASE WHEN pm.is_enabled AND s.is_active AND s.authentication_type = 0 THEN 0 ELSE 1 END
+    FROM demo_projects p
+    JOIN project_mcp_servers pm ON pm.project_id = p.id
+    JOIN mcp_servers s ON s.id = pm.mcp_server_id
+    JOIN mcp_tools m ON m.mcp_server_id = s.id
+    JOIN tools t ON t.id = m.tool_id AND t.type = 1 AND t.is_active
+    WHERE t.id = md5('yumes-demo-tool-' ||
+        CASE s.name WHEN 'Microsoft Learn' THEN 'microsoft-learn'
+                    WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
+                    WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
+        || '-' || m.remote_name)::uuid
+)
+INSERT INTO project_tools (id, project_id, tool_id, status, created_at_utc)
+SELECT md5('yumes-demo-project-tool-' || project_id::text || '-' || tool_id::text)::uuid,
+       project_id, tool_id, status, now()
+FROM assignments
+ON CONFLICT DO NOTHING;
+
 COMMIT;
