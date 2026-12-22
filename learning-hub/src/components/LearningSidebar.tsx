@@ -37,7 +37,7 @@ export default function LearningSidebar({day,onSelect,onHome,theory,onBack,onAnc
  <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{section.topics.map(topic=>{
  const d=days.find(d=>d.number===topic.day);
  const status=d?.status.trim().toLowerCase()??'planned';
- return <button type="button" className="curriculum-topic" key={topic.id} disabled={!d} aria-label={topic.title+', '+status} title={status} aria-current={d&&d.number===day?.number?'page':undefined} onClick={()=>{if(d)onSelect(d)}}><StatusIcon status={status}/><div><strong>{topic.title}</strong></div></button>;
+ return <button type="button" className="curriculum-topic" key={topic.id} disabled={!d} aria-label={topic.title+', '+status} title={status} aria-current={d&&d.number===day?.number?'page':undefined} onClick={()=>{if(d)onSelect(d)}}>{!d&&<StatusIcon status="planned"/>}<div><strong>{topic.title}</strong></div></button>;
  })}</div></section>;
  })}</div></nav>;
 }
