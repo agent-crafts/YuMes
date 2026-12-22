@@ -46,8 +46,6 @@ FROM (VALUES
 ) data(n, name, description)
 ON CONFLICT DO NOTHING;
 
--- Assign demo managers and generated initials project logos on initial insert.
--- Project membership roles: User=1, ProjectManager=2.
 INSERT INTO project_members (id, project_id, user_id, role, created_at_utc)
 SELECT md5('yumes-workspace-membership-' || p.n || '-' || u.n)::uuid,
        p.id, u.id, CASE WHEN u.n = p.manager THEN 2 ELSE 1 END, now()
