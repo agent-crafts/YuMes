@@ -79,8 +79,6 @@ The following diagram represents the earlier engineering-runtime target. It rema
 
 The FDE operating environment is a conceptual product layer. The named agents are earlier engineering examples, not an approved FDE agent taxonomy. The diagram does not establish an approved implementation architecture.
 
-The diagram includes both existing execution primitives and planned capabilities. See the [SDK documentation](sdk/README.md) and [project integrations](docs/project-integrations.md) for current tool and structured-output foundations; persistent memory and durable orchestration remain future work. Human approvals and least-privilege access must be enforced before sensitive operations are enabled.
-
 ## Engineering progress
 
 The existing engineering and learning roadmap remains in place. See [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) for the current capability gaps, evidence and milestones. The reusable [YuMes.Agentic SDK](sdk/README.md) remains independent of the FDE product. The new product definition does not authorize changes to the runtime, persistence model or existing engineering milestones.
