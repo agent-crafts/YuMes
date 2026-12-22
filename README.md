@@ -78,8 +78,6 @@ The FDE operating environment is a conceptual product layer. The named agents ar
 
 The existing engineering and learning roadmap remains in place. See [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) for the current capability gaps, evidence and milestones. The reusable [YuMes.Agentic SDK](sdk/README.md) remains independent of the FDE product. The new product definition does not authorize changes to the runtime, persistence model or existing engineering milestones.
 
-The original engineering reference use case, [Issue #11 — Establish continuous integration for YuMes](https://github.com/agent-crafts/YuMes/issues/11), remains an engineering example rather than a definition of the FDE product.
-
 Agent Studio continues to configure agents and their versions; Office and Team Directory represent operational team concepts. Their evolution into the FDE work environment requires separate product and engineering decisions.
 
 ## Learning and engineering
