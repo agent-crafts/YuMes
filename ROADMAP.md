@@ -243,19 +243,11 @@ This milestone integrates capabilities delivered throughout the roadmap into rep
 
 **Completion criteria:** Representative individual FDE workflows demonstrate practical value against an agreed baseline across relevant discovery, architecture, engineering and operational tasks. Work context, decisions, evidence and deliverables remain connected and authorized. Any team expansion requires separate approval, demonstrated individual value and validated sharing and isolation controls; team capabilities are not prerequisites for individual workspace completion.
 
-## Cross-cutting requirements
+## Roadmap Principles
 
-- Human accountability, least privilege, project and customer isolation, and explicit authorization for sensitive actions apply from the first milestone. M06 is a maturity milestone, not permission to defer security or evaluation.
-- Keep the reusable SDK independent of product-specific concerns; follow existing architecture and repository conventions.
-- Deliver thin, useful vertical slices. Individual FDE experiences should emerge throughout the roadmap rather than waiting for M09.
-- Prefer authorized integrations with existing systems over recreating external systems of record.
-- Evaluate outcome quality, time to deliverable, rework, cost and human review burden. Do not claim improvements without evidence.
-- Avoid speculative frameworks, mandatory multi-agent patterns or premature infrastructure choices.
-
-## Roadmap governance
-
-Before starting a milestone, agree on its use case, scope, exclusions, dependencies, security requirements and measurable acceptance criteria. Track implementation tasks through issues and pull requests. Update this document when priorities, evidence or approved scope change.
-
-Milestones describe capability progression, not a strict waterfall. Security fixes and validated user needs may change sequencing. Dates, V1 scope, detailed agent taxonomy, memory architecture, orchestration design and evaluation thresholds remain open decisions.
-
-**Recommended next decision:** agree on the minimum M02 vertical slice for real Playground execution records and observable outcomes, including telemetry privacy and retention, before implementation.
+- Prioritize individual FDE effectiveness while enabling future team collaboration.
+- Deliver incremental, measurable capabilities aligned with the product vision.
+- Apply security, human accountability and continuous evaluation throughout all milestones.
+- Agree on milestone scope and architectural decisions before implementation.
+- Adjust priorities and sequencing based on validated needs and implementation evidence.
+- Follow the engineering and governance requirements defined in [AGENTS.md](AGENTS.md).
