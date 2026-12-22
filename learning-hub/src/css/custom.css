@@ -1,7 +1,7 @@
 /* YuMes Learning Studio: scoped, theme-aware design system */
 html:has(.studio) .navbar{display:none}
-.studio{--surface:#fff;--canvas:#f4f6fa;--line:#dce2eb;--ink:#182338;--muted:#627086;--accent:#345fce;--raised:#edf2fa;color:var(--ink);background:var(--canvas);font-family:Inter,system-ui,sans-serif}
-[data-theme=dark] .studio{--surface:#141a26;--canvas:#0b101a;--line:#283346;--ink:#e6edf8;--muted:#a0aec4;--accent:#9ab5ff;--raised:#1c273a}
+.studio{--surface:#fff;--canvas:#f5f7f2;--line:#dce3dc;--ink:#192923;--muted:#61726b;--accent:#256e4b;--raised:#e9efdf;--lime:#ceef90;color:var(--ink);background:var(--canvas);font-family:'Segoe UI',Arial,sans-serif}
+[data-theme=dark] .studio{--surface:#203128;--canvas:#13231d;--line:#384a40;--ink:#eef3eb;--muted:#b6c7ba;--accent:#ceef90;--raised:#2c4034;--lime:#ceef90}
 .studio-header{height:68px;display:flex;align-items:center;gap:24px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;min-width:220px}.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:transparent;color:inherit;font-size:22px;font-weight:800}.brand strong,.brand small{display:block;line-height:1.2}.brand small{margin-top:5px}.brand small,.eyebrow,.path-heading small{font-size:10px;letter-spacing:1.5px;font-weight:700;color:var(--muted)}.header-caption{flex:1;color:var(--muted);font-size:13px}
 .hub{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:calc(100vh - 68px)}.days{padding:20px 12px;background:var(--surface);border-right:1px solid var(--line);max-height:calc(100vh - 68px);overflow:auto;position:sticky;top:0}.path-heading{padding:0;}.path-heading h3{margin:8px 0 4px;font-size:18px}.path-heading span{font-size:11px;color:var(--muted)}
@@ -63,8 +63,8 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 @media(max-width:720px){.exam-question{padding:12px}.exam-option{flex-wrap:wrap}.exam-option small{flex-basis:100%;padding-left:24px}}
 
 /* Reading design system: semantic contrast without changing the workspace shell. */
-.studio{--reading-body:#475569;--reading-title:#24354c;--reading-section:#345f9d;--reading-subheading:#334155;--reading-code:#6845a0;--reading-note:#80601f;--reading-success:#23734f;--reading-error:#a63242;--reading-code-bg:#f0edf7}
-[data-theme=dark] .studio{--reading-body:#b6c2d2;--reading-title:#e2e8f0;--reading-section:#93b4ff;--reading-subheading:#dbe4f0;--reading-code:#c4b5fd;--reading-note:#e4bc78;--reading-success:#86c9ad;--reading-error:#f09a9a;--reading-code-bg:#202437}
+.studio{--reading-body:#40554a;--reading-title:var(--ink);--reading-section:var(--accent);--reading-subheading:#314b39;--reading-code:#6845a0;--reading-note:#80601f;--reading-success:#23734f;--reading-error:#a63242;--reading-code-bg:#f0edf7}
+[data-theme=dark] .studio{--reading-body:#c0cec5;--reading-title:var(--ink);--reading-section:var(--accent);--reading-subheading:#d9e8d7;--reading-code:#c4b5fd;--reading-note:#e4bc78;--reading-success:#86c9ad;--reading-error:#f09a9a;--reading-code-bg:#202437}
 .studio .lesson-document,.studio .simulation{color:var(--reading-body);font-size:15px;line-height:1.8}
 .studio .lesson-document h1{color:var(--reading-title)}
 .studio .lesson-document h2,.studio .simulation h2{color:var(--reading-title);line-height:1.4}
@@ -141,8 +141,8 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio a.brand{color:var(--ink);text-decoration:none}.studio .handbook-home h2{font-size:20px;margin:28px 0 14px}.studio .handbook-stats,.studio .handbook-resources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.studio .handbook-stats>div,.studio .handbook-sections>section,.studio .handbook-resources>a{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}.studio .handbook-stats strong,.studio .handbook-stats small{display:block}.studio .handbook-stats strong{font-size:24px}.studio .handbook-stats small,.studio .handbook-sections small{color:var(--muted)}.studio .handbook-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.studio .handbook-sections h3{font-size:15px;margin:0 0 12px}.studio .handbook-sections button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:6px 0}.studio .handbook-sections button small{margin-left:auto}.studio .handbook-resources{grid-template-columns:repeat(2,minmax(0,1fr))}.studio .handbook-resources a{color:var(--ink)}@media(max-width:720px){.studio .handbook-sections{grid-template-columns:1fr}.studio .handbook-stats>div{padding:10px}.studio .handbook-stats strong{font-size:18px}}
 
 /* Theme-aware handbook hero, with decorative inline network artwork. */
-.studio .handbook-hero{--hero-node:#e8eefa;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:250px;padding:30px 32px;margin-bottom:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(110deg,var(--surface) 40%,#e2e9fa);color:var(--ink)}
-[data-theme=dark] .studio .handbook-hero{--hero-node:#202a47;background:linear-gradient(110deg,#141a26 40%,#202a47)}
+.studio .handbook-hero{--hero-node:#e5efdf;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:250px;padding:30px 32px;margin-bottom:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(110deg,var(--surface) 40%,#e5efdf);color:var(--ink)}
+[data-theme=dark] .studio .handbook-hero{--hero-node:#384c3e;background:linear-gradient(110deg,var(--surface) 40%,#193b2a)}
 .studio .handbook-hero-copy{position:relative;z-index:1;max-width:65%}.studio .handbook-hero .eyebrow{color:var(--accent);letter-spacing:1.4px}.studio .handbook-hero .eyebrow:before{content:'●';margin-right:9px}.studio .handbook-hero h1{font-size:clamp(24px,2.5vw,34px);line-height:1.15;margin:8px 0 12px}.studio .handbook-hero p{color:var(--muted);font-size:15px;margin:0 0 20px}.studio .handbook-hero-art{position:absolute;right:0;top:0;width:48%;height:100%;color:var(--accent);z-index:-1;mask-image:linear-gradient(to right,transparent,#000 25%);pointer-events:none}.studio .handbook-hero-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.studio .handbook-hero-actions button,.studio .handbook-hero-actions a{display:inline-flex;align-items:center;min-height:42px;padding:10px 16px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none}.studio .handbook-hero-actions button{background:var(--accent);color:var(--surface);border-color:var(--accent)}.studio .handbook-hero-actions button:hover{filter:brightness(1.08)}.studio .handbook-hero-actions a{background:var(--raised);border:1px solid var(--line);color:var(--ink)}@media(max-width:720px){.studio .handbook-hero{padding:22px;min-height:220px}.studio .handbook-hero-copy{max-width:100%}.studio .handbook-hero-art{opacity:.18;width:100%}}@media(prefers-reduced-motion:reduce){.studio .handbook-hero *{scroll-behavior:auto}}
 
 /* Keep the studio brand with the curriculum navigation. */
@@ -210,13 +210,13 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .days .curriculum-items{padding-left:12px}
 .studio .days .curriculum-items[hidden]{display:none}
 .studio .days .curriculum-topic{gap:8px;padding:6px 8px;min-height:34px}
-.studio .days .curriculum-topic[aria-current="page"]{background:var(--raised);border-color:var(--line);box-shadow:inset 2px 0 #527bd4;color:#315fae}
-[data-theme="dark"] .studio .days .curriculum-topic[aria-current="page"]{color:#9ab5ff}
+.studio .days .curriculum-topic[aria-current="page"]{background:var(--raised);border-color:var(--line);box-shadow:inset 2px 0 var(--accent);color:var(--accent)}
+[data-theme="dark"] .studio .days .curriculum-topic[aria-current="page"]{color:var(--accent)}
 .studio .days .curriculum-topic:disabled{color:var(--muted);cursor:default}
 .topic-status-icon{color:var(--muted)}
 .topic-status-icon[data-status="complete"]{color:var(--day-complete)}
 .topic-status-icon[data-status="in progress"]{color:var(--day-progress)}
-.studio .days .discipline-toggle:focus-visible,.studio .days .curriculum-topic:focus-visible{outline:2px solid #527bd4;outline-offset:-2px}
+.studio .days .discipline-toggle:focus-visible,.studio .days .curriculum-topic:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* Editorial connected curriculum cards */
 .studio .handbook-sections{align-items:start;gap:16px}
@@ -253,3 +253,10 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .journey-card-header:hover{background:color-mix(in srgb,var(--raised) 94%,var(--accent))}
 
 .studio .explorer.concept-atlas-only{grid-template-columns:minmax(0,1fr)}
+
+/* Trial palette derived from YuMes.Web/wwwroot/css/site.css.
+   Dark surfaces are adapted from the main application's dark navigation. */
+.studio .node-root{background:#193b2a;border-color:#80a17f;color:#f8fbf3}
+.studio .node-root small{color:#ceef90}
+.studio .handbook-hero-actions button{background:#214c36;border-color:#214c36;color:#fff}
+[data-theme=dark] .studio .handbook-hero-actions button{background:var(--lime);border-color:var(--lime);color:#192923}
