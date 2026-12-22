@@ -19,7 +19,7 @@ internal sealed class DepartmentRepository(YuMesDbContext context) : GenericRepo
             .Select(d => new DepartmentProfile(d.Id, d.Name, d.Description,
                 context.Agents.Where(a => a.DepartmentId == d.Id)
                     .OrderBy(a => a.Name).ThenBy(a => a.Id)
-                    .Select(a => new DepartmentAgentSummary(a.Id, a.Name, a.Role,
+                    .Select(a => new DepartmentAgentSummary(a.Id, a.Name,
                         a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
                         a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault()))
                     .ToList()))

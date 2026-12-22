@@ -17,4 +17,4 @@ public enum DepartmentSaveResult { Saved, NotFound, HasMembers, Conflict, Confir
 public sealed record DepartmentProfile(Guid Id, string Name, string? Description, IReadOnlyList<DepartmentAgentSummary> Agents);
 
 /// <summary>Workspace catalog membership, independent of project availability.</summary>
-public sealed record DepartmentAgentSummary(Guid Id, string Name, AgentRole Role, int? ActiveVersionNumber, string? ActiveModel);
+public sealed record DepartmentAgentSummary(Guid Id, string Name, int? ActiveVersionNumber, string? ActiveModel);

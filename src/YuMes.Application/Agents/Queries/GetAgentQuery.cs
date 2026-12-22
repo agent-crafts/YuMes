@@ -8,10 +8,10 @@ namespace YuMes.Application.Agents.Queries;
 
 public sealed record GetAgentQuery(Guid AgentId) : IQuery<AgentDetails?>;
 
-public sealed record AgentDetails(Guid Id, string Name, AgentRole Role, string? Description, AgentStatus Status,
+public sealed record AgentDetails(Guid Id, string Name, string? Description, AgentStatus Status,
     DateTimeOffset CreatedAtUtc, DateTimeOffset? UpdatedAtUtc, IReadOnlyList<AgentVersionDetails> Versions, Guid? ProjectId = null, string? ProjectName = null, Guid DepartmentId = default, string? DepartmentName = null)
 {
-    internal static AgentDetails From(Agent agent, AgentStatus status, Project? project, string? departmentName) => new(agent.Id, agent.Name, agent.Role, agent.Description, status,
+    internal static AgentDetails From(Agent agent, AgentStatus status, Project? project, string? departmentName) => new(agent.Id, agent.Name, agent.Description, status,
         agent.CreatedAtUtc, agent.UpdatedAtUtc,
         agent.Versions.OrderByDescending(v => v.VersionNumber).Select(v => new AgentVersionDetails(v.Id, v.VersionNumber,
             v.Status, v.Instructions, v.Model, v.Temperature, v.HasConfiguredModel, agent.CanActivate(v), v.ActivatedAtUtc)).ToList().AsReadOnly(), project?.Id, project?.Name, agent.DepartmentId, departmentName);

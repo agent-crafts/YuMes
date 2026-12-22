@@ -10,7 +10,7 @@ internal sealed class ListEngineeringAgentsTool(ISender sender) : IFunctionProvi
 
     public FunctionDefinition GetDefinition() => new FunctionDefinition(
         Name: ToolName,
-        Description: "Lists configured YuMes agents with their IDs, names, roles, descriptions and availability in the selected project. Does not indicate duty or workload availability.",
+        Description: "Lists configured YuMes agents with their IDs, names, departments, descriptions and availability in the selected project. Does not indicate duty or workload availability.",
         Handler: (Func<CancellationToken, Task<IReadOnlyList<EngineeringTeamMember>>>)ListEngineeringAgentsAsync);
 
     private async Task<IReadOnlyList<EngineeringTeamMember>> ListEngineeringAgentsAsync(CancellationToken token)
@@ -20,10 +20,10 @@ internal sealed class ListEngineeringAgentsTool(ISender sender) : IFunctionProvi
         return agents.Select(agent => new EngineeringTeamMember(
             agent.Id,
             agent.Name,
-            agent.Role.ToString(),
+            agent.DepartmentName,
             agent.Description,
             agent.Status.ToString())).ToArray();
     }
 }
 
-internal sealed record EngineeringTeamMember(Guid Id, string Name, string Role, string? Description, string Status);
+internal sealed record EngineeringTeamMember(Guid Id, string Name, string DepartmentName, string? Description, string Status);
