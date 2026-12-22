@@ -26,17 +26,6 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 
 Follow existing feature conventions, dependency injection, nullable reference types and async patterns. Keep changes focused; reuse existing abstractions and UI components before introducing new ones. Do not add frameworks, speculative modules or broad refactors without an agreed need.
 
-## UI and UX
-
-- Follow the existing design system, Razor layouts, shared components, navigation, view models, CSS and JavaScript conventions.
-- Maintain consistent, responsive, accessible and mobile-first interfaces.
-- Reuse existing UI components before introducing new ones.
-- Keep business logic and application workflows out of the presentation layer.
-- Connect functional UI features to real application use cases and server-backed data.
-- Follow the [styles guide](src/YuMes.Web/Styles/README.md). Preserve the existing Tailwind configuration without Preflight.
-- Run `npm ci` and `npm run css:build` in `src/YuMes.Web` when changing Tailwind inputs or utility classes. Include updated generated CSS when applicable.
-- Do not introduce a Node.js dependency into normal .NET builds or publishing.
-
 ## Security
 
 - Follow secure-by-default and least-privilege principles.
@@ -95,5 +84,6 @@ dotnet test YuMes.slnx --no-build
 Discover and apply relevant repository-local skills from `.agents/skills/` based on the task.
 
 - [`application-development`](.agents/skills/application-development/SKILL.md): Required for implementing or modifying application use cases.
+- [`web-development`](.agents/skills/web-development/SKILL.md): Required for implementing or modifying the Web layer.
 - [`ui-ux-pro-max`](.agents/skills/ui-ux-pro-max/SKILL.md): Required for UI and UX changes.
 - [`native-tool-development`](.agents/skills/native-tool-development/SKILL.md): Required for implementing or modifying native tools.
