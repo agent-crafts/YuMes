@@ -207,4 +207,91 @@ FROM (VALUES
 ) data(n,name,description,role)
 ON CONFLICT DO NOTHING;
 
+-- Version history: archived, active, draft. Verify model availability;
+-- configure a supported runtime model before executing these agents.
+INSERT INTO agent_versions (id,agent_id,version_number,instructions,model,temperature,status,created_at_utc,updated_at_utc,activated_at_utc)
+SELECT md5('yumes-workspace-version-' || a.n || '-' || v.n)::uuid,a.id,v.n,
+       concat('You are ',a.name,'. ',a.description,' Provide clear, actionable and verifiable results.'),
+       'gpt-4.1-mini',0.20,CASE v.n WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE 0 END,
+       a.created_at_utc + (v.n-1)*interval '20 days',
+       a.created_at_utc + v.n*interval '20 days',
+       CASE WHEN v.n IN (1,2) THEN a.created_at_utc+(v.n-1)*interval '20 days'+interval '2 days' END
+FROM (SELECT n,id,name,description,created_at_utc FROM generate_series(1,20) n JOIN agents ON id=md5('yumes-workspace-agent-' || n)::uuid) a
+CROSS JOIN generate_series(1,3) v(n)
+ON CONFLICT DO NOTHING;
+
+-- Grant read-only tools to demo agents according to their functional role.
+INSERT INTO agent_tools (id, agent_id, tool_id, created_at_utc)
+SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uuid,
+       a.id, t.id, now()
+FROM generate_series(1,20) n
+JOIN agents a ON a.id = md5('yumes-workspace-agent-' || n)::uuid AND a.is_active
+CROSS JOIN tools t
+LEFT JOIN mcp_tools m ON m.tool_id = t.id
+LEFT JOIN mcp_servers s ON s.id = m.mcp_server_id
+WHERE t.is_active AND (
+    (t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501'::uuid AND n IN (1,5,13,17))
+    OR (t.id = md5('yumes-demo-tool-' ||
+        CASE s.name WHEN 'Microsoft Learn' THEN 'microsoft-learn'
+                    WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
+                    WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
+        || '-' || m.remote_name)::uuid
+        AND ((a.role IN (10,11,12,13) AND s.name IN ('Microsoft Learn','DeepWiki','Context7','GitHub'))
+          OR (a.role IN (8,9) AND s.name IN ('DeepWiki','Exa'))))
+)
+ON CONFLICT DO NOTHING;
+
+-- Assign the nine team agent profiles to each demo project.
+INSERT INTO project_agents (id, project_id, agent_id, status, created_at_utc)
+SELECT md5('yumes-workspace-project-agent-' || p.id::text || '-' || a.id::text)::uuid,
+       p.id, a.id, 0, now()
+FROM generate_series(1,6) n
+JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid AND p.is_active
+CROSS JOIN generate_series(1,20) AS slots(agent_number)
+JOIN agents a ON a.id = md5('yumes-workspace-agent-' || slots.agent_number)::uuid AND a.is_active
+WHERE slots.agent_number IN (1,2,3,4,5,6,7,8,10)
+ON CONFLICT DO NOTHING;
+
+-- Six fictional project teams, each covering Product, Design, Engineering, Quality Assurance, DevOps, and Security.
+-- Duty states are fictional fixture values, not evidence of running agent executions.
+-- Insert leaders first so reporting references always exist.
+INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,department_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-team-' || p.n || '-1')::uuid,
+       (ARRAY['Atlas','Morgan','Jordan','Taylor','Casey','Riley'])[p.n],
+       'avatar-' || lpad(p.n::text,2,'0'),
+       'Coordinates delivery, prioritizes the backlog and reviews acceptance criteria for ' || p.name || '.',
+       'Coordinate the team and require human approval for releases.',p.id,a.id,d.id,NULL,1,true,
+       greatest(p.created_at_utc,a.created_at_utc,d.created_at_utc)+interval '1 day',now()-interval '2 hours'
+FROM generate_series(1,6) n
+JOIN projects p0 ON p0.id=md5('yumes-workspace-project-' || n)::uuid
+CROSS JOIN LATERAL (SELECT n AS n,p0.id,p0.name,p0.created_at_utc) p
+JOIN agents a ON a.id=md5('yumes-workspace-agent-1')::uuid
+JOIN departments d ON d.id=a.department_id
+ON CONFLICT DO NOTHING;
+
+INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,department_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-team-' || p.n || '-' || s.slot)::uuid,
+       s.member_name,'avatar-' || lpad((mod(p.n*7+s.slot,24)+1)::text,2,'0'),
+       s.responsibility || ' Project: ' || p.name || '.',
+       'Work within the project scope; report evidence and blockers to the delivery lead.',
+       p.id,a.id,d.id,lead.id,1,true,
+       greatest(lead.created_at_utc,a.created_at_utc,d.created_at_utc)+interval '1 day',now()-interval '1 hour'
+FROM generate_series(1,6) n
+JOIN projects p0 ON p0.id=md5('yumes-workspace-project-' || n)::uuid
+CROSS JOIN LATERAL (SELECT n AS n,p0.id,p0.name) p
+CROSS JOIN (VALUES
+ (2,'Alex',5,1,'Maintains architecture decisions and reviews service boundaries.'),
+ (3,'Sam',2,1,'Implements backlog items and maintains service APIs.'),
+ (4,'Jamie',10,1,'Owns integration contracts and partner interfaces.'),
+ (5,'Drew',4,2,'Maintains regression suites and validates acceptance criteria.'),
+ (6,'Robin',3,1,'Reviews changes and tracks engineering quality.'),
+ (7,'Cameron',6,3,'Maintains delivery pipelines and release readiness.'),
+ (8,'Avery',8,4,'Designs user journeys and reviews interface usability.'),
+ (9,'Blair',7,6,'Reviews security risks and recommends safeguards.')
+) s(slot,member_name,agent_number,department_number,responsibility)
+JOIN agents a ON a.id=md5('yumes-workspace-agent-' || s.agent_number)::uuid
+JOIN departments d ON d.id=a.department_id
+JOIN team_members lead ON lead.id=md5('yumes-workspace-team-' || p.n || '-1')::uuid AND lead.project_id=p.id AND lead.is_active
+ON CONFLICT DO NOTHING;
+
 COMMIT;
