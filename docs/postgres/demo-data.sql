@@ -76,7 +76,21 @@ WITH catalog(server, name, display_name, description, schema) AS (VALUES
     ('deepwiki','read_wiki_structure','Read Wiki Structure','List documentation topics for a repository.','{"type":"object","properties":{"repoName":{"type":"string"}},"required":["repoName"]}'::jsonb),
     ('deepwiki','read_wiki_contents','Read Wiki Contents','Read repository documentation.','{"type":"object","properties":{"repoName":{"type":"string"}},"required":["repoName"]}'::jsonb),
     ('deepwiki','ask_question','Ask Repository Question','Ask a question about a repository.','{"type":"object","properties":{"repoName":{"type":"string"},"question":{"type":"string"}},"required":["repoName","question"]}'::jsonb),
-    ('github','get_me','Get GitHub User','Read the authenticated GitHub user profile.','{"type":"object","properties":{}}'::jsonb)
+    ('github','get_me','Get GitHub User','Read the authenticated GitHub user profile.','{"type":"object","properties":{}}'::jsonb),
+    ('microsoft-learn','microsoft_docs_fetch','Microsoft Docs Fetch','Fetch a Microsoft documentation page.','{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}'::jsonb),
+    ('microsoft-learn','microsoft_code_sample_search','Microsoft Code Sample Search','Search Microsoft code samples.','{"type":"object","properties":{"query":{"type":"string"},"language":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_repositories','Search Repositories','Search GitHub repositories.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_issues','Search Issues','Search GitHub issues.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_pull_requests','Search Pull Requests','Search GitHub pull requests.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','search_code','Search Code','Search GitHub source code.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('github','get_file_contents','Get File Contents','Read a repository file or directory.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"},"path":{"type":"string"}},"required":["owner","repo","path"]}'::jsonb),
+    ('github','list_branches','List Branches','List repository branches.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('github','list_commits','List Commits','List repository commits.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('github','list_issues','List Issues','List repository issues.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('github','list_pull_requests','List Pull Requests','List repository pull requests.','{"type":"object","properties":{"owner":{"type":"string"},"repo":{"type":"string"}},"required":["owner","repo"]}'::jsonb),
+    ('context7','resolve-library-id','Resolve Library ID','Resolve a library to a Context7 identifier.','{"type":"object","properties":{"libraryName":{"type":"string"},"query":{"type":"string"}},"required":["libraryName","query"]}'::jsonb),
+    ('context7','query-docs','Query Library Docs','Retrieve relevant library documentation.','{"type":"object","properties":{"libraryId":{"type":"string"},"query":{"type":"string"}},"required":["libraryId","query"]}'::jsonb),
+    ('exa','web_search_exa','Web Search','Search the web for relevant information.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb)
 ), inserted AS (
     INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
     SELECT md5('yumes-demo-tool-' || c.server || '-' || c.name)::uuid,
