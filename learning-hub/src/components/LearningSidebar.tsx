@@ -20,7 +20,7 @@ function DisciplineIcon({id}:{id:string}){
  return <svg className="discipline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={disciplineIcons[id.slice(0,2)]??disciplineIcons['01']}/></svg>;
 }
 function StatusIcon({status}:{status:string}){
- return <svg className="topic-status-icon" data-status={status} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{status==='planned'?<><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></>:<><circle cx="12" cy="12" r="8"/>{status==='complete'?<path d="m8 12 3 3 5-6"/>:status==='in progress'?<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>:null}</>}</svg>;
+ return <svg className="topic-status-icon" data-status={status} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{status==='planned'?<><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></>:<><circle cx="12" cy="12" r="8"/></>}</svg>;
 }
 export default function LearningSidebar({day,onSelect,onHome,theory,onBack,onAnchor}:{theory:boolean;onBack:()=>void;onAnchor:(anchor:string)=>void;day:Day|null;onHome:()=>void;onSelect:(day:Day)=>void}){
  const base=useBaseUrl('/');
