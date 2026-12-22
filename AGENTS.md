@@ -11,10 +11,6 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 - Distinguish collaborative intelligence, delegated execution, and the operating environment without prescribing an unapproved agent taxonomy, ownership model, orchestration pattern, or architecture.
 - Confirm material business rules and scope changes with the owner before implementation. Preserve existing behavior and contracts unless an approved change requires otherwise.
 
-## Existing application
-
-Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory) in the existing application. These capabilities are engineering foundations, not proof that the complete product vision is implemented.
-
 ## Repository and architecture
 
 - Use .NET 10 and the root solution `YuMes.slnx`.
