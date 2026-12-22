@@ -46,18 +46,6 @@ FROM (VALUES
 ) data(n, name, description)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO project_members (id, project_id, user_id, role, created_at_utc)
-SELECT md5('yumes-workspace-membership-' || p.n || '-' || u.n)::uuid,
-       p.id, u.id, CASE WHEN u.n = p.manager THEN 2 ELSE 1 END, now()
-FROM (VALUES (1,1),(2,6),(3,11),(4,1),(5,6),(6,11)) AS mapping(n,manager)
-JOIN projects p0 ON p0.id = md5('yumes-workspace-project-' || mapping.n)::uuid
-CROSS JOIN LATERAL (SELECT mapping.n, mapping.manager, p0.id) p
-CROSS JOIN generate_series(1,15) AS numbers(n)
-JOIN users u0 ON u0.id = md5('yumes-workspace-user-' || numbers.n)::uuid
-CROSS JOIN LATERAL (SELECT numbers.n, u0.id) u
-WHERE u.n = p.manager OR (u.n NOT IN (1,6,11) AND mod(u.n+p.n,5) IN (0,1))
-ON CONFLICT DO NOTHING;
-
 -- Project integrations: authenticated servers remain disabled until credentials are configured.
 INSERT INTO project_mcp_servers (id, project_id, mcp_server_id, is_enabled, settings, created_at_utc)
 SELECT md5('yumes-demo-project-mcp-' || mapping.n || '-' || mapping.server)::uuid,
