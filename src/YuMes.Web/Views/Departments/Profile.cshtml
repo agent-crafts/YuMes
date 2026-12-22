@@ -24,6 +24,9 @@
                     <div class="studio-profile-labels"><span>Department</span><span>@Model.Agents.Count @(Model.Agents.Count == 1 ? "agent" : "agents")</span></div>
                 </div>
             </div>
+            <div class="studio-row-actions">
+                <button type="button" class="btn studio-icon-button" data-department-dialog="department-edit" aria-label="Edit profile" title="Edit profile" aria-haspopup="dialog" aria-controls="department-edit">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+            </div>
         </profile-header>
     </div>
 
@@ -37,12 +40,10 @@
             <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "overview")">
                 <section class="panel studio-profile-panel" aria-labelledby="department-details-heading">
                     <h2 id="department-details-heading">Department information</h2>
-                    <form class="studio-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-agent-save>
-                        <partial name="_DepartmentFields" model="form" />
-                        <div class="studio-footer">
-                            <partial name="_ActionButton" model="ActionButtonModel.Save()" />
-                        </div>
-                    </form>
+                    <dl class="studio-metadata">
+                        <div><dt>Department name</dt><dd>@Model.Name</dd></div>
+                        <div><dt>Description</dt><dd>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</dd></div>
+                    </dl>
                 </section>
                 <section class="panel studio-profile-panel" aria-labelledby="department-management-heading">
                     <h2 id="department-management-heading">Delete department</h2>
@@ -92,6 +93,21 @@
             </div>
         </div>
     </profile-layout>
+
+    <shared-modal id="department-edit" aria-labelledby="department-edit-title">
+        <form class="studio-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-agent-save>
+            <partial name="_ModalHeading" model='new ModalModel("department-edit-title", "Edit department", "edit")' />
+            <partial name="_DepartmentFields" model="form" />
+            <modal-footer>
+                <button type="button" class="btn" data-close-department-dialog>Cancel</button>
+                <partial name="_ActionButton" model="ActionButtonModel.Save()" />
+            </modal-footer>
+        </form>
+    </shared-modal>
+    @if (ViewData["DepartmentForm"] is not null)
+    {
+        <span hidden data-department-reopen="department-edit"></span>
+    }
 
     <shared-modal id="department-delete" aria-labelledby="department-delete-title">
         <form class="studio-form" asp-action="Delete" asp-route-id="@Model.Id" method="post" data-agent-save>
