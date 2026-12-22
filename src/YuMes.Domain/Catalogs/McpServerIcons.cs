@@ -72,5 +72,6 @@ public static class McpServerIcons
     public static IReadOnlyList<string> All { get; } = Array.AsReadOnly(Options.Select(option => option.Id).ToArray());
 
     public static bool IsValid(string? icon) => icon is not null && All.Contains(icon, StringComparer.Ordinal);
-    public static string ForDisplay(string? icon) => IsValid(icon) ? icon! : Default;
+    public static string ForDisplay(string? icon) => string.Equals(icon, "hq", StringComparison.OrdinalIgnoreCase)
+        ? "fde" : IsValid(icon) ? icon! : Default;
 }
