@@ -34,6 +34,7 @@ public static class McpServerIcons
         new("slack", "Slack", IsBrandIcon: true),
         new("discord", "Discord", IsBrandIcon: true),
         new("zoom", "Zoom", IsBrandIcon: true),
+        new("fde", "FDE", IsBrandIcon: true),
         new("figma", "Figma", IsBrandIcon: true),
         new("dropbox", "Dropbox", IsBrandIcon: true),
         new("salesforce", "Salesforce", IsBrandIcon: true),
