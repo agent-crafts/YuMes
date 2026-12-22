@@ -12,8 +12,8 @@ using YuMes.Infrastructure.Persistence;
 namespace YuMes.Infrastructure.Migrations
 {
     [DbContext(typeof(YuMesDbContext))]
-    [Migration("20261217152000_initAgent")]
-    partial class InitAgent
+    [Migration("20261217152000_initAgents")]
+    partial class InitAgents
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
