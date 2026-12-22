@@ -40,10 +40,7 @@
             <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "overview")">
                 <section class="panel studio-profile-panel" aria-labelledby="department-details-heading">
                     <h2 id="department-details-heading">Department information</h2>
-                    <dl class="studio-metadata">
-                        <div><dt>Department name</dt><dd>@Model.Name</dd></div>
-                        <div><dt>Description</dt><dd>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</dd></div>
-                    </dl>
+                    <p>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</p>
                 </section>
                 <section class="panel studio-profile-panel" aria-labelledby="department-management-heading">
                     <h2 id="department-management-heading">Delete department</h2>
