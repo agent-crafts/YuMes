@@ -16,7 +16,15 @@ ON CONFLICT DO NOTHING;
 INSERT INTO mcp_servers (id, name, endpoint, icon, is_active, authentication_type, created_at_utc)
 VALUES
     (md5('yumes-demo-mcp-microsoft-learn')::uuid, 'Microsoft Learn', 'https://learn.microsoft.com/api/mcp', 'tool-mcp', true, 0, now()),
-    (md5('yumes-demo-mcp-github')::uuid, 'GitHub', 'https://api.githubcopilot.com/mcp/', 'tool-mcp', true, 1, now())
+    (md5('yumes-demo-mcp-github')::uuid, 'GitHub', 'https://api.githubcopilot.com/mcp/', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-context7')::uuid, 'Context7', 'https://mcp.context7.com/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-deepwiki')::uuid, 'DeepWiki', 'https://mcp.deepwiki.com/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-astro')::uuid, 'Astro Docs', 'https://mcp.docs.astro.build/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-cloudflare')::uuid, 'Cloudflare API', 'https://mcp.cloudflare.com/mcp', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-postman')::uuid, 'Postman', 'https://mcp.postman.com/minimal', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-linear')::uuid, 'Linear', 'https://mcp.linear.app/mcp', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-supabase')::uuid, 'Supabase', 'https://mcp.supabase.com/mcp', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-exa')::uuid, 'Exa', 'https://mcp.exa.ai/mcp', 'tool-mcp', true, 0, now())
 ON CONFLICT DO NOTHING;
 
 COMMIT;
