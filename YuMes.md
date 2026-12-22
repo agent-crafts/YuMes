@@ -1,4 +1,6 @@
-# YuMes
+# YuMes — Earlier team collaboration concept
+
+> Historical concept retained for reference. The current product direction is the [YuMes FDE product definition](README.md#product-definition). The personal-agent team model below is not an approved V1 requirement.
 
 A product concept for a team where each person has a personal AI agent that helps with their work and, with permission, shares useful context across the team. It aims to make it easier to remember decisions, find updates, and coordinate work.
 

@@ -1,24 +1,97 @@
 # YuMes
 
-**A human-supervised agentic engineering platform built with C# and .NET.**
+**The agentic operating system for Forward Deployed Engineers (FDEs).**
 
-YuMes aims to turn engineering goals into verifiable outcomes through a team of specialized AI agents. Rather than relying on an external assistant to manually coordinate engineering tasks, YuMes is designed to enable its own agents to reason, collaborate, interact with engineering tools, and execute bounded workflows under human supervision.
+YuMes helps FDEs turn customer problems into measurable business outcomes through collaborative intelligence, a coordinated workforce of specialized AI agents, and an integrated work environment. It is a specialized professional work tool, not a learning platform or a general-purpose agent builder.
 
-## Vision
+## Product definition
 
-- Accept engineering goals and requirements.
-- Coordinate specialized agents with distinct responsibilities.
-- Interact with repositories, issues, files, APIs, and CI systems through authorized tools.
-- Verify outcomes using deterministic checks and independent review.
-- Preserve human control over sensitive actions, permissions, and final approvals.
+The first version is designed for an individual FDE working with customers. The long-term product scope spans the full customer engagement lifecycle. Support for FDE teams and organizations may evolve later; it is not a V1 commitment.
 
-Agent Studio configures agents and their versions. Office and Team Directory represent the operational engineering team. Configuration and operational execution remain distinct.
+YuMes combines three complementary capabilities:
 
-## Target Architecture
+- **Intelligence:** research, analyze, challenge assumptions, compare alternatives and support decisions.
+- **Digital workforce:** coordinate specialized agents to plan and perform delegated work using authorized tools.
+- **Operating environment:** organize customer context, engagements, projects, knowledge, decisions, workflows and deliverables.
+
+The FDE sets objectives, collaborates on plans, delegates bounded work, reviews evidence and retains accountability for decisions and commitments. Agents can propose alternatives and execute approved work within explicit permissions, budgets and stopping conditions. Sensitive actions, external commitments and production changes require appropriate human approval.
+
+> Think with me. Challenge me. Work for me. Never replace my judgment.
+
+## End-to-end professional scope
+
+The following are target product capabilities, not a list of implemented features or V1 commitments.
+
+| Lifecycle | Intended support |
+| --- | --- |
+| Customer intelligence | Company, industry, domain, stakeholder and technology research |
+| Discovery and consulting | Meeting preparation, problem framing, requirements, constraints and open questions |
+| Business and strategy | Opportunity analysis, feasibility, cost-benefit assumptions, baseline, success metrics and business case |
+| Product and solution design | Prioritization, scope, alternatives, acceptance criteria and solution proposals |
+| Architecture | System and AI design, integration, security, trade-offs and decision records |
+| Engineering | Prototypes, implementation, integration, tests and independent review |
+| Deployment and operations | Production readiness, approved rollout, reliability and operational feedback |
+| Adoption and value realization | Adoption, feedback, measured outcomes and next opportunities |
+
+Knowledge, communication, delivery coordination, security, governance, quality and evidence management apply across the lifecycle.
+
+```mermaid
+flowchart TD
+    H["Human FDE: objectives, judgment, approvals"] <--> Y["YuMes: collaborative intelligence and digital workforce"]
+    Y --> D["Discover and understand"]
+    D --> S["Design and validate"]
+    S --> B["Build and deploy"]
+    B --> V["Adopt and measure"]
+    V --> D
+    Y <--> C["Customer context, knowledge, decisions and evidence"]
+    Y <--> I["Authorized integrations and external tools"]
+    V --> O["Customer business outcomes"]
+```
+
+## System boundary
+
+YuMes is a hybrid operating system: it owns the FDE work experience, context and agent coordination while integrating with specialized systems for execution.
+
+| YuMes-owned target capabilities | External systems of record and execution |
+| --- | --- |
+| Customer and engagement context, knowledge and memory | CRM, approved documents and customer data sources |
+| Agent configuration, delegated missions and workflow state | External services exposed through authorized APIs and MCP |
+| Decision, approval, evidence and artifact tracking | Repositories, issue trackers and document systems |
+| FDE work overview and value assessment | CI/CD, cloud environments, operational telemetry and business metrics |
+
+Specific integrations and the exact ownership of synchronized records remain design decisions. YuMes should not recreate GitHub, Jira, a full CRM, an IDE or a cloud management platform.
+
+## Product principles
+
+- Human-led, collaborative intelligence rather than unsupervised autonomy.
+- Customer outcomes before agent activity or generated output volume.
+- Evidence-backed findings: distinguish verified facts, assumptions and missing information.
+- Explicit authorization, customer/project data isolation, least privilege and auditability; permissions are enforced by the application, not merely by prompts.
+- Reuse existing tools and engineering foundations; prefer bounded, verifiable workflows over unnecessary multi-agent complexity.
+- Evaluate usefulness against simpler alternatives through outcome quality, time-to-deliverable, rework, cost and human review burden.
+
+## Product decision register
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| PD-001 | Specialized FDE product | Agreed |
+| PD-002 | FDE operating system, combining assistance, workforce and work management | Agreed |
+| PD-003 | Individual FDE as the primary persona for V1 | Agreed |
+| PD-004 | Collaborative intelligence as the human-agent operating model | Agreed |
+| PD-005 | End-to-end FDE lifecycle as the target product scope | Agreed |
+| PD-006 | Hybrid operating system with native FDE capabilities and external integrations | Agreed |
+
+## Open product decisions
+
+The recommended customer-and-engagement-centric work model (PD-007) remains unapproved. Detailed V1 workflows, acceptance criteria, domain entities, agent taxonomy, integration choices, ownership rules, security policies, implementation architecture and delivery schedule require subsequent decisions. The lifecycle above describes the product direction, not a commitment to ship every capability in V1.
+
+The earlier [personal-agent team collaboration concept](YuMes.md) is retained for historical reference, not as the current product direction.
+
+## Existing engineering foundation
 
 YuMes uses .NET 10, ASP.NET Core MVC, PostgreSQL, Microsoft Agent Framework, and Microsoft.Extensions.AI. Its reusable agent runtime separates application-facing contracts from framework and provider implementation details.
 
-The following diagram describes the **target architecture**, not a claim that all capabilities already exist.
+The following diagram represents the earlier engineering-runtime target. It remains a foundation for the FDE product, not the complete FDE operating system or a claim of implemented capabilities.
 
 ![YuMes target architecture showing human oversight, orchestration, specialized agents, runtime, and tool integration](docs/images/agentic/yumes-target-architecture.svg)
 
@@ -44,33 +117,15 @@ flowchart TD
     T --> X[APIs]
 ```
 
-The orchestrator, tool integration, persistent memory, and governance capabilities in this diagram are planned. Human approvals and least-privilege access must be enforced before sensitive operations are enabled.
+The diagram includes both existing execution primitives and planned capabilities. See the [SDK documentation](sdk/README.md) and [project integrations](docs/project-integrations.md) for current tool and structured-output foundations; persistent memory and durable orchestration remain future work. Human approvals and least-privilege access must be enforced before sensitive operations are enabled.
 
-## Engineering roadmap
+## Engineering progress
 
+The existing engineering and learning roadmap remains in place. See [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) for the current capability gaps, evidence and milestones. The reusable [YuMes.Agentic SDK](sdk/README.md) remains independent of the FDE product. The new product definition does not authorize changes to the runtime, persistence model or existing engineering milestones.
 
-| Milestone | Capability | Status |
-| --- | --- | --- |
-| M1 | Agentic foundation: abstractions, dependency injection, architecture boundaries | Implemented |
-| M2 | Agent execution: Microsoft Agent Framework, OpenAI, contextual Playground | Implemented |
-| M3 | Tool calling and Model Context Protocol (MCP) | Next |
-| M4 | Structured output and deterministic validation | Planned |
-| M5 | Agent sessions and execution state | Planned |
-| M6 | Agent memory, persistence, and retrieval | Planned |
-| M7 | Evaluation, observability, and error analysis | Planned |
-| M8 | Multi-agent orchestration, delegation, and handoff | Planned |
-| M9 | Governance, permissions, approvals, and guardrails | Planned |
-| M10 | Integrated engineering workflow | Planned |
+The original engineering reference use case, [Issue #11 — Establish continuous integration for YuMes](https://github.com/agent-crafts/YuMes/issues/11), remains an engineering example rather than a definition of the FDE product.
 
-The current Playground supports real model execution and temporary conversation history replay. Native persistent sessions, autonomous repository interaction, and automated multi-agent orchestration are not yet implemented. Governance is a cross-cutting requirement from the first tool integration, not something deferred until M9.
-
-## First tool-enabled engineering use case
-
-[Issue #11 — Establish continuous integration for YuMes](https://github.com/agent-crafts/YuMes/issues/11) is a real engineering requirement used to guide incremental capability development.
-
-The first target is to enable Atlas to retrieve the issue through an authorized read-only GitHub tool, analyze its actual requirements, and produce a grounded architecture proposal. The agent runtime should expose the appropriate tool, accept model-generated arguments, validate and execute the call, and return the result to the model for further reasoning.
-
-Later milestones will enable approved implementation, independent review, deterministic CI verification, and human-authorized integration. The issue and its CI pipeline are not yet completed.
+Agent Studio continues to configure agents and their versions; Office and Team Directory represent operational team concepts. Their evolution into the FDE work environment requires separate product and engineering decisions.
 
 ## Learning and engineering
 

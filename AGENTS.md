@@ -2,7 +2,7 @@
 
 ## Product and scope
 
-YuMes is an AI engineering workspace intended to organize specialized agents into a human-supervised engineering team. Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory).
+YuMes is a specialized, human-led agentic operating system for Forward Deployed Engineers. Follow the [product definition and decision register](README.md#product-definition) for product direction. V1 targets an individual FDE; the full lifecycle is a long-term target, not an approved implementation scope. Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory).
 
 The files in `static/` are product and interaction prototypes, not production services or approved specifications. Their sample identities, assignments, chat replies, and browser-local state are demo data. Do not present simulated execution as real execution. Confirm business rules with the owner before implementing behavior that is not established by the application or an approved requirement, including department membership, duty status, orchestration, tool permissions, and approval policies.
 
