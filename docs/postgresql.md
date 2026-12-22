@@ -15,11 +15,11 @@ dotnet ef migrations script --idempotent --project src/YuMes.Infrastructure --st
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-The eleven fresh-database migrations run in order: `initUsers`, `initDepartments`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initToolPermissions`, `initProjectTools`, `initAgent`, `initProjectAgents`, and `initMigrations`. Each creates its final schema directly; no data backfill or legacy conversion is required.
+The eleven fresh-database migrations run in order: `initUsers`, `initDepartments`, `initMcpServers`, `initProject`, `initProjectMcpServer`, `initTools`, `initToolPermissions`, `initProjectTools`, `initAgent`, `initProjectAgents`, and `initTeamMembers`. Each creates its final schema directly; no data backfill or legacy conversion is required.
 
 `initUsers` creates `users` with an application-generated UUID, a case-sensitive unique Google subject, profile fields, role, account activation, audit fields and UTC timestamps. User roles are Owner = 0, Member = 1 and Project Manager = 2. Email is not the identity key. This migration does not seed users, configure Google login, or create PostgreSQL credentials.
 
-`initDepartments` creates the empty `departments` catalog, with its existing name, description, activation and audit fields. Team member foreign keys to departments are created later by `initMigrations`.
+`initDepartments` creates the empty `departments` catalog, with its existing name, description, activation and audit fields. Team member foreign keys to departments are created later by `initTeamMembers`.
 
 `initMcpServers` creates the MCP server table with its current authentication, activation, icon and audit fields. It does not connect to servers, import tools, or insert server data.
 
@@ -29,7 +29,7 @@ The eleven fresh-database migrations run in order: `initUsers`, `initDepartments
 
 `initToolPermissions` creates the empty `tool_permissions` table, with a cascading foreign key to the tool catalog, a unique `(tool_id, role)` index and the existing user-role check constraint. It does not grant any permissions or affect project availability.
 
-`initAgent` creates agents, agent versions and agent-tool assignments for **Agent Studio**. `initMigrations` remains the final initialization migration and creates only team members. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
+`initAgent` creates agents, agent versions and agent-tool assignments for **Agent Studio**. `initTeamMembers` remains the final initialization migration and creates only team members. Agent roles use the current IDs: Product Manager = 8, UX/UI Designer = 9, Software Engineer = 10, QA Engineer = 11, DevOps Engineer = 12 and Security Analyst = 13. Agent role values are validated by the domain; the database does not constrain role IDs. The tables start empty.
 
 Agents use `is_active` for soft deletion (false hides the record and its versions); project availability lives in `project_agents` created by `initProjectAgents`, with Active = 0 and Disabled = 1. Missing assignments are disabled, even for owners; the same catalog agent may be enabled in one project and disabled in another. Version publication does not require a project grant; version statuses are Draft = 0, Active = 1 and Archived = 2. New agent versions require a configured model before activation.
 

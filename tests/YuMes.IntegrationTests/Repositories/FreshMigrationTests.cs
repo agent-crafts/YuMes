@@ -40,7 +40,7 @@ public class FreshMigrationTests
             "20261217151000_initProjectTools",
             "20261217152000_initAgent",
             "20261217153000_initProjectAgents",
-            "20261217160000_initMigrations"
+            "20261217160000_initTeamMembers"
         };
         Assert.Equal(
             expectedMigrationIds,

@@ -4,6 +4,8 @@ Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
+- Engineering update (2026-12-22): Renamed the final fresh-baseline migration from `20261217160000_initMigrations` to `20261217160000_initTeamMembers`, including the EF migration ID/class, fixture guidance and migration-order regression. Eleven-migration baseline, unchanged schema, target model and final snapshot; CI verification pending. Knowledge and Demonstrated Mastery unchanged.
+
 - Engineering update (2026-12-22): Added explicitly labeled synthetic Agent Profile Usage and Executions previews using existing profile navigation. Usage includes overview, trends, tools, models, skills and projects; execution history includes expandable example traces and period/project/version/status filters. No telemetry service, persistence, MAF runtime, permissions or live metrics changed. Node fixture checks passed for all six usage screens, filters and execution trace rendering; .NET CI and live visual verification pending. Knowledge and Demonstrated Mastery unchanged.
 
 - Engineering update (2026-12-22): Extracted `tool_permissions` from initMigrations into `20261217150500_initToolPermissions`, immediately after initTools and before initProjectTools. Preserved the role constraint, unique index, cascading tool foreign key, final schema and model snapshot. Aligned intermediate target models and migration ownership/rollback regression checks. Eleven-migration fresh-database baseline only. [CI #1121](https://github.com/agent-crafts/YuMes/actions/runs/51008120440) passed on `828de30`: solution build (zero errors), all eleven migrations on disposable PostgreSQL, and all 206 tests (zero failures/skips), including migration-order and rollback checks. Knowledge and Demonstrated Mastery unchanged.

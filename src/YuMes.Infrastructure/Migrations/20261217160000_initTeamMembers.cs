@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace YuMes.Infrastructure.Migrations;
 
-public partial class InitMigrations : Migration
+public partial class InitTeamMembers : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
