@@ -563,6 +563,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
     margin-top: 2px;
 }
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) .tool-discovery-details {
+/* Grid details stretch children by default; keep the status background snug to its label. */
+#agent-assign-tools .tool-discovery-details > .studio-pill { justify-self: start; }
     font-weight: normal;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
