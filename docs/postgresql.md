@@ -17,14 +17,14 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 dotnet ef database update --project src/YuMes.Infrastructure --startup-project src/YuMes.Web
 ```
 
-## 3. Run demo SQL scripts
+## 3. Seed demo data
 
-After applying the migrations, run the [agent demo script](../scripts/postgresql/seed-agents-view.sql):
+After applying the migrations, run the [demo data script](../scripts/postgresql/seed-demo-data.sql):
 
 ```powershell
-psql -h localhost -p 5432 -U postgres -d yumes -v ON_ERROR_STOP=1 -f scripts/postgresql/seed-agents-view.sql
+psql -h localhost -p 5432 -U postgres -d yumes -v ON_ERROR_STOP=1 -f scripts/postgresql/seed-demo-data.sql
 ```
 
 Alternatively, open the SQL script in pgAdmin's Query Tool connected to `yumes` and execute it.
 
-The script seeds demo agents and their versions. Reruns skip existing fixture records. Use demo data only in local development.
+The script seeds the demo workspace. Existing fixture records are not overwritten. Use demo data only in local development.
