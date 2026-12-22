@@ -48,8 +48,8 @@ ON CONFLICT DO NOTHING;
 
 -- AgentRole: ProductManager=8, Designer=9, SoftwareEngineer=10,
 -- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13.
-INSERT INTO agents (id,name,description,role,is_active,created_at_utc,updated_at_utc)
-SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,true,
+INSERT INTO agents (id,name,description,role,department_id,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,md5('yumes-workspace-department-' || CASE role WHEN 8 THEN 5 WHEN 9 THEN 4 WHEN 10 THEN 1 WHEN 11 THEN 2 WHEN 12 THEN 3 WHEN 13 THEN 6 END)::uuid,true,
        now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
 FROM (VALUES
 (1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',8),
