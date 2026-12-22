@@ -44,9 +44,9 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | Partial |
 | 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | Partial |
 
-**Baseline assessment:** 7 implemented, 6 partial. These statuses reflect existing component coverage, not production readiness or percentage of development effort. Review and validate each component individually before closing M01.
+**Current status:** 7 components implemented and 6 partially implemented. Each component requires individual review and validation before M01 can be considered complete.
 
-**Exit evidence:** An authorized user can configure and execute an active agent with permitted tools; unauthorized access and invalid lifecycle transitions are rejected. Existing behavior must be preserved. Remaining hardening is tracked separately.
+**Completion criteria:** Authorized users can define, configure, version, test and reliably execute agents within project and tool permission boundaries. Lifecycle rules and execution safeguards are enforced, essential gaps are resolved, and existing behavior is preserved. Any non-blocking improvements are tracked separately.
 
 ### M02 — Execution & Observability
 
