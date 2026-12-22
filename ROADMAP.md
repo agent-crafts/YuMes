@@ -48,15 +48,27 @@ This milestone covers the core agent components, runtime, lifecycle management a
 
 ### M02 — Execution & Observability
 
-**Outcome:** Understand what an agent did, under whose authority, and at what cost.
+**Outcome:** Establish reliable visibility into agent executions, their outcomes, resource consumption and operational behavior.
 
-- Record execution identity, lifecycle, agent/version, user and project attribution.
-- Capture duration, outcome, cancellation, failures, model usage and tool invocation metadata.
-- Report cost estimates only where pricing and usage are available; distinguish missing data from zero.
-- Replace demo execution and usage views with authorized real data.
-- Define retention, redaction and access policies; avoid logging secrets or raw sensitive payloads by default.
+This milestone covers execution records, tracing, usage measurement, cost estimation and authorized operational views. Telemetry must support troubleshooting and accountability without exposing sensitive data or introducing unnecessary execution overhead.
 
-**Exit evidence:** Successful, failed and cancelled runs can be inspected with accurate attribution and available usage data. Cross-project access is denied and sensitive data is protected.
+#### Component review checklist
+
+| # | Component | Responsibility | Current status |
+| --- | --- | --- | --- |
+| 01 | Execution Identity | Unique execution identifier and agent, version, user and project attribution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Execution Lifecycle | Track execution start, completion, failure and cancellation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Execution History | Persist execution records and expose authorized history | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 04 | Execution Tracing | Correlate model calls, tool invocations and execution events | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Performance Metrics | Capture execution duration and available operation timings | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Model Usage | Capture available token usage and model attribution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Cost Estimation | Estimate costs from available usage and pricing; distinguish unknown from zero | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Tool Invocation Tracking | Record tool identity, invocation outcome and timing | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Failure Diagnostics | Capture sanitized errors, failure categories and cancellation reasons where available | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Usage Analytics | Present real execution and usage summaries instead of demo data | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 11 | Telemetry Security & Governance | Enforce access boundaries, redaction, retention and sensitive-data protection | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** Authorized users can inspect successful, failed and cancelled executions with accurate agent, version, user and project attribution, correlated tool activity, timing and available model usage. Execution history and usage views use real data; cost estimates distinguish unavailable data from zero. Access boundaries, retention and redaction policies are enforced, and sensitive payloads are not recorded by default.
 
 ### M03 — Conversations & Sessions
 
