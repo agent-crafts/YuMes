@@ -64,12 +64,7 @@ Specific integrations and the exact ownership of synchronized records remain des
 - Reuse existing tools and engineering foundations; prefer bounded, verifiable workflows over unnecessary multi-agent complexity.
 - Evaluate usefulness against simpler alternatives through outcome quality, time-to-deliverable, rework, cost and human review burden.
 
-## Existing engineering foundation
-
-![YuMes target architecture showing human oversight, orchestration, specialized agents, runtime, and tool integration](docs/images/agentic/yumes-target-architecture.svg)
-
-
-### Component interaction architecture
+## Component interaction architecture
 
 YuMes uses .NET 10, ASP.NET Core MVC, PostgreSQL, Microsoft Agent Framework, and Microsoft.Extensions.AI. Its reusable agent runtime separates application-facing contracts from framework and provider implementation details.
 
