@@ -103,10 +103,10 @@
                                 {
                                     <li class="panel studio-agent-card mcp-server-card">
                                         <div class="studio-person">
-                                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
+                                            <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                                             <div class="mcp-server-identity">
                                                 <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
-                                                <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
+                                                <p class="studio-card-role">@agent.DepartmentName</p>
                                             </div>
                                         </div>
                                         <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>
