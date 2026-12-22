@@ -94,13 +94,14 @@ dotnet test YuMes.slnx --no-build
 
 ## Delivery workflow
 
-1. Read the current task, relevant repository files, documentation and any scoped AGENTS.md before editing. Clarify material business decisions with the owner.
-2. Start a focused branch from the agreed target (currently `main` unless directed otherwise). Implement only the approved scope.
-3. Keep related changes in one atomic commit with a concise Conventional Commit message. Do not rewrite published history without explicit authorization.
-4. Open a PR describing the outcome, scope, validation evidence and limitations. Address review feedback on the same branch. Do not merge or deploy without authorization.
-5. Update relevant authoritative documentation when behavior or decisions change. Do not duplicate requirements in multiple documents or create tracking issues/boards without an agreed workflow.
-
-Write repository documentation, code-facing content and PRs in English. Distinguish implemented behavior from proposed requirements. A merged PR is not proof of deployment or release.
+- Review relevant requirements, repository files and applicable `AGENTS.md` instructions before implementation.
+- Clarify material business and architectural decisions with the owner before proceeding.
+- Work on a dedicated branch or the existing task branch. Keep changes focused on the approved scope.
+- Use atomic commits with Conventional Commit messages.
+- Create or update a pull request describing the changes, validation results and limitations.
+- Update relevant documentation when behavior or architectural decisions change.
+- Never push directly to `main`, rewrite published history, merge or deploy without explicit authorization.
+- Write code, documentation, commit messages and pull requests in English.
 
 ## Agentic mastery progress
 
