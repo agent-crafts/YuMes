@@ -1,4 +1,4 @@
-# YuMes
+# YuMes . FDE
 
 **The agentic operating system for Forward Deployed Engineers (FDEs).**
 
