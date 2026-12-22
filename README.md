@@ -36,20 +36,6 @@ The following are target product capabilities, not a list of implemented feature
 
 Knowledge, communication, delivery coordination, security, governance, quality and evidence management apply across the lifecycle.
 
-```mermaid
-flowchart TD
-    H["Human FDE: objectives, judgment, approvals"] <--> Y["YuMes: collaborative intelligence and digital workforce"]
-    Y --> D["Discover and understand"]
-    D --> S["Design and validate"]
-    S --> B["Build and deploy"]
-    B --> P["Operate and improve production"]
-    P --> V["Adopt and measure"]
-    V --> D
-    Y <--> C["Customer context, knowledge, decisions and evidence"]
-    Y <--> I["Authorized integrations and external tools"]
-    V --> O["Customer business outcomes"]
-```
-
 ### Detailed FDE lifecycle
 
 ```mermaid
