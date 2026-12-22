@@ -17,12 +17,11 @@ test('flat and nested source paths preserve the same public slug and status',()=
  assert.throws(()=>readHandbookDays(row('01','day01-topic')+'\n'+row('01','day01-other')),/Duplicate handbook day/);
 });
 
-test('only Day 01 and Day 02 are nested; all 21 lessons remain discoverable',()=>{
+test('all five retained lessons are nested under Agent Foundation',()=>{
  const days=readHandbookDays(readFileSync(new URL('outline.md',source),'utf8'));
- assert.equal(days.length,21);
- for(const [i,day] of days.entries()){
-  assert.equal(day.number,String(i+1).padStart(2,'0'));
-  assert.equal(day.sourcePath,i<2?'01-agent-foundation/'+day.slug.slice(3):day.slug);
+ assert.deepEqual(days.map(day=>day.number),['01','02','04','05','06']);
+ for(const day of days){
+  assert.equal(day.sourcePath,'01-agent-foundation/'+day.slug.slice(3));
   for(const file of ['README.md','Lab.md','assessment.md'])assert.ok(existsSync(new URL(join(day.sourcePath,file),source)));
   const assessment=parseAssessment(readFileSync(new URL(join(day.sourcePath,'assessment.md'),source),'utf8'));
   assert.ok(assessment.questions.length>=10);
