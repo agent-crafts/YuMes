@@ -38,15 +38,17 @@ Follow Command Query Responsibility Segregation (CQRS) with feature-oriented ver
 
 Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/CreateAgentCommand.cs), [UpdateAgentCommand](src/YuMes.Application/Agents/Commands/UpdateAgentCommand.cs), [ListAgentsQuery](src/YuMes.Application/Agents/Queries/ListAgentsQuery.cs), and [GetAgentQuery](src/YuMes.Application/Agents/Queries/GetAgentQuery.cs). Existing features that use older handler conventions should be aligned when relevant changes are approved; do not perform unrelated migrations or refactors.
 
-## UI
+## UI and UX
 
-For every UI or UX change, read and apply the repository-local [`ui-ux-pro-max` skill](.agents/skills/ui-ux-pro-max/SKILL.md) before designing or implementing the change, within YuMes's existing design system. This skill is stored in the repository and can be read directly through GitHub when local skill discovery is unavailable. If the file cannot be accessed, report the blocker before proceeding.
-
-Owner-approved exception: the independent learning-hub/ application may proceed without ui-ux-pro-max. This exception does not apply to YuMes product UI.
-
-Use the existing Razor layout, navigation, view models, CSS and JavaScript conventions. Maintain mobile-first responsive behavior, keyboard accessibility, clear labels and visible focus. Reuse the existing visual language rather than redesigning unrelated pages. Use server-backed data for implemented functionality.
-
-Tailwind utilities coexist with existing CSS; Preflight is intentionally omitted. Follow [the styles guide](src/YuMes.Web/Styles/README.md). When changing Tailwind inputs or scanned utility classes, run `npm ci` and `npm run css:build` in `src/YuMes.Web` and include the updated generated utilities CSS when changed. Do not require Node.js for normal .NET builds or publishing.
+- Read and apply the repository-local [`ui-ux-pro-max` skill](.agents/skills/ui-ux-pro-max/SKILL.md) before designing or implementing UI changes.
+- Follow the existing design system, Razor layouts, shared components, navigation, view models, CSS and JavaScript conventions.
+- Maintain consistent, responsive, accessible and mobile-first interfaces.
+- Reuse existing UI components before introducing new ones.
+- Keep business logic and application workflows out of the presentation layer.
+- Connect functional UI features to real application use cases and server-backed data.
+- Follow the [styles guide](src/YuMes.Web/Styles/README.md). Preserve the existing Tailwind configuration without Preflight.
+- Run `npm ci` and `npm run css:build` in `src/YuMes.Web` when changing Tailwind inputs or utility classes. Include updated generated CSS when applicable.
+- Do not introduce a Node.js dependency into normal .NET builds or publishing.
 
 ## Security
 
