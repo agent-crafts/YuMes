@@ -1,4 +1,4 @@
--- Demo user fixtures only. Requires the users initialization migration.
+-- Demo users and remote MCP server catalog. Requires users and MCP server initialization migrations.
 -- Fictional identities for local development; not Google sign-in accounts.
 -- Do not run against production. Existing records are not overwritten.
 BEGIN;
@@ -9,6 +9,14 @@ SELECT md5('yumes-workspace-user-' || n)::uuid, 'yumes-workspace-subject-' || n,
        now() - interval '5 months' + n * interval '2 days'
 FROM generate_series(1,15) AS n
 CROSS JOIN (SELECT ARRAY['Adam Morgan','Sarah Mitchell','Omar Hassan','Emma Wilson','Daniel Brooks','Lina Ahmed','James Carter','Sophia Clark','Youssef Ali','Olivia Parker','Noah Bennett','Maya Ibrahim','Lucas Reed','Nora Khaled','Ethan Cooper'] AS names) data
+ON CONFLICT DO NOTHING;
+
+-- Remote MCP server catalog. Credentials must be configured separately.
+-- McpAuthenticationType: None=0, BearerToken=1.
+INSERT INTO mcp_servers (id, name, endpoint, icon, is_active, authentication_type, created_at_utc)
+VALUES
+    (md5('yumes-demo-mcp-microsoft-learn')::uuid, 'Microsoft Learn', 'https://learn.microsoft.com/api/mcp', 'tool-mcp', true, 0, now()),
+    (md5('yumes-demo-mcp-github')::uuid, 'GitHub', 'https://api.githubcopilot.com/mcp/', 'tool-mcp', true, 1, now())
 ON CONFLICT DO NOTHING;
 
 COMMIT;
