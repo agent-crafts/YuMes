@@ -1,4 +1,4 @@
-# GH-600 — 21-day learning outline and progress tracker
+# YuMes — 21-day learning outline and progress tracker
 
 [Handbook index](README.md) · [Glossary](glossary.md) · [References](references.md)
 
@@ -46,7 +46,7 @@ The first discipline, [Agent Foundation](01-agent-foundation/README.md), groups 
 | 20 | [Exam Review And Practice](day20-exam-review-and-practice/README.md) · [Practice](day20-exam-review-and-practice/Lab.md) | Not started | Not started |
 | 21 | [Final Assessment And Retrospective](day21-final-assessment-and-retrospective/README.md) · [Practice](day21-final-assessment-and-retrospective/Lab.md) | Not started | Not started |
 
-Days 5–21 are a proposed learning sequence, not an official exam schedule or a commitment to new YuMes architecture. Refine it against the official GH-600 study guide and verified business needs.
+Days 5–21 are a proposed learning sequence, not a commitment to new YuMes architecture. Refine it against the [product roadmap](../../ROADMAP.md) and verified business needs.
 
 ## Detailed topic tracking
 
@@ -202,20 +202,6 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 | M9 — Governance | Planned |
 | M10 — YuMes integration | Planned |
 
-
-## Exam objective alignment
-
-The following study-day mapping is provisional; official exam objectives take precedence.
-
-| Domain | Exam weight | Study days |
-| --- | --- | --- |
-| Agent architecture and SDLC | 15–20% | 1–3 |
-| Tool use and environment interaction | 20–25% | 4–5 |
-| Memory, state and execution | 10–15% | 6–8 |
-| Evaluation, error analysis and tuning | 15–20% | 9–12 |
-| Multi-agent orchestration | 15–20% | 13–16 |
-| Guardrails and accountability | 10–15% | 17–19 |
-| Cross-domain review | — | 20–21 |
 
 ## Tracking rules
 
