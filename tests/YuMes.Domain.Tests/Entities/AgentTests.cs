@@ -16,7 +16,7 @@ public class AgentTests
         Assert.Equal("Mira", agent.Name);
         Assert.Null(agent.UpdatedAtUtc);
 
-        agent.Update("Mira Chen", "  Draft and review a plan.  ", agent.DepartmentId);
+        agent.Update("Mira Chen", "  Draft and review a plan.  ", agent.DisciplineId);
         Assert.Equal("Mira Chen", agent.Name);
         Assert.Equal("Draft and review a plan.", agent.Description);
         Assert.True(agent.IsActive);
@@ -24,20 +24,20 @@ public class AgentTests
     }
 
     [Fact]
-    public void Department_is_required_and_can_be_reassigned()
+    public void Discipline_is_required_and_can_be_reassigned()
     {
         Assert.Throws<ArgumentException>(() => Agent.Create("Mira", null, Guid.Empty));
-        var department = Guid.NewGuid();
-        var agent = Agent.Create("Mira", null, department);
-        Assert.Equal(department, agent.DepartmentId);
+        var discipline = Guid.NewGuid();
+        var agent = Agent.Create("Mira", null, discipline);
+        Assert.Equal(discipline, agent.DisciplineId);
 
         Assert.Throws<ArgumentException>(() => agent.Update("Changed", null, Guid.Empty));
-        Assert.Equal(department, agent.DepartmentId);
+        Assert.Equal(discipline, agent.DisciplineId);
         Assert.Equal("Mira", agent.Name);
 
         var destination = Guid.NewGuid();
         agent.Update(agent.Name, agent.Description, destination);
-        Assert.Equal(destination, agent.DepartmentId);
+        Assert.Equal(destination, agent.DisciplineId);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class AgentTests
         Assert.False(agent.IsActive);
         Assert.Equal(deletedAt, agent.UpdatedAtUtc);
         Assert.Equal("Mira", agent.Name);
-        Assert.Throws<InvalidOperationException>(() => agent.Update("Other", null, agent.DepartmentId));
+        Assert.Throws<InvalidOperationException>(() => agent.Update("Other", null, agent.DisciplineId));
         Assert.False(agent.CanActivate(draft));
         Assert.Same(draft, Assert.Single(agent.Versions));
     }

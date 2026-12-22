@@ -11,7 +11,7 @@
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <div class="studio-fields">
         <div class="studio-field"><label asp-for="Name"></label><input asp-for="Name" maxlength="@Agent.NameLimit" required autofocus /><span asp-validation-for="Name"></span></div>
-        <div class="studio-field"><label asp-for="DepartmentId"></label><select asp-for="DepartmentId" asp-items="@(ViewData["Departments"] as Microsoft.AspNetCore.Mvc.Rendering.SelectList)" required><option value="">Select a department</option></select><span asp-validation-for="DepartmentId"></span></div>
+        <div class="studio-field"><label asp-for="DisciplineId"></label><select asp-for="DisciplineId" asp-items="@(ViewData["Disciplines"] as Microsoft.AspNetCore.Mvc.Rendering.SelectList)" required><option value="">Select a discipline</option></select><span asp-validation-for="DisciplineId"></span></div>
         <div class="studio-field"><label asp-for="Description">Description <span>(optional)</span></label><textarea asp-for="Description" rows="3" maxlength="@Agent.DescriptionLimit"></textarea><span asp-validation-for="Description"></span></div>
     </div>
     <modal-footer>

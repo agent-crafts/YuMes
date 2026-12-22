@@ -13,7 +13,7 @@ public sealed class TeamMemberTests
     {
         var member = TeamMember.Create("Developer", "agent-coder", Guid.NewGuid(), Guid.NewGuid());
         Assert.Equal("agent-coder", member.Icon);
-        member.Update("Developer", "custom-avatar", member.AgentId, member.DepartmentId, null, null);
+        member.Update("Developer", "custom-avatar", member.AgentId, member.DisciplineId, null, null);
         Assert.Equal("custom-avatar", member.Icon);
     }
 

@@ -53,7 +53,7 @@
     const observer = new ResizeObserver(scheduleEdges);
     observer.observe(tree);
     observer.observe(canvas);
-    tree.querySelectorAll('.td-member-card, .td-department, .td-root').forEach(node => observer.observe(node));
+    tree.querySelectorAll('.td-member-card, .td-discipline, .td-root').forEach(node => observer.observe(node));
     window.addEventListener('resize', scheduleEdges);
     setZoom(zoom);
     async function revealChart() {

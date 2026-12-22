@@ -1009,11 +1009,11 @@ button:disabled {
     margin: 24px 0 12px
 }
 
-#departments {
+#disciplines {
     scroll-margin-top: 12px
 }
 
-#departments .tag {
+#disciplines .tag {
     margin-bottom: 10px
 }
 /* Compact desktop workspace; keep mobile type and touch targets unchanged. */

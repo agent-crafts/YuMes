@@ -1,15 +1,15 @@
-@model YuMes.Web.ViewModels.Departments.DepartmentForm
+@model YuMes.Web.ViewModels.Disciplines.DisciplineForm
 @using YuMes.Domain.Entities
 <div asp-validation-summary="ModelOnly" role="alert"></div>
 <div class="studio-fields">
     <div class="studio-field studio-wide">
-        <label asp-for="Name">Department name</label>
-        <input asp-for="Name" required maxlength="@Department.NameLimit" />
+        <label asp-for="Name">Discipline name</label>
+        <input asp-for="Name" required maxlength="@Discipline.NameLimit" />
         <span asp-validation-for="Name"></span>
     </div>
     <div class="studio-field studio-wide">
         <label asp-for="Description">Description <span>(optional)</span></label>
-        <textarea asp-for="Description" maxlength="@Department.DescriptionLimit" rows="4"></textarea>
+        <textarea asp-for="Description" maxlength="@Discipline.DescriptionLimit" rows="4"></textarea>
         <span asp-validation-for="Description"></span>
     </div>
 </div>

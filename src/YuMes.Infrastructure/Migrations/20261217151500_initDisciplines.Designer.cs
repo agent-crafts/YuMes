@@ -12,8 +12,8 @@ using YuMes.Infrastructure.Persistence;
 namespace YuMes.Infrastructure.Migrations
 {
     [DbContext(typeof(YuMesDbContext))]
-    [Migration("20261217151500_initDepartments")]
-    partial class InitDepartments
+    [Migration("20261217151500_initDisciplines")]
+    partial class InitDisciplines
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,7 +25,7 @@ namespace YuMes.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("YuMes.Domain.Entities.Department", b =>
+            modelBuilder.Entity("YuMes.Domain.Entities.Discipline", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -64,9 +64,9 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnName("updated_by");
 
                     b.HasKey("Id")
-                        .HasName("pk_departments");
+                        .HasName("pk_disciplines");
 
-                    b.ToTable("departments", (string)null);
+                    b.ToTable("disciplines", (string)null);
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.McpServer", b =>

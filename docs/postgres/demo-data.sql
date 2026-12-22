@@ -66,7 +66,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
 VALUES ('e5c726a3-83df-49f0-82c1-fd2f97a1b501', 'list_engineering_agents',
         'List Engineering Agents',
-        'Lists configured YuMes agents with their IDs, names, departments, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
+        'Lists configured YuMes agents with their IDs, names, disciplines, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
         0, true, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
 ON CONFLICT DO NOTHING;
 
@@ -164,9 +164,9 @@ SELECT md5('yumes-demo-project-tool-' || project_id::text || '-' || tool_id::tex
 FROM assignments
 ON CONFLICT DO NOTHING;
 
--- Functional departments.
-INSERT INTO departments (id,name,description,is_active,created_at_utc)
-SELECT md5('yumes-workspace-department-' || n)::uuid,name,description,true,
+-- Functional disciplines.
+INSERT INTO disciplines (id,name,description,is_active,created_at_utc)
+SELECT md5('yumes-workspace-discipline-' || n)::uuid,name,description,true,
        now() - interval '5 months' + n * interval '1 day'
 FROM (VALUES
     (1,'Engineering','Builds and maintains software systems.'),
@@ -178,9 +178,9 @@ FROM (VALUES
 ) data(n,name,description)
 ON CONFLICT DO NOTHING;
 
--- Agents are affiliated with the seeded departments by department number.
-INSERT INTO agents (id,name,description,department_id,is_active,created_at_utc,updated_at_utc)
-SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,md5('yumes-workspace-department-' || department_number)::uuid,true,
+-- Agents are affiliated with the seeded disciplines by discipline number.
+INSERT INTO agents (id,name,description,discipline_id,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,md5('yumes-workspace-discipline-' || discipline_number)::uuid,true,
        now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
 FROM (VALUES
 (1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',5),
@@ -203,7 +203,7 @@ FROM (VALUES
 (18,'Refactoring Engineer','Code modernization and refactoring.',1),
 (19,'Quality Reviewer','Engineering quality assessment.',2),
 (20,'Reliability Engineer','Reliability and operational readiness.',3)
-) data(n,name,description,department_number)
+) data(n,name,description,discipline_number)
 ON CONFLICT DO NOTHING;
 
 -- Version history: archived, active, draft. Verify model availability;
@@ -219,7 +219,7 @@ FROM (SELECT n,id,name,description,created_at_utc FROM generate_series(1,20) n J
 CROSS JOIN generate_series(1,3) v(n)
 ON CONFLICT DO NOTHING;
 
--- Grant read-only tools to demo agents according to their department.
+-- Grant read-only tools to demo agents according to their discipline.
 INSERT INTO agent_tools (id, agent_id, tool_id, created_at_utc)
 SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uuid,
        a.id, t.id, now()
@@ -235,8 +235,8 @@ WHERE t.is_active AND (
                     WHEN 'DeepWiki' THEN 'deepwiki' WHEN 'GitHub' THEN 'github'
                     WHEN 'Context7' THEN 'context7' WHEN 'Exa' THEN 'exa' END
         || '-' || m.remote_name)::uuid
-        AND ((a.department_id IN (SELECT md5('yumes-workspace-department-' || department_number)::uuid FROM (VALUES (1),(2),(3),(6)) AS departments(department_number)) AND s.name IN ('Microsoft Learn','DeepWiki','Context7','GitHub'))
-          OR (a.department_id IN (SELECT md5('yumes-workspace-department-' || department_number)::uuid FROM (VALUES (4),(5)) AS departments(department_number)) AND s.name IN ('DeepWiki','Exa'))))
+        AND ((a.discipline_id IN (SELECT md5('yumes-workspace-discipline-' || discipline_number)::uuid FROM (VALUES (1),(2),(3),(6)) AS disciplines(discipline_number)) AND s.name IN ('Microsoft Learn','DeepWiki','Context7','GitHub'))
+          OR (a.discipline_id IN (SELECT md5('yumes-workspace-discipline-' || discipline_number)::uuid FROM (VALUES (4),(5)) AS disciplines(discipline_number)) AND s.name IN ('DeepWiki','Exa'))))
 )
 ON CONFLICT DO NOTHING;
 
@@ -254,7 +254,7 @@ ON CONFLICT DO NOTHING;
 -- Six fictional project teams, each covering Product, Design, Engineering, Quality Assurance, DevOps, and Security.
 -- Duty states are fictional fixture values, not evidence of running agent executions.
 -- Insert leaders first so reporting references always exist.
-INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,department_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
+INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,discipline_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
 SELECT md5('yumes-workspace-team-' || p.n || '-1')::uuid,
        (ARRAY['Atlas','Morgan','Jordan','Taylor','Casey','Riley'])[p.n],
        'avatar-' || lpad(p.n::text,2,'0'),
@@ -265,10 +265,10 @@ FROM generate_series(1,6) n
 JOIN projects p0 ON p0.id=md5('yumes-workspace-project-' || n)::uuid
 CROSS JOIN LATERAL (SELECT n AS n,p0.id,p0.name,p0.created_at_utc) p
 JOIN agents a ON a.id=md5('yumes-workspace-agent-1')::uuid
-JOIN departments d ON d.id=a.department_id
+JOIN disciplines d ON d.id=a.discipline_id
 ON CONFLICT DO NOTHING;
 
-INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,department_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
+INSERT INTO team_members (id,name,icon,description,additional_instructions,project_id,agent_id,discipline_id,reports_to_id,status,is_active,created_at_utc,updated_at_utc)
 SELECT md5('yumes-workspace-team-' || p.n || '-' || s.slot)::uuid,
        s.member_name,'avatar-' || lpad((mod(p.n*7+s.slot,24)+1)::text,2,'0'),
        s.responsibility || ' Project: ' || p.name || '.',
@@ -287,9 +287,9 @@ CROSS JOIN (VALUES
  (7,'Cameron',6,3,'Maintains delivery pipelines and release readiness.'),
  (8,'Avery',8,4,'Designs user journeys and reviews interface usability.'),
  (9,'Blair',7,6,'Reviews security risks and recommends safeguards.')
-) s(slot,member_name,agent_number,department_number,responsibility)
+) s(slot,member_name,agent_number,discipline_number,responsibility)
 JOIN agents a ON a.id=md5('yumes-workspace-agent-' || s.agent_number)::uuid
-JOIN departments d ON d.id=a.department_id
+JOIN disciplines d ON d.id=a.discipline_id
 JOIN team_members lead ON lead.id=md5('yumes-workspace-team-' || p.n || '-1')::uuid AND lead.project_id=p.id AND lead.is_active
 ON CONFLICT DO NOTHING;
 

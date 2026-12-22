@@ -12,7 +12,7 @@ else
             <li class="project-member-row">
                 <label class="project-member-identity tool-agent-choice">
                     <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
-                    <span class="tool-agent-result-name"><strong>@agent.Name</strong><small>@agent.DepartmentName</small></span>
+                    <span class="tool-agent-result-name"><strong>@agent.Name</strong><small>@agent.DisciplineName</small></span>
                     <input type="checkbox" data-agent-id="@agent.Id" />
                 </label>
             </li>
