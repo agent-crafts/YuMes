@@ -1,6 +1,6 @@
 # YuMes . FDE
 
-**The agentic operating system for Forward Deployed Engineers (FDEs).**
+**The agentic solution for Forward Deployed Engineers (FDEs).**
 
 YuMes helps FDEs turn customer problems into measurable business outcomes through collaborative intelligence, a coordinated workforce of specialized AI agents, and an integrated work environment. It is a specialized professional work tool, not a learning platform or a general-purpose agent builder.
 
@@ -50,7 +50,7 @@ flowchart TD
 
 ## System boundary
 
-YuMes is a hybrid operating system: it owns the FDE work experience, context and agent coordination while integrating with specialized systems for execution.
+YuMes is a hybrid solution: it owns the FDE work experience, context and agent coordination while integrating with specialized systems for execution.
 
 | YuMes-owned target capabilities | External systems of record and execution |
 | --- | --- |
@@ -75,11 +75,11 @@ Specific integrations and the exact ownership of synchronized records remain des
 | ID | Decision | Status |
 | --- | --- | --- |
 | PD-001 | Specialized FDE product | Agreed |
-| PD-002 | FDE operating system, combining assistance, workforce and work management | Agreed |
+| PD-002 | FDE solution, combining assistance, workforce and work management | Agreed |
 | PD-003 | Individual FDE as the primary persona for V1 | Agreed |
 | PD-004 | Collaborative intelligence as the human-agent operating model | Agreed |
 | PD-005 | End-to-end FDE lifecycle as the target product scope | Agreed |
-| PD-006 | Hybrid operating system with native FDE capabilities and external integrations | Agreed |
+| PD-006 | Hybrid solution with native FDE capabilities and external integrations | Agreed |
 
 ## Open product decisions
 
@@ -91,7 +91,7 @@ The earlier [personal-agent team collaboration concept](YuMes.md) is retained fo
 
 YuMes uses .NET 10, ASP.NET Core MVC, PostgreSQL, Microsoft Agent Framework, and Microsoft.Extensions.AI. Its reusable agent runtime separates application-facing contracts from framework and provider implementation details.
 
-The following diagram represents the earlier engineering-runtime target. It remains a foundation for the FDE product, not the complete FDE operating system or a claim of implemented capabilities.
+The following diagram represents the earlier engineering-runtime target. It remains a foundation for the FDE product, not the complete FDE solution or a claim of implemented capabilities.
 
 ![YuMes target architecture showing human oversight, orchestration, specialized agents, runtime, and tool integration](docs/images/agentic/yumes-target-architecture.svg)
 
