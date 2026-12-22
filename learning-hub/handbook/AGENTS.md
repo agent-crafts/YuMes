@@ -4,7 +4,7 @@ These instructions apply to all files under learning-hub/handbook and supplement
 
 ## Audience and purpose
 
-Write an English professional reference for engineers, architects, technical leads and GH-600 certification candidates. Teach how to design, implement, verify and govern agentic systems using C#, .NET, Microsoft Agent Framework and Microsoft.Extensions.AI. YuMes is the recurring practical business case, not the only applicable architecture.
+Write an English professional reference for engineers, architects, technical leads and Forward Deployed Engineers (FDEs). Teach how to design, implement, verify and govern agentic systems using C#, .NET, Microsoft Agent Framework and Microsoft.Extensions.AI. YuMes is the recurring practical business case, not the only applicable architecture.
 
 ## Chapter structure
 
@@ -12,7 +12,7 @@ Write an English professional reference for engineers, architects, technical lea
 - Provide the English term and precise definition, then explain internals, responsibilities, boundaries and execution flow.
 - Include diagrams, comparison tables, relevant C# or protocol examples, alternatives and trade-offs where useful.
 - Cover security, reliability, failure modes and verification as appropriate.
-- Use realistic scenario-based architecture reviews with constraints, competing approaches, a recommended decision, reasoning and verification evidence. Prefer applied judgment over direct definition questions. Use original exam-style scenarios; never claim they are actual exam questions.
+- Use realistic scenario-based architecture reviews with constraints, competing approaches, a recommended decision, reasoning and verification evidence. Prefer applied judgment over direct definition questions. Use original learning scenarios.
 - Distinguish implemented and verified behavior from illustrative code, hypothetical scenarios and proposed architecture. Formal assessments remain separate; record scores in outline.md.
 
 ## GitHub Markdown formatting
@@ -21,7 +21,7 @@ Use actual SVG callout cards embedded as Markdown images, not native GitHub aler
 
 ## Progress and verification
 
-Update outline.md after every completed lesson, practical lab, assessment or verified milestone. Track theory, implementation, verification and assessment independently. Do not mark planned content complete. Verify relative links, table of contents anchors and diagrams when possible; report unverified results. Consult official versioned documentation for technical claims and exam objectives. Keep credentials out of examples and repository files. Do not merge before successful CI and explicit owner authorization.
+Update outline.md after every completed lesson, practical lab, assessment or verified milestone. Track theory, implementation, verification and assessment independently. Do not mark planned content complete. Verify relative links, table of contents anchors and diagrams when possible; report unverified results. Consult official versioned documentation for technical claims. Keep credentials out of examples and repository files. Do not merge before successful CI and explicit owner authorization.
 
 ## Daily practice chapters
 
@@ -39,9 +39,9 @@ Every daily README.md and Lab.md must open with Summary, Business Story, and Pur
 
 Each day must include assessment.md with original business scenarios and questions requiring architectural decisions, trade-offs, failure analysis and verification. Keep questions separate from theory and labs. Track Lab and Daily Assessment independently in outline.md using checkboxes without daily scores. Historical completion does not imply that newly authored questions have been answered.
 
-### Exam-style assessment format
+### Scenario-based assessment format
 
-Use original GH-600-aligned English scenario questions with single-choice and multiple-select options, explicit selection counts, realistic constraints and plausible distractors. Test decisions rather than definitions. Vary correct option positions. Place answers at the end of assessment.md in a collapsed details section, separate from the questions. Verify alignment with the official study guide before expanding each assessment; never claim access to actual exam items.
+Use original English scenario questions with single-choice and multiple-select options, explicit selection counts, realistic constraints and plausible distractors. Test decisions rather than definitions. Vary correct option positions. Place answers at the end of assessment.md in a collapsed details section, separate from the questions. Verify alignment with the lesson objectives before expanding each assessment.
 
 Render every assessment option as a separate Markdown bullet with a bold letter (for example, `- **A.** Option text`). Never use consecutive plain-text lettered lines, which GitHub Markdown can collapse into one paragraph.
 
@@ -49,6 +49,6 @@ Each daily assessment must contain at least ten distinct scenario-based question
 
 Every daily assessment must end with a Correct Answers and Explanations section inside a GitHub Markdown details/summary block. Include question number, correct option letters, and rationale; verify keys against the final option ordering.
 
-### Certification-style quality gate
+### Assessment quality gate
 
-Target intermediate-to-advanced application, analysis and architectural decisions. Give each question a realistic business situation, explicit constraints and a precise decision. Use plausible, distinct, parallel alternatives rather than obviously unsafe or unrelated choices. Explain why the keyed option meets all constraints and why each alternative does not. Independently review every item for ambiguity and answer-key correctness; map it to the current official GH-600 study guide. Treat unfinished-day assessments as provisional until reviewed. Do not claim official exam equivalence.
+Target intermediate-to-advanced application, analysis and architectural decisions. Give each question a realistic business situation, explicit constraints and a precise decision. Use plausible, distinct, parallel alternatives rather than obviously unsafe or unrelated choices. Explain why the keyed option meets all constraints and why each alternative does not. Independently review every item for ambiguity and answer-key correctness; map it to the lesson objectives. Treat unfinished-day assessments as provisional until reviewed.
