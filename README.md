@@ -123,12 +123,6 @@ Specific integrations and the exact ownership of synchronized records remain des
 - Reuse existing tools and engineering foundations; prefer bounded, verifiable workflows over unnecessary multi-agent complexity.
 - Evaluate usefulness against simpler alternatives through outcome quality, time-to-deliverable, rework, cost and human review burden.
 
-## Open product decisions
-
-The recommended customer-and-engagement-centric work model (PD-007) remains unapproved. Detailed V1 workflows, acceptance criteria, domain entities, agent taxonomy, integration choices, ownership rules, security policies, implementation architecture and delivery schedule require subsequent decisions. The lifecycle above describes the product direction, not a commitment to ship every capability in V1.
-
-The earlier [personal-agent team collaboration concept](YuMes.md) is retained for historical reference, not as the current product direction.
-
 ## Existing engineering foundation
 
 YuMes uses .NET 10, ASP.NET Core MVC, PostgreSQL, Microsoft Agent Framework, and Microsoft.Extensions.AI. Its reusable agent runtime separates application-facing contracts from framework and provider implementation details.
