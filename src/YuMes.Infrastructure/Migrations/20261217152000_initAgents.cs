@@ -20,8 +20,7 @@ public partial class InitAgents : Migration
                 name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                 normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
-                department_id = table.Column<Guid>(type: "uuid", nullable: false),
-                role = table.Column<int>(type: "integer", nullable: false)
+                department_id = table.Column<Guid>(type: "uuid", nullable: false)
             },
             constraints: table =>
             {

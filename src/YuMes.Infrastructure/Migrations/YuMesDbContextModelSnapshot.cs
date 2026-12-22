@@ -62,9 +62,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnName("normalized_name")
                         .HasComputedColumnSql("lower(name)", true);
 
-                    b.Property<int>("Role")
-                        .HasColumnType("integer")
-                        .HasColumnName("role");
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone")
