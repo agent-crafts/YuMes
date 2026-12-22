@@ -4,7 +4,7 @@
     <div class="panel studio-roster-header">
         <div class="panelhead flex-wrap border-0">
             <div class="flex items-center gap-[12px]">
-                <span class="tile" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "directory")</span>
+                <span class="tile" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "shapes")</span>
                 <div>
                     <h1 id="disciplines-heading" class="m-0 text-[18px] tracking-tight">Disciplines</h1>
                     <p class="studio-roster-description">Manage your engineering disciplines.</p>
@@ -21,10 +21,10 @@
     @if (Model.Count == 0)
     {
         <div class="panel studio-empty mcp-server-empty">
-            <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "directory")</span>
+            <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "shapes")</span>
             <h2>No disciplines yet</h2>
             <p>Add a discipline to organize your engineering team.</p>
-            <button class="btn primary" type="button" data-discipline-dialog="discipline-create" aria-haspopup="dialog" aria-controls="discipline-create">@await Html.PartialAsync("_SidebarIcon", "directory") Add discipline</button>
+            <button class="btn primary" type="button" data-discipline-dialog="discipline-create" aria-haspopup="dialog" aria-controls="discipline-create">@await Html.PartialAsync("_SidebarIcon", "shapes") Add discipline</button>
         </div>
     }
     else
@@ -39,7 +39,7 @@
                 {
                     <li class="panel studio-agent-card">
                         <div class="studio-person">
-                            <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "directory")</span>
+                            <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "shapes")</span>
                             <div>
                                 <h3><a asp-action="Profile" asp-route-id="@discipline.Id">@discipline.Name</a></h3>
                                 @if (!string.IsNullOrWhiteSpace(discipline.Description))

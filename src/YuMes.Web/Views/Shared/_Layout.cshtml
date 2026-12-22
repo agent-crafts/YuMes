@@ -140,7 +140,7 @@
                 <div id="administration-heading" class="navlabel">ADMINISTRATION</div>
                 <nav aria-labelledby="administration-heading">
                     <a asp-controller="Users" asp-action="Index" class="@navLink" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Users" ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "users")<span>Users</span></a>
-                    <a asp-controller="Disciplines" asp-action="Index" class="@navLink" aria-current="@(isDisciplines ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "office")<span>Disciplines</span></a>
+                    <a asp-controller="Disciplines" asp-action="Index" class="@navLink" aria-current="@(isDisciplines ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "shapes")<span>Disciplines</span></a>
                     <span class="@navLink" role="link" aria-disabled="true" title="Page not yet available">@await Html.PartialAsync("_SidebarIcon", "approvals")<span>Roles &amp; Permissions</span></span>
                     <span class="@navLink" role="link" aria-disabled="true" title="Page not yet available">@await Html.PartialAsync("_SidebarIcon", "reports")<span>Audit Logs</span></span>
                 </nav>
