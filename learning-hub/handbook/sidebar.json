@@ -2,10 +2,16 @@
   "sections": [
     {
       "id": "foundations",
-      "title": "Agent Architecture & SDLC",
+      "title": "Agent Foundation",
       "days": [
         "01",
-        "02",
+        "02"
+      ]
+    },
+    {
+      "id": "sdlc",
+      "title": "Agentic SDLC",
+      "days": [
         "03"
       ]
     },

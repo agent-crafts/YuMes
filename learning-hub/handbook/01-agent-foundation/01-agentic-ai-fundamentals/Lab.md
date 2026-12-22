@@ -1,6 +1,6 @@
 # Day 01 — Practice: Investigate an authentication failure
 
-[Theory](README.md) · [Progress tracker](../outline.md)
+[Theory](README.md) · [Progress tracker](../../outline.md)
 
 **Status:** Illustrative case; execution not verified
 

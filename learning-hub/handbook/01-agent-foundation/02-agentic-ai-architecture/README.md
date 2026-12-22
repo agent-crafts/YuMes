@@ -1,6 +1,6 @@
 # Day 2 — Agentic AI Architecture
 
-[Progress outline](../outline.md) · [Handbook index](../README.md) · [Lab](Lab.md)
+[Progress outline](../../outline.md) · [Handbook index](../../README.md) · [Lab](Lab.md)
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # Day 1 — Agentic AI Fundamentals
 
-[Progress outline](../outline.md) · [Handbook index](../README.md) · [Lab](Lab.md)
+[Progress outline](../../outline.md) · [Handbook index](../../README.md) · [Lab](Lab.md)
 
 ## Summary
 

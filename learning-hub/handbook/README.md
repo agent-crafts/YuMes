@@ -6,12 +6,16 @@ Start with the [21-day outline and progress tracker](outline.md). YuMes is the p
 
 ## Interactive Learning Hub
 
-See the [Learning Hub specification and agent handoff](../README.md) and [Day 01 knowledge map data](day01-agentic-ai-fundamentals/knowledge-map.json). The interactive website is planned; the pilot data is available for implementation.
+See the [Learning Hub specification and agent handoff](../README.md) and [Day 01 knowledge map data](01-agent-foundation/01-agentic-ai-fundamentals/knowledge-map.json). The interactive website is planned; the pilot data is available for implementation.
 
 ## Daily chapters
 
-- [Day 1 — Agentic AI Fundamentals](day01-agentic-ai-fundamentals/README.md) · [Practice](day01-agentic-ai-fundamentals/Lab.md)
-- [Day 2 — Agentic AI Architecture](day02-agentic-ai-architecture/README.md) · [Practice](day02-agentic-ai-architecture/Lab.md)
+### [Agent Foundation](01-agent-foundation/README.md)
+
+- [Day 1 — Agentic AI Fundamentals](01-agent-foundation/01-agentic-ai-fundamentals/README.md) · [Practice](01-agent-foundation/01-agentic-ai-fundamentals/Lab.md)
+- [Day 2 — Agentic AI Architecture](01-agent-foundation/02-agentic-ai-architecture/README.md) · [Practice](01-agent-foundation/02-agentic-ai-architecture/Lab.md)
+### Remaining chapters
+
 - [Day 3 — Agentic SDLC](day03-agentic-sdlc/README.md) · [Practice](day03-agentic-sdlc/Lab.md)
 - [Day 4 — Tool Calling And Environment](day04-tool-calling-and-environment/README.md) · [Practice](day04-tool-calling-and-environment/Lab.md)
 - [Day 5 — Structured Output And Validation](day05-structured-output-and-validation/README.md) · [Practice](day05-structured-output-and-validation/Lab.md)
@@ -40,6 +44,6 @@ This handbook serves software engineers, architects, technical leads and GH-600 
 
 - [Glossary](glossary.md)
 - [References](references.md)
-- [YuMes runtime foundation](../../docs/agentic-foundation.md)
+- [YuMes runtime foundation](../../sdk/yumes-agentic.md)
 
 Each day owns its Markdown chapters, diagrams and related learning assets. Keep practical implementation in the actual solution or samples and link to it. Record verified results in the day chapter and progress in the outline. Future chapters are placeholders, not completed lessons.

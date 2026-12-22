@@ -13,17 +13,19 @@
 
 ## Learning Hub engineering track
 
-- Foundation: [specification and agent handoff](../../learning-hub/README.md) and [Day 01 pilot data](day01-agentic-ai-fundamentals/knowledge-map.json) authored; initial UI implementation authored; build/browser/deployment pending.
+- Foundation: [specification and agent handoff](../../learning-hub/README.md) and [Day 01 pilot data](01-agent-foundation/01-agentic-ai-fundamentals/knowledge-map.json) authored; initial UI implementation authored; build/browser/deployment pending.
 - Interactive assessment engine authored: Markdown projection, deterministic scoring, feedback and browser-local attempts; verification pending. No learner scores changed.
 - Knowledge maps authored for Days 02–04 from existing theory; Days 05–21 remain planned. Map source anchors checked; browser/build verification pending.
 - Next: generate lockfile, validate build and browser behavior, then expand maps as lessons are authored. No change to lesson completion, lab verification or mastery.
+
+The first discipline, [Agent Foundation](01-agent-foundation/README.md), groups Days 01 and 02. Days 03–21 retain their existing locations. Lesson and assessment progress is unchanged.
 
 ## 21-day tracker
 
 | Day | Topic | Theory | Practical / verification |
 | --- | --- | --- | --- |
-| 01 | [Agentic AI Fundamentals](day01-agentic-ai-fundamentals/README.md) · [Practice](day01-agentic-ai-fundamentals/Lab.md) | Complete | Introductory example; execution unverified |
-| 02 | [Agentic AI Architecture](day02-agentic-ai-architecture/README.md) · [Practice](day02-agentic-ai-architecture/Lab.md) | Complete | M1/M2 merged; live sample owner-confirmed |
+| 01 | [Agentic AI Fundamentals](01-agent-foundation/01-agentic-ai-fundamentals/README.md) · [Practice](01-agent-foundation/01-agentic-ai-fundamentals/Lab.md) | Complete | Introductory example; execution unverified |
+| 02 | [Agentic AI Architecture](01-agent-foundation/02-agentic-ai-architecture/README.md) · [Practice](01-agent-foundation/02-agentic-ai-architecture/Lab.md) | Complete | M1/M2 merged; live sample owner-confirmed |
 | 03 | [Agentic SDLC](day03-agentic-sdlc/README.md) · [Practice](day03-agentic-sdlc/Lab.md) | Complete | CI lab merged; 59 tests passed |
 | 04 | [Tool Calling And Environment](day04-tool-calling-and-environment/README.md) · [Practice](day04-tool-calling-and-environment/Lab.md) | In progress | Offline lab in PR #15; execution pending |
 | 05 | [Structured Output And Validation](day05-structured-output-and-validation/README.md) · [Practice](day05-structured-output-and-validation/Lab.md) | Not started | Not started |
@@ -54,8 +56,8 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 - [x] ReAct, planning, evaluation and autonomy
 - [x] Human oversight and GitHub Copilot fundamentals
 - [ ] Independently verify introductory code examples
-- [ ] [Lab](day01-agentic-ai-fundamentals/Lab.md)
-- [x] [Daily Assessment](day01-agentic-ai-fundamentals/assessment.md)
+- [ ] [Lab](01-agent-foundation/01-agentic-ai-fundamentals/Lab.md)
+- [x] [Daily Assessment](01-agent-foundation/01-agentic-ai-fundamentals/assessment.md)
 
 
 ### Day 2
@@ -65,8 +67,8 @@ Days 5–21 are a proposed learning sequence, not an official exam schedule or a
 - [x] YuMes runtime foundation and OpenAI sample (PRs #7–8)
 - [x] Owner-confirmed live inference
 - [ ] Revisit structured plan validation error
-- [x] [Lab](day02-agentic-ai-architecture/Lab.md)
-- [x] [Daily Assessment](day02-agentic-ai-architecture/assessment.md)
+- [x] [Lab](01-agent-foundation/02-agentic-ai-architecture/Lab.md)
+- [x] [Daily Assessment](01-agent-foundation/02-agentic-ai-architecture/assessment.md)
 
 
 ### Day 3

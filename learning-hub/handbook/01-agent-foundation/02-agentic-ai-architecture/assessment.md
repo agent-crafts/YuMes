@@ -1,6 +1,6 @@
 # Daily Assessment
 
-[Theory](README.md) · [Lab](Lab.md) · [Progress outline](../outline.md)
+[Theory](README.md) · [Lab](Lab.md) · [Progress outline](../../outline.md)
 
 Original GH-600-style practice questions. These are not official exam items. Choose the best answer under the stated constraints.
 

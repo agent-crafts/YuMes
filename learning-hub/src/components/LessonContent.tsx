@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import days from '../../.generated/days.json';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -18,7 +19,7 @@ import rehypeSanitize,{defaultSchema} from 'rehype-sanitize';
 
 export type LessonTab='explore'|'learn'|'lab'|'assessment';
 const schema={...defaultSchema,tagNames:[...(defaultSchema.tagNames??[]),'details','summary'],attributes:{...defaultSchema.attributes,details:['open']},clobberPrefix:''};
-export default function LessonContent({slug,tab,onNavigate,anchor}:{anchor?:string|null;slug:string;tab:Exclude<LessonTab,'explore'>;onNavigate:(tab:LessonTab,anchor?:string)=>void}){
+export default function LessonContent({slug,sourcePath,tab,onNavigate,anchor}:{anchor?:string|null;slug:string;sourcePath:string;tab:Exclude<LessonTab,'explore'>;onNavigate:(tab:LessonTab,anchor?:string)=>void}){
  const base=useBaseUrl('/');const contentTab=tab==='learn'?'theory':tab;const [body,setBody]=useState<string|null>(null);const [error,setError]=useState(false);
  useEffect(()=>{const controller=new AbortController();setBody(null);setError(false);fetch(base+'lesson-content/'+slug+'/'+contentTab+'.md',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('Content unavailable');return r.text()}).then(setBody).catch(e=>{if(e.name!=='AbortError')setError(true)});return()=>controller.abort()},[base,slug,tab]);
  useEffect(()=>{if(body){if(anchor)document.getElementById(anchor)?.scrollIntoView()}},[body,anchor]);
@@ -33,7 +34,7 @@ export default function LessonContent({slug,tab,onNavigate,anchor}:{anchor?:stri
   }
   return <CodeBlock {...props}>{children}</CodeBlock>;
  },
- img:({node,src,...props})=><img {...props} src={src&& !/^(https?:|\/|data:)/i.test(src)?base+slug+'/'+src:src}/>,
- a:({node,href,children,...props})=>{const match=href?.match(/^(?:\.\/)?(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i);if(match){const target=match[1].toLowerCase()==='readme.md'?'learn':match[1].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?day='+slug+'&tab='+target+(match[2]?'&anchor='+encodeURIComponent(match[2]):'')} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onNavigate(target,match[2])}}}>{children}</a>}if(href?.startsWith('#'))return <a {...props} href={href} onClick={e=>{e.preventDefault();onNavigate(tab,decodeURIComponent(href.slice(1)));document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView()}}>{children}</a>;const cross=href?.match(/^\.\.\/(day[^/]+)\/(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i);if(cross){const target=cross[2].toLowerCase()==='readme.md'?'learn':cross[2].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?day='+encodeURIComponent(cross[1])+'&tab='+target+(cross[3]?'&anchor='+encodeURIComponent(cross[3]):'')}>{children}</a>}const resolved=href&&!/^(https?:|mailto:|\/)/i.test(href)?new URL(href,'https://github.com/agent-crafts/YuMes/blob/main/learning-hub/handbook/'+slug+'/').href:href;return <a {...props} href={resolved}>{children}</a>}
+ img:({node,src,...props})=><img {...props} src={src&& !/^(https?:|\/|data:)/i.test(src)?base+sourcePath+'/'+src:src}/>,
+ a:({node,href,children,...props})=>{const match=href?.match(/^(?:\.\/)?(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i);if(match){const target=match[1].toLowerCase()==='readme.md'?'learn':match[1].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?day='+slug+'&tab='+target+(match[2]?'&anchor='+encodeURIComponent(match[2]):'')} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onNavigate(target,match[2])}}}>{children}</a>}if(href?.startsWith('#'))return <a {...props} href={href} onClick={e=>{e.preventDefault();onNavigate(tab,decodeURIComponent(href.slice(1)));document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView()}}>{children}</a>;const sourceBase='https://github.com/agent-crafts/YuMes-FDE/blob/main/learning-hub/handbook/';const resolved=href&&!/^(https?:|mailto:|\/)/i.test(href)?new URL(href,sourceBase+sourcePath+'/').href:href;const cross=resolved?.startsWith(sourceBase)?resolved.slice(sourceBase.length).match(/^(.+)\/(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i):null;const targetDay=cross&&days.find(d=>d.sourcePath===cross[1]);if(cross&&targetDay){const target=cross[2].toLowerCase()==='readme.md'?'learn':cross[2].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?day='+encodeURIComponent(targetDay.slug)+'&tab='+target+(cross[3]?'&anchor='+encodeURIComponent(decodeURIComponent(cross[3])):'')}>{children}</a>}return <a {...props} href={resolved}>{children}</a>}
  }}>{body}</Markdown></article>
 }
