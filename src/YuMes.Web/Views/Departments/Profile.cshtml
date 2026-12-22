@@ -33,7 +33,7 @@
     <profile-layout data-profile-tabs>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Department profile sections", new[]
         {
-            new ProfileNavigationItem("Profile", "overview", Url.Action("Profile", new { id = Model.Id, tab = "overview" })!, selected == "overview"),
+            new ProfileNavigationItem("Overview", "overview", Url.Action("Profile", new { id = Model.Id, tab = "overview" })!, selected == "overview"),
             new ProfileNavigationItem("Agents", "agents", Url.Action("Profile", new { id = Model.Id, tab = "agents" })!, selected == "agents")
         }))
         <div class="studio-profile-stack">
