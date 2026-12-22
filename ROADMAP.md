@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Translate the [product vision](YuMes.md) and [product definition](README.md#product-definition) into incremental, verifiable development milestones. YuMes is one human-led agentic solution, initially focused on the individual Forward Deployed Engineer (FDE).
+This roadmap outlines the milestones for evolving YuMes into a human-led agentic solution that empowers individual Forward Deployed Engineers (FDEs), with room to grow into team collaboration. It builds on the [product vision](YuMes.md) and [product definition](README.md#product-definition).
 
-This is a living planning document, not a release schedule or blanket approval of implementation scope. Material business rules, architecture decisions and milestone scope require owner agreement before implementation, following [AGENTS.md](AGENTS.md).
+Milestones describe intended outcomes and provide a basis for reviewing progress—not fixed release dates or automatic approval to build. Scope and significant product or architecture decisions are agreed before implementation, in accordance with [AGENTS.md](AGENTS.md).
 
 ## Milestones
 
