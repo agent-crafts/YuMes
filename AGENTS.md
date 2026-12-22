@@ -1,8 +1,19 @@
 # AGENTS.md
 
-## Product and scope
+## Product direction and scope
 
-YuMes is a specialized, human-led agentic solution for Forward Deployed Engineers. Follow the [product definition and decision register](README.md#product-definition) for product direction. V1 targets an individual FDE; the full lifecycle is a long-term target, not an approved implementation scope. Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory).
+YuMes is a human-led agentic solution designed to empower Forward Deployed Engineers (FDEs) across their work lifecycle. It combines collaborative intelligence, a specialized digital workforce, and a unified operating environment to help engineers think, learn, make informed decisions, and deliver customer value.
+
+Follow the [product vision](YuMes.md) and [product definition](README.md#product-definition). YuMes is one product centered on individual effectiveness, with capabilities that can extend naturally to shared intelligence, coordinated execution, and team collaboration.
+
+- Prioritize practical value for the individual FDE in the current development scope. Team collaboration and the full FDE lifecycle are part of the product vision, not automatically approved implementation requirements.
+- Keep humans accountable for decisions, commitments, and sensitive actions. Respect personal, customer, project, and shared-context boundaries; agent collaboration must not bypass authorization.
+- Distinguish collaborative intelligence, delegated execution, and the operating environment without prescribing an unapproved agent taxonomy, ownership model, orchestration pattern, or architecture.
+- Confirm material business rules and scope changes with the owner before implementation. Preserve existing behavior and contracts unless an approved change requires otherwise.
+
+## Existing application and prototypes
+
+Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory) in the existing application. These capabilities are engineering foundations, not proof that the complete product vision is implemented.
 
 The files in `static/` are product and interaction prototypes, not production services or approved specifications. Their sample identities, assignments, chat replies, and browser-local state are demo data. Do not present simulated execution as real execution. Confirm business rules with the owner before implementing behavior that is not established by the application or an approved requirement, including department membership, duty status, orchestration, tool permissions, and approval policies.
 
@@ -39,7 +50,7 @@ Tailwind utilities coexist with existing CSS; Preflight is intentionally omitted
 
 - Use EF Plus Query Future in Infrastructure repositories to batch independent reads within a use case into one database round trip. Register all futures before materializing any result, preserve async execution and cancellation, and keep single queries and dependent reads or transactional writes on normal EF Core APIs. Verify batching against PostgreSQL.
 
-- Follow [PostgreSQL migration guidance](docs/postgresql.md) and [Google sign-in guidance](docs/google-sign-in.md); verify current configuration and code rather than assuming documentation is up to date.
+- Follow [PostgreSQL demo setup](docs/postgresql.md) and [Google sign-in guidance](docs/google-sign-in.md); verify current configuration and code rather than assuming documentation is up to date.
 - Never commit credentials, OAuth secrets, real user data or sensitive logs. Use .NET user secrets or environment/deployment configuration. Do not copy existing exposed credentials into new files, output or examples; report exposure to the owner.
 - Restore local EF tools with `dotnet tool restore` when needed. Include reviewed EF migrations and the model snapshot with schema changes. Never rewrite applied migrations.
 - Review migration SQL and confirm the target database before applying migrations. Do not automatically migrate on startup or modify remote/shared databases without authorization. Use synthetic fixtures and disposable development databases for local validation.
