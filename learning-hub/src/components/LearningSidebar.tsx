@@ -19,9 +19,6 @@ const disciplineIcons: Record<string,string> = {
 function DisciplineIcon({id}:{id:string}){
  return <svg className="discipline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={disciplineIcons[id.slice(0,2)]??disciplineIcons['01']}/></svg>;
 }
-function StatusIcon({status}:{status:string}){
- return <svg className="topic-status-icon" data-status={status} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{status==='planned'?<><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></>:<><circle cx="12" cy="12" r="8"/></>}</svg>;
-}
 export default function LearningSidebar({day,onSelect,onHome,theory,onBack,onAnchor}:{theory:boolean;onBack:()=>void;onAnchor:(anchor:string)=>void;day:Day|null;onHome:()=>void;onSelect:(day:Day)=>void}){
  const base=useBaseUrl('/');
  const activeSection=sections.find(section=>section.days.some(number=>number===day?.number))?.id??sections[0]?.id;
@@ -34,10 +31,10 @@ export default function LearningSidebar({day,onSelect,onHome,theory,onBack,onAnc
  const itemsId=headingId+'-items';
  return <section className="sidebar-section curriculum-section" key={section.id} aria-labelledby={headingId}>
  <h3 className="discipline-heading" id={headingId}><button type="button" className="discipline-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><DisciplineIcon id={section.id}/><span>{section.title}</span><svg className="discipline-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?'m6 9 6 6 6-6':'m9 6 6 6-6 6'}/></svg></button></h3>
- <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{section.topics.map(topic=>{
+ <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{section.topics.filter(topic=>topic.day!=null).map(topic=>{
  const d=days.find(d=>d.number===topic.day);
  const status=d?.status.trim().toLowerCase()??'planned';
- return <button type="button" className="curriculum-topic" key={topic.id} disabled={!d} aria-label={topic.title+', '+status} title={status} aria-current={d&&d.number===day?.number?'page':undefined} onClick={()=>{if(d)onSelect(d)}}>{!d&&<StatusIcon status="planned"/>}<div><strong>{topic.title}</strong></div></button>;
+ return <button type="button" className="curriculum-topic" key={topic.id} disabled={!d} aria-label={topic.title+', '+status} title={status} aria-current={d&&d.number===day?.number?'page':undefined} onClick={()=>{if(d)onSelect(d)}}><div><strong>{topic.title}</strong></div></button>;
  })}</div></section>;
  })}</div></nav>;
 }
