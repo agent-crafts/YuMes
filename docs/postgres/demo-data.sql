@@ -164,4 +164,47 @@ SELECT md5('yumes-demo-project-tool-' || project_id::text || '-' || tool_id::tex
 FROM assignments
 ON CONFLICT DO NOTHING;
 
+-- Functional departments.
+INSERT INTO departments (id,name,description,is_active,created_at_utc)
+SELECT md5('yumes-workspace-department-' || n)::uuid,name,description,true,
+       now() - interval '5 months' + n * interval '1 day'
+FROM (VALUES
+    (1,'Engineering','Builds and maintains software systems.'),
+    (2,'Quality Assurance','Tests products to ensure they work as expected.'),
+    (3,'DevOps','Manages deployment and development infrastructure.'),
+    (4,'Design','Shapes user experiences and interfaces.'),
+    (5,'Product','Defines product goals and priorities.'),
+    (6,'Security','Protects systems, data, and access.')
+) data(n,name,description)
+ON CONFLICT DO NOTHING;
+
+-- AgentRole: ProductManager=8, Designer=9, SoftwareEngineer=10,
+-- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13.
+INSERT INTO agents (id,name,description,role,department_id,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,md5('yumes-workspace-department-' || CASE role WHEN 8 THEN 5 WHEN 9 THEN 4 WHEN 10 THEN 1 WHEN 11 THEN 2 WHEN 12 THEN 3 WHEN 13 THEN 6 END)::uuid,true,
+       now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
+FROM (VALUES
+(1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',8),
+(2,'Backend Engineer','Backend implementation and API development.',10),
+(3,'Code Reviewer','Code quality and maintainability reviews.',10),
+(4,'Test Engineer','Automated testing and regression analysis.',11),
+(5,'Solution Architect','Architecture design and technical decisions.',10),
+(6,'DevOps Engineer','CI/CD and deployment workflows.',12),
+(7,'Security Analyst','Security analysis and risk assessment.',13),
+(8,'UX/UI Designer','Designs accessible interfaces and user journeys.',9),
+(9,'Database Engineer','Database design and query optimization.',10),
+(10,'API Engineer','API contracts and integration.',10),
+(11,'Performance Analyst','Performance and scalability analysis.',10),
+(12,'Integration Tester','Integration and contract testing.',11),
+(13,'Cloud Architect','Cloud infrastructure architecture.',10),
+(14,'Release Engineer','Release management and delivery.',12),
+(15,'Dependency Auditor','Dependency and vulnerability reviews.',13),
+(16,'UX Researcher','Studies user needs and validates experience assumptions.',9),
+(17,'Sprint Planner','Sprint planning and prioritization.',8),
+(18,'Refactoring Engineer','Code modernization and refactoring.',10),
+(19,'Quality Reviewer','Engineering quality assessment.',11),
+(20,'Reliability Engineer','Reliability and operational readiness.',12)
+) data(n,name,description,role)
+ON CONFLICT DO NOTHING;
+
 COMMIT;
