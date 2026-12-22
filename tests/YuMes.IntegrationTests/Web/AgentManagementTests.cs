@@ -19,26 +19,28 @@ public class AgentManagementTests
     {
         var agents = new AgentsStub();
         var zara = Agent.Create("Zara", AgentRole.SoftwareEngineer, null);
-        zara.Update(zara.Name, zara.Role, zara.Description, AgentStatus.Disabled);
         await agents.AddAsync(zara, default);
         var morgan = Agent.Create("Morgan", AgentRole.ProductManager, null);
         morgan.Activate(morgan.AddDraft("Make a plan.", "published-model", 0.2m));
         morgan.AddDraft("Make a revised plan.", "draft-model", 0.2m);
         await agents.AddAsync(morgan, default);
-        await agents.AddAsync(Agent.Create("Ada", AgentRole.SoftwareEngineer, null), default);
+        var ada = Agent.Create("Ada", AgentRole.SoftwareEngineer, null);
+        await agents.AddAsync(ada, default);
+        agents.Assignments.Enable(morgan.Id);
+        agents.Assignments.Enable(ada.Id);
         var owner = User.CreateOwner("owner", "owner@example.org");
         await using var factory = CreateFactory(owner, agents);
         using var client = CreateClient(factory, owner);
 
         var html = await client.GetStringAsync("/studio/agents");
-        Assert.Matches("<div class=\"studio-roster-controls\">\\s*<span role=\"status\" data-agent-roster-count>2 active · 1 disabled</span>\\s*<select[^>]*aria-controls=\"studio-card-grid\" data-agent-role-filter hidden>", html);
+        Assert.Matches("<div class=\"studio-roster-controls\">\\s*<span role=\"status\" data-agent-roster-count>2 enabled · 1 disabled</span>\\s*<select[^>]*aria-controls=\"studio-card-grid\" data-agent-role-filter hidden>", html);
         Assert.Contains("<option value=\"\">All roles</option>", html);
         Assert.Contains("<option value=\"SoftwareEngineer\">Software Engineer</option>", html);
         Assert.Contains("<option value=\"ProductManager\">Product Manager</option>", html);
         var cards = Regex.Matches(html, "(?s)<li class=\"panel studio-agent-card\".*?</li>");
         Assert.Equal(3, cards.Count);
         Assert.Contains(">Ada</a>", cards[1].Value);
-        Assert.Contains("<span class=\"studio-model-badge\">No model</span>", cards[1].Value);
+        Assert.Contains("<span class=\"studio-model-badge\">Model: None</span>", cards[1].Value);
         Assert.Contains("data-agent-role=\"SoftwareEngineer\" data-agent-status=\"Active\"", cards[1].Value);
         Assert.Contains(">Zara</a>", cards[2].Value);
         Assert.Contains("data-agent-role=\"SoftwareEngineer\" data-agent-status=\"Disabled\"", cards[2].Value);
@@ -81,7 +83,7 @@ public class AgentManagementTests
         Assert.DoesNotContain("<!doctype", modal);
         Assert.Contains($"action=\"{create}\"", modal);
         Assert.Contains("data-agent-save", modal);
-        Assert.Contains("<svg data-save-icon", modal);
+        Assert.Contains("data-action-icon", modal);
         Assert.Contains("class=\"save-spinner\" aria-hidden=\"true\" hidden", modal);
         foreach (var field in new[] { "Name", "Role", "Description" }) Assert.Contains($"name=\"{field}\"", modal);
         foreach (var field in new[] { "Instructions", "Model", "Temperature", "Status" }) Assert.DoesNotContain($"name=\"{field}\"", modal);
@@ -94,7 +96,7 @@ public class AgentManagementTests
         Assert.Contains("The Name field is required.", invalidPage);
         Assert.Contains("data-agent-profile-fallback", invalidPage);
         Assert.DoesNotContain("data-toast", invalidPage);
-        Assert.Contains("class=\"btn primary\" type=\"submit\">", invalidPage);
+        Assert.Contains("type=\"submit\" class=\"btn primary\"", invalidPage);
         Assert.Empty(agents.Records);
 
         using var added = await PostAsync(client, create, Token(form), "Mira Chen");
@@ -102,12 +104,13 @@ public class AgentManagementTests
         Assert.Equal(list, added.Headers.Location?.OriginalString);
         var agent = Assert.Single(agents.Records.Values);
         Assert.Empty(agent.Versions);
+        Assert.Equal(AgentStatus.Disabled, agents.Assignments.Status(agent.Id));
         var edit = $"{list}/{agent.Id}/edit";
         var profile = $"{list}/{agent.Id}";
         var delete = $"{list}/{agent.Id}/delete";
         var roster = await client.GetStringAsync(list);
         Assert.Contains("Agent added.", roster);
-        Assert.Contains("id=\"toast\" role=\"status\" data-toast", roster);
+        Assert.Matches("id=\"toast\"(?: class=\"[^\"]*\")? role=\"status\" data-toast", roster);
         Assert.Contains("data-dismiss-toast", roster);
         Assert.Contains("<li class=\"panel studio-agent-card\"", roster);
         Assert.Contains("aria-label=\"Versions for Mira Chen: No published version\"", roster);
@@ -119,7 +122,7 @@ public class AgentManagementTests
         var initialProfile = await client.GetStringAsync(profile);
         Assert.Contains("No published version yet", initialProfile);
         Assert.Contains($"href=\"{edit}\"", initialProfile);
-        var managementProfile = await client.GetStringAsync($"{profile}?tab=management");
+        var managementProfile = await client.GetStringAsync(profile);
         Assert.Contains($"href=\"{delete}\"", managementProfile);
         Assert.Contains($"data-playground-url=\"{profile}/playground\"", initialProfile);
         var editForm = await client.GetStringAsync(edit);
@@ -131,7 +134,7 @@ public class AgentManagementTests
         var updatedProfile = await client.GetStringAsync(profile);
         Assert.Contains("Mira Updated", updatedProfile);
         Assert.Contains("Agent updated.", updatedProfile);
-        Assert.Contains("id=\"toast\" role=\"status\" data-toast", updatedProfile);
+        Assert.Matches("id=\"toast\"(?: class=\"[^\"]*\")? role=\"status\" data-toast", updatedProfile);
         Assert.Contains("data-dismiss-toast", updatedProfile);
         Assert.DoesNotContain("class=\"studio-notice\" role=\"status\"", updatedProfile);
         Assert.DoesNotContain("Agent updated.", await client.GetStringAsync(profile));
@@ -148,7 +151,7 @@ public class AgentManagementTests
         var draftEdit = $"{versions}/{version.Id}/edit";
         var activate = $"{versions}/{version.Id}/activate";
         var versionsPage = await client.GetStringAsync(versions);
-        Assert.Contains("id=\"toast\" role=\"status\" data-toast", versionsPage);
+        Assert.Matches("id=\"toast\"(?: class=\"[^\"]*\")? role=\"status\" data-toast", versionsPage);
         Assert.Contains("Draft saved.", versionsPage);
         Assert.Contains("<h2>Version 1</h2>", versionsPage);
         Assert.Contains("data-status=\"Draft\">Draft</span>", versionsPage);
@@ -182,9 +185,14 @@ public class AgentManagementTests
         Assert.Equal(HttpStatusCode.Redirect, secondDraft.StatusCode);
         Assert.Contains("<h2>Version 2</h2>", await client.GetStringAsync(versions));
 
-        var manage = await client.GetStringAsync($"{profile}?tab=management");
-        Assert.Contains("Prevent version activation without removing the agent or its configuration.", manage);
-        Assert.Contains("Remove the agent from the roster.", manage);
+        var manage = await client.GetStringAsync($"{profile}?tab=overview");
+        // New catalog agents start disabled; explicitly enable for the selected project.
+        var firstEnable = await client.GetStringAsync($"{profile}/enable");
+        using var firstEnabled = await ConfirmAsync(client, $"{profile}/status", Token(firstEnable), "Mira Updated", "Active");
+        Assert.Equal(HttpStatusCode.Redirect, firstEnabled.StatusCode);
+        manage = await client.GetStringAsync(profile);
+        Assert.Contains("Disable this agent to prevent new runs in this project without affecting other projects or version history.", manage);
+        Assert.Contains("Remove this agent from the catalog and all projects.", manage);
         foreach (var action in new[] { "disable", "delete" })
         {
             var path = $"{profile}/{action}";
@@ -197,27 +205,32 @@ public class AgentManagementTests
             Assert.DoesNotContain("<!doctype", dialog);
             Assert.Contains("data-expected-name=\"Mira Updated\"", dialog);
             Assert.DoesNotContain("Coordinates plans.", dialog);
-            Assert.Contains("data-save-icon", dialog);
+            Assert.Contains("data-action-icon", dialog);
         }
         var disable = $"{profile}/status";
         var disableToken = Token(await client.GetStringAsync($"{profile}/disable"));
+        using var wrongScope = await ConfirmAsync(client, disable, disableToken, "Mira Updated", "Disabled", Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.Conflict, wrongScope.StatusCode);
+        Assert.Equal(AgentStatus.Active, agents.Assignments.Status(agent.Id));
         using var rejectedDisable = await ConfirmAsync(client, disable, disableToken, "mira updated", "Disabled");
         Assert.Equal(HttpStatusCode.BadRequest, rejectedDisable.StatusCode);
         Assert.Contains("The name must match", await rejectedDisable.Content.ReadAsStringAsync());
-        Assert.Equal(AgentStatus.Active, agent.Status);
+        Assert.Equal(AgentStatus.Active, agents.Assignments.Status(agent.Id));
         using var disabled = await ConfirmAsync(client, disable, disableToken, "Mira Updated", "Disabled");
         Assert.Equal(HttpStatusCode.Redirect, disabled.StatusCode);
         Assert.Equal(profile, disabled.Headers.Location?.OriginalString);
         var disabledProfile = await client.GetStringAsync(profile);
-        Assert.Contains("This agent is disabled.", disabledProfile);
-        var disabledManagement = await client.GetStringAsync($"{profile}?tab=management");
-        Assert.Contains("Allow versions to be activated again.", disabledManagement);
+        Assert.Contains("This agent is disabled in the selected project.", disabledProfile);
+        var disabledManagement = await client.GetStringAsync($"{profile}?tab=overview");
+        Assert.Contains("Enable it to allow new runs with a configured active version.", disabledManagement);
         using var profileUpdated = await PostAsync(client, edit, Token(editForm), "Mira Updated");
         Assert.Equal(HttpStatusCode.Redirect, profileUpdated.StatusCode);
-        Assert.Equal(AgentStatus.Disabled, agent.Status);
+        Assert.Equal(AgentStatus.Disabled, agents.Assignments.Status(agent.Id));
 
         var enablePath = $"{profile}/enable";
-        Assert.Contains($"data-agent-dialog-link href=\"{enablePath}\"", disabledManagement);
+        Assert.Contains($"href=\"{enablePath}\"", disabledManagement);
+        Assert.True(agent.IsActive);
+        Assert.Equal(AgentVersionStatus.Active, version.Status);
         using var enableRequest = new HttpRequestMessage(HttpMethod.Get, enablePath);
         enableRequest.Headers.Add("X-YuMes-Agent-Dialog", "1");
         using var enableResponse = await client.SendAsync(enableRequest);
@@ -231,23 +244,23 @@ public class AgentManagementTests
         using var rejectedEnable = await ConfirmAsync(client, disable, enableToken, null, "Active");
         Assert.Equal(HttpStatusCode.BadRequest, rejectedEnable.StatusCode);
         Assert.Contains("Enable Mira Updated?", await rejectedEnable.Content.ReadAsStringAsync());
-        Assert.Equal(AgentStatus.Disabled, agent.Status);
+        Assert.Equal(AgentStatus.Disabled, agents.Assignments.Status(agent.Id));
         using var enabled = await ConfirmAsync(client, disable, enableToken, "Mira Updated", "Active");
         Assert.Equal(HttpStatusCode.Redirect, enabled.StatusCode);
         Assert.Equal(profile, enabled.Headers.Location?.OriginalString);
-        Assert.Equal(AgentStatus.Active, agent.Status);
+        Assert.Equal(AgentStatus.Active, agents.Assignments.Status(agent.Id));
         Assert.Contains("data-toast", await client.GetStringAsync(profile));
 
         var confirmation = await client.GetStringAsync(delete);
         Assert.Contains("Delete Mira Updated?", confirmation);
         Assert.Contains($"action=\"{delete}\"", confirmation);
-        Assert.Null(agent.DeletedAtUtc);
+        Assert.True(agent.IsActive);
         using var rejectedDelete = await ConfirmAsync(client, delete, Token(confirmation), null);
         Assert.Equal(HttpStatusCode.BadRequest, rejectedDelete.StatusCode);
-        Assert.Null(agent.DeletedAtUtc);
+        Assert.True(agent.IsActive);
         using var deleted = await ConfirmAsync(client, delete, Token(confirmation), "Mira Updated");
         Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);
-        Assert.NotNull(agents.Records[agent.Id].DeletedAtUtc);
+        Assert.False(agents.Records[agent.Id].IsActive);
         Assert.DoesNotContain("Mira Updated", await client.GetStringAsync(list));
         using var missingProfile = await client.GetAsync(profile);
         Assert.Equal(HttpStatusCode.NotFound, missingProfile.StatusCode);
@@ -389,9 +402,12 @@ public class AgentManagementTests
         Assert.Contains("studio-draft-form", editModal);
         Assert.Contains("Unpublished instructions.", editModal);
         Assert.Contains($"action=\"{profile}/versions/{draft.Id}/edit\"", editModal);
-        Assert.Contains("<dt>Tools</dt>", html);
-        Assert.Contains("<dt>Skills</dt>", html);
-        Assert.Contains("Not tracked", html);
+        Assert.Contains("data-profile-panel=\"tools\"", html);
+        Assert.Contains("Agent availability", html);
+        Assert.Contains("Delete agent", html);
+        Assert.Contains("Tools assigned to this agent.", html);
+        Assert.Contains("No tools assigned", html);
+        Assert.DoesNotContain("Capabilities", html);
         Assert.DoesNotContain("Runtime &amp; activity", html);
 
         var history = await client.GetStringAsync($"{profile}/versions");
@@ -433,6 +449,11 @@ public class AgentManagementTests
             services.AddScoped<IProjectRepository, TestProjects>();
             services.AddScoped<IUserRepository>(_ => new UserAccessTests.DirectoryStub(user));
             services.AddSingleton<IAgentRepository>(agents);
+            services.AddSingleton<IProjectAgentRepository>(agents.Assignments);
+            services.AddSingleton<IToolRepository>(new EmptyTools());
+            services.AddSingleton<IMcpServerRepository>(new EmptyServers());
+            services.AddSingleton<IMcpToolRepository>(new EmptyMcpTools());
+            services.AddSingleton<IProjectToolRepository>(new EmptyProjectTools());
         }));
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory, User user)
@@ -469,29 +490,38 @@ public class AgentManagementTests
         return await client.PostAsync(path, content);
     }
 
-    private static async Task<HttpResponseMessage> ConfirmAsync(HttpClient client, string path, string token, string? name, string? status = null)
+    private static async Task<HttpResponseMessage> ConfirmAsync(HttpClient client, string path, string token, string? name, string? status = null, Guid? projectId = null)
     {
         var values = new Dictionary<string, string> { ["__RequestVerificationToken"] = token };
         if (name is not null) values["confirmationName"] = name;
-        if (status is not null) values["status"] = status;
+        if (status is not null)
+        {
+            values["status"] = status;
+            values["projectId"] = (projectId ?? TestProjects.SelectedProject.Id).ToString();
+        }
         using var content = new FormUrlEncodedContent(values);
         return await client.PostAsync(path, content);
     }
 
-    private sealed class AgentsStub : IAgentRepository
+    internal sealed class AgentsStub : IAgentRepository
     {
         public Dictionary<Guid, Agent> Records { get; } = new();
+        public ProjectAgentsStub Assignments { get; } = new();
 
         public Task<bool> ExistAllAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) =>
-            Task.FromResult(ids.All(id => Records.TryGetValue(id, out var agent) && agent.DeletedAtUtc is null));
+            Task.FromResult(ids.All(id => Records.TryGetValue(id, out var agent) && agent.IsActive));
         public Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) =>
-            Task.FromResult<IReadOnlyList<AgentSummary>>(Records.Values.Where(a => a.DeletedAtUtc is null)
-                .Select(a => new AgentSummary(a.Id, a.Name, a.Role, a.Status,
+            Task.FromResult<IReadOnlyList<AgentSummary>>(Records.Values.Where(a => a.IsActive)
+                .Select(a => new AgentSummary(a.Id, a.Name, a.Role, Assignments.Status(a.Id),
                     a.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active)?.VersionNumber,
-                    a.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active)?.Model)).ToList());
+                    a.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active)?.Model, a.Description)).ToList());
+
+        public async Task<IReadOnlyList<ProjectAgentSummary>> ListForProjectAsync(Guid projectId, CancellationToken token) =>
+            (await ListAsync(token)).Select(a => new ProjectAgentSummary(a.Id, a.Name, a.Role,
+                Assignments.Status(a.Id, projectId), a.ActiveVersionNumber, 0, a.ActiveModel)).ToArray();
 
         public Task<Agent?> GetByIdAsync(Guid id, CancellationToken token) =>
-            Task.FromResult(Records.TryGetValue(id, out var agent) && agent.DeletedAtUtc is null ? agent : null);
+            Task.FromResult(Records.TryGetValue(id, out var agent) && agent.IsActive ? agent : null);
 
         public Task<AgentSaveResult> AddAsync(Agent agent, CancellationToken token)
         {
@@ -499,13 +529,77 @@ public class AgentManagementTests
             return Task.FromResult(AgentSaveResult.Saved);
         }
 
-        public Task<Agent?> SingleOrDefaultAsync(System.Linq.Expressions.Expression<Func<Agent, bool>> predicate, CancellationToken token = default) => Task.FromResult(Records.Values.AsQueryable().SingleOrDefault(predicate));
-        public Task<IReadOnlyList<Agent>> ListAsync(int skip = 0, int take = 50, CancellationToken token = default) => Task.FromResult<IReadOnlyList<Agent>>(Records.Values.Skip(skip).Take(take).ToList());
+        public Task<Agent?> SingleOrDefaultAsync(System.Linq.Expressions.Expression<Func<Agent, bool>> predicate, CancellationToken token = default) => Task.FromResult(Records.Values.Where(a => a.IsActive).AsQueryable().SingleOrDefault(predicate));
+        public Task<IReadOnlyList<Agent>> ListAsync(int skip = 0, int take = 50, CancellationToken token = default) => Task.FromResult<IReadOnlyList<Agent>>(Records.Values.Where(a => a.IsActive).Skip(skip).Take(take).ToList());
         public void Add(Agent entity) => Records.Add(entity.Id, entity);
         public void Update(Agent entity) => Records[entity.Id] = entity;
         public void Remove(Agent entity) => Records.Remove(entity.Id);
         public Task<bool> ArchiveActiveVersionAsync(AgentVersion? previous, CancellationToken token) => Task.FromResult(true);
         public Task<AgentSaveResult> TrySaveChangesAsync(CancellationToken token) => Task.FromResult(AgentSaveResult.Saved);
         public Task<AgentSaveResult> SaveActivationAsync(AgentVersion? previous, CancellationToken token) => TrySaveChangesAsync(token);
+    }
+
+    internal sealed class ProjectAgentsStub : IProjectAgentRepository
+    {
+        private readonly Dictionary<(Guid Project, Guid Agent), ProjectAgent> assignments = new();
+        public AgentStatus Status(Guid agent, Guid? project = null) =>
+            assignments.GetValueOrDefault((project ?? TestProjects.SelectedProject.Id, agent))?.Status ?? AgentStatus.Disabled;
+        public void Enable(Guid agent)
+        {
+            var assignment = ProjectAgent.Create(TestProjects.SelectedProject.Id, agent);
+            assignment.Enable();
+            Add(assignment);
+        }
+        public Task<IReadOnlyDictionary<Guid, AgentStatus>> ListStatusesAsync(Guid project, CancellationToken token) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, AgentStatus>>(assignments.Values.Where(a => a.ProjectId == project).ToDictionary(a => a.AgentId, a => a.Status));
+        public Task<ProjectAgent?> GetTrackedAsync(Guid project, Guid agent, CancellationToken token) =>
+            Task.FromResult(assignments.GetValueOrDefault((project, agent)));
+        public Task<AgentStatus> GetStatusAsync(Guid project, Guid agent, CancellationToken token) => Task.FromResult(Status(agent, project));
+        public Task<bool> IsEnabledForUserAsync(Guid project, Guid agent, Guid user, CancellationToken token) =>
+            Task.FromResult(Status(agent, project) == AgentStatus.Active && user != Guid.Empty);
+        public void Add(ProjectAgent agent) => assignments.Add((agent.ProjectId, agent.AgentId), agent);
+    }
+
+    private abstract class EmptyRepository<T> : IGenericRepository<T> where T : Base
+    {
+        public Task<T?> GetByIdAsync(Guid id, CancellationToken token = default) => Task.FromResult<T?>(null);
+        public Task<T?> SingleOrDefaultAsync(System.Linq.Expressions.Expression<Func<T, bool>> predicate, CancellationToken token = default) => Task.FromResult<T?>(null);
+        public Task<IReadOnlyList<T>> ListAsync(int skip = 0, int take = 50, CancellationToken token = default) => Task.FromResult<IReadOnlyList<T>>([]);
+        public void Add(T entity) => throw new NotSupportedException();
+        public void Update(T entity) => throw new NotSupportedException();
+        public void Remove(T entity) => throw new NotSupportedException();
+    }
+
+    private sealed class EmptyTools : EmptyRepository<Tool>, IToolRepository
+    {
+        public Task<IReadOnlyList<Tool>> ListAsync(CancellationToken token) => Task.FromResult<IReadOnlyList<Tool>>([]);
+        public Task<IReadOnlyList<Tool>> ListTrackedByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) => Task.FromResult<IReadOnlyList<Tool>>([]);
+        public Task<IReadOnlyList<Tool>> ListFilteredAsync(ToolType type, Guid? serverId, CancellationToken token) => Task.FromResult<IReadOnlyList<Tool>>([]);
+        public Task<Tool?> GetNativeByNameIncludingDeletedAsync(string name, CancellationToken token = default) => Task.FromResult<Tool?>(null);
+        public Task<IReadOnlyList<AuthorizedTool>> ListAuthorizedAsync(Guid agent, Guid user, CancellationToken token = default) => Task.FromResult<IReadOnlyList<AuthorizedTool>>([]);
+        public Task<bool> IsAuthorizedAsync(AuthorizedTool tool, Guid agent, Guid user, CancellationToken token = default) => Task.FromResult(false);
+        public Task<IReadOnlyList<string>> ListAllowedNamesAsync(Guid agent, Guid user, ToolType type, CancellationToken token = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    private sealed class EmptyServers : EmptyRepository<McpServer>, IMcpServerRepository
+    {
+        public Task<string?> GetEndpointAsync(Guid id, CancellationToken token) => Task.FromResult<string?>(null);
+        public Task<IReadOnlyList<McpServer>> ListByStatusAsync(bool? enabled, CancellationToken token) => Task.FromResult<IReadOnlyList<McpServer>>([]);
+    }
+
+    private sealed class EmptyMcpTools : EmptyRepository<McpTool>, IMcpToolRepository
+    {
+        public Task<IReadOnlyList<(McpTool RemoteTool, Tool Detail)>> ListCatalogByServerIdAsync(Guid serverId, CancellationToken token = default) => Task.FromResult<IReadOnlyList<(McpTool, Tool)>>([]);
+        public Task<McpTool?> GetByToolIdAsync(Guid toolId, CancellationToken token = default) => Task.FromResult<McpTool?>(null);
+        public Task<IReadOnlyList<McpTool>> ListByServerIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) => Task.FromResult<IReadOnlyList<McpTool>>([]);
+        public Task<IReadOnlyList<McpTool>> ListByServerIdAsync(Guid id, CancellationToken token = default) => Task.FromResult<IReadOnlyList<McpTool>>([]);
+    }
+
+    private sealed class EmptyProjectTools : IProjectToolRepository
+    {
+        public Task<IReadOnlyDictionary<Guid, ToolStatus>> ListStatusesAsync(Guid project, CancellationToken token) => Task.FromResult<IReadOnlyDictionary<Guid, ToolStatus>>(new Dictionary<Guid, ToolStatus>());
+        public Task<ProjectTool?> GetTrackedAsync(Guid project, Guid tool, CancellationToken token) => Task.FromResult<ProjectTool?>(null);
+        public Task RemoveForToolAsync(Guid tool, CancellationToken token) => throw new NotSupportedException();
+        public void Add(ProjectTool tool) => throw new NotSupportedException();
     }
 }

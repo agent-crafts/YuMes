@@ -18,7 +18,7 @@
     </header>
     @if (!available)
     {
-        <p class="studio-notice studio-warning">Enable the agent and configure an active version before testing.</p>
+        <p class="studio-notice studio-warning">Enable the agent in the selected project and configure an active version before testing.</p>
     }
     else
     {
@@ -31,6 +31,7 @@
         </div>
         <footer class="playground-footer">
             <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer">
+                <input type="hidden" name="projectId" value="@Model.ProjectId" />
                 <textarea id="playground-prompt" name="prompt" rows="1" maxlength="12000" required aria-label="Message" placeholder="Message @Model.Name..."></textarea>
                 <div class="playground-composer-actions">
                     <span>@version?.Model</span>

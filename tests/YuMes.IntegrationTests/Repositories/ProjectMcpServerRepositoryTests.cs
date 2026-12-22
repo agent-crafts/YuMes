@@ -72,10 +72,15 @@ public sealed class ProjectMcpServerRepositoryTests
         assignment.Enable();
         tool.GrantPermission(agent.Id);
         tool.SetUserPermissions([UserRole.Owner]);
-        db.AddRange(project, user, agent, server, tool, assignment, McpTool.Create(tool, server, "test"));
+        var projectAgent = ProjectAgent.Create(project.Id, agent.Id);
+        db.AddRange(project, user, agent, server, tool, assignment, projectAgent, McpTool.Create(tool, server, "test"));
         await db.SaveChangesAsync();
         Assert.DoesNotContain(await tools.ListAuthorizedAsync(agent.Id, user.Id), x => x.Id == tool.Id);
         Assert.True(await integrations.SetAsync(project.Id, server.Id, true, "{}", default));
+        await db.SaveChangesAsync();
+        // An enabled integration and tool do not grant access to a disabled project agent.
+        Assert.DoesNotContain(await tools.ListAuthorizedAsync(agent.Id, user.Id), x => x.Id == tool.Id);
+        projectAgent.Enable();
         await db.SaveChangesAsync();
         var authorized = Assert.Single(await tools.ListAuthorizedAsync(agent.Id, user.Id), x => x.Id == tool.Id);
         // The invocation check uses a separate connection and cannot see this uncommitted fixture.

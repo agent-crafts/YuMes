@@ -8,34 +8,30 @@ public sealed class Agent : Base
     public const int DescriptionLimit = 2000;
     private readonly List<AgentVersion> versions = [];
 
-    private Agent(string name, AgentRole role, string? description, AgentStatus status)
+    private Agent(string name, AgentRole role, string? description)
     {
         Name = ValidateText(name, NameLimit, nameof(name));
         Role = ValidateEnum(role);
         Description = CleanDescription(description);
-        Status = ValidateEnum(status);
     }
 
     public string Name { get; private set; }
     public AgentRole Role { get; private set; }
     public string? Description { get; private set; }
-    public AgentStatus Status { get; private set; }
-    public DateTimeOffset? DeletedAtUtc { get; private set; }
+    public bool IsActive { get; private set; } = true;
     public IReadOnlyCollection<AgentVersion> Versions => versions.AsReadOnly();
 
-    public static Agent Create(string name, AgentRole role, string? description) => new(name, role, description, AgentStatus.Active);
+    public static Agent Create(string name, AgentRole role, string? description) => new(name, role, description);
 
-    public void Update(string name, AgentRole role, string? description, AgentStatus status)
+    public void Update(string name, AgentRole role, string? description)
     {
         EnsureNotDeleted();
         var newName = ValidateText(name, NameLimit, nameof(name));
         var newRole = ValidateEnum(role);
         var newDescription = CleanDescription(description);
-        var newStatus = ValidateEnum(status);
         Name = newName;
         Role = newRole;
         Description = newDescription;
-        Status = newStatus;
         MarkUpdated();
     }
 
@@ -57,12 +53,12 @@ public sealed class Agent : Base
         MarkUpdated();
     }
 
-    public bool CanActivate(AgentVersion version) => DeletedAtUtc is null && Status == AgentStatus.Active &&
+    public bool CanActivate(AgentVersion version) => IsActive &&
         versions.Contains(version) && version.Status is (AgentVersionStatus.Draft or AgentVersionStatus.Archived) && version.HasConfiguredModel;
 
     public void Activate(AgentVersion version)
     {
-        if (!CanActivate(version)) throw new InvalidOperationException("Only a configured draft or archived version on an enabled agent can be activated.");
+        if (!CanActivate(version)) throw new InvalidOperationException("Only a configured draft or archived version on a live catalog agent can be activated.");
         versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active)?.Archive();
         version.Activate();
         MarkUpdated();
@@ -70,14 +66,14 @@ public sealed class Agent : Base
 
     public void SoftDelete()
     {
-        if (DeletedAtUtc is not null) return;
+        if (!IsActive) return;
         MarkUpdated();
-        DeletedAtUtc = UpdatedAtUtc;
+        IsActive = false;
     }
 
     private void EnsureNotDeleted()
     {
-        if (DeletedAtUtc is not null) throw new InvalidOperationException("A deleted agent cannot be updated.");
+        if (!IsActive) throw new InvalidOperationException("A deleted agent cannot be updated.");
     }
 
     private void EnsureVersion(AgentVersion version)

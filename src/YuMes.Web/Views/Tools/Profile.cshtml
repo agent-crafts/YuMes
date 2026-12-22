@@ -38,10 +38,12 @@
     {
     <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
-    <profile-layout>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Manage Agents" => "agents", "Manage Permissions" => "shield-check", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
+    @if (disabled) { <p class="studio-notice studio-warning">@(project is null ? "Select a project to use this tool." : "This tool is disabled in the selected project.")</p> }
+
+    <profile-layout data-profile-tabs>
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Manage Agents" ? "Agents" : tab == "Manage Permissions" ? "Permissions" : tab, tab switch { "Overview" => "overview", "Manage Agents" => "agents", "Manage Permissions" => "shield-check", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
         <div>
-            <div data-tool-profile-panel="overview" hidden="@(selected != "Overview")">
+            <div data-profile-panel="overview" hidden="@(selected != "Overview")">
                 <section class="panel studio-profile-panel" aria-labelledby="information-heading">
                     <h2 id="information-heading">Tool information</h2>
                     <dl class="studio-metadata">
@@ -56,14 +58,14 @@
                 <div class="studio-profile-stack tool-overview-management">
                     <div class="mcp-management-grid">
                     <section class="panel studio-profile-panel">
-                        <h2>Project availability</h2>
+                        <h2>Tool availability</h2>
                         <p>@(Model.CanManageStatus
                             ? (disabled ? "This tool is disabled for the selected project. Enable it to make it available to authorized agents and users." : "This tool is enabled for the selected project. Disable it to prevent execution while retaining assignments and permissions.")
                             : (project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability."))</p>
                         @if (Model.CanManageStatus)
                         {
                             <div class="mcp-management-actions">
-                                <button type="button" class="btn @(disabled ? "outline-primary" : "outline-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction for project</button>
+                                <button type="button" class="btn @(disabled ? "outline-primary" : "outline-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction Tool</button>
                             </div>
                         }
                     </section>
@@ -82,42 +84,55 @@
             </div>
             @if (owner)
             {
-                <div data-tool-profile-panel="manage-agents" hidden="@(selected != "Manage Agents")">
-                    <section class="panel studio-profile-panel" aria-labelledby="agents-heading">
+                <div data-profile-panel="manage-agents" hidden="@(selected != "Manage Agents")">
+                    <section class="panel studio-profile-panel studio-roster" aria-labelledby="agents-heading">
                         <div class="studio-profile-panel-heading">
-                            <h2 id="agents-heading">Manage Agents</h2>
-                            <button type="button" class="btn studio-icon-button" data-tool-permissions-open aria-label="Edit assigned agents" title="Edit assigned agents" aria-haspopup="dialog" aria-controls="tool-permissions-dialog">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
+                            <div class="studio-profile-heading-copy"><h2 id="agents-heading">Agents</h2>
+                                <p class="studio-profile-description">Agents assigned to this tool.</p>
+                            </div>
+
                         </div>
-                        <p class="studio-profile-description">Choose which agents can access this tool.</p>
-                        <p>@assigned.Length agents assigned</p>
                         @if (assigned.Length == 0)
                         {
-                            <p>No agents have access to this tool.</p>
+                            <div class="panel studio-empty"><strong>No agents assigned</strong><p>No agents have access to this tool.</p></div>
                         }
                         else
                         {
-                            <ul class="project-member-list project-assigned-list tool-assigned-agents" role="list" tabindex="0" aria-label="Assigned agents list">
+                            <ul class="studio-card-grid" role="list" aria-label="Assigned agents list">
                                 @foreach (var agent in assigned)
                                 {
-                                    <li class="project-member-row">
-                                        <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
-                                        <div class="tool-assigned-agent-details">
-                                            <strong>@agent.Name</strong>
-                                            <p class="studio-profile-description">@(string.IsNullOrWhiteSpace(agent.Description) ? "No description added." : agent.Description)</p>
+                                    <li class="panel studio-agent-card mcp-server-card">
+                                        <div class="studio-person">
+                                            <span class="studio-icon" data-role="@agent.Role">@await Html.PartialAsync("_SidebarIcon", agent.Role.GetIconName())</span>
+                                            <div class="mcp-server-identity">
+                                                <h3><a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h3>
+                                                <p class="studio-card-role">@agent.Role.GetDisplayName()</p>
+                                            </div>
                                         </div>
-                                        <span class="studio-pill" data-status="@agent.Status">@agent.Status</span>
+                                        <span class="studio-pill" data-status="@agent.Status">@(agent.Status == AgentStatus.Active ? "Enabled" : "Disabled")</span>
+                                        <div class="studio-card-footer">
+                                            <div class="mcp-card-badges">
+                                                <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
+                                                <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version: {version}" : "Version: None")</span>
+                                                @if (Model.ProjectAgentToolCounts is not null && Model.ProjectAgentToolCounts.TryGetValue(agent.Id, out var count))
+                                                {
+                                                    <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">Tools: @count</span>
+                                                }
+                                            </div>
+                                        </div>
                                     </li>
                                 }
                             </ul>
                         }
                     </section>
                 </div>
-                <div data-tool-profile-panel="manage-permissions" hidden="@(selected != "Manage Permissions")">
+                <div data-profile-panel="manage-permissions" hidden="@(selected != "Manage Permissions")">
                     <section class="panel studio-profile-panel" aria-labelledby="user-permissions-heading">
                         <div class="studio-profile-panel-heading">
-                            <h2 id="user-permissions-heading">Manage Permissions</h2>
+                            <div class="studio-profile-heading-copy"><h2 id="user-permissions-heading">Permissions</h2>
+                                <p class="studio-profile-description">Choose which user roles can use this tool, then save your changes.</p>
+                            </div>
                         </div>
-                        <p class="studio-profile-description">Choose which user roles can use this tool, then save your changes.</p>
                         <form class="studio-form tool-inline-permissions-form" asp-action="UserPermissions" asp-route-id="@tool.Id" asp-route-projectId="@project?.Id" asp-route-tab="manage-permissions" method="post" data-user-role-save>
                             <fieldset class="studio-fieldset">
                                 <legend class="tool-secondary-legend">Authorized user roles</legend>
@@ -140,10 +155,10 @@
                     </section>
                 </div>
             }
-            <div data-tool-profile-panel="schema" hidden="@(selected != "Schema")">
+            <div data-profile-panel="schema" hidden="@(selected != "Schema")">
                 <partial name="_ToolSchema" model="tool" />
             </div>
-            <div data-tool-profile-panel="about" hidden="@(selected != "About")">
+            <div data-profile-panel="about" hidden="@(selected != "About")">
                 <section class="panel studio-profile-panel" aria-labelledby="about-heading">
                     <h2 id="about-heading">About</h2>
                     <p class="studio-profile-description">Details and catalog metadata for this tool.</p>
@@ -161,43 +176,12 @@
             {
                 <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
             }
-            @if (owner)
-            {
-                <partial name="~/Views/Tools/Forms/_ToolPermissionsDialog.cshtml" model="Model" />
-            }
         </div>
     </profile-layout>
 </section>
 
 @section Scripts {
-    <script>
-        (() => {
-            const navigation = document.querySelector(".tool-profile .profile-navigation");
-            if (!navigation) return;
-            const links = [...navigation.querySelectorAll('a[href*="tab="]')];
-            const panels = [...document.querySelectorAll("[data-tool-profile-panel]")];
-            const select = name => {
-                const selected = name.toLowerCase();
-                const link = links.find(item => new URL(item.href).searchParams.get("tab")?.toLowerCase() === selected);
-                if (!link) return;
-                for (const item of links) {
-                    if (item === link) item.setAttribute("aria-current", "page");
-                    else item.removeAttribute("aria-current");
-                }
-                for (const panel of panels) panel.hidden = panel.dataset.toolProfilePanel !== selected;
-            };
-            navigation.addEventListener("click", event => {
-                const link = event.target.closest('a[href*="tab="]');
-                if (!link || !navigation.contains(link) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                const url = new URL(link.href);
-                if (url.origin !== location.origin || url.pathname !== location.pathname) return;
-                event.preventDefault();
-                history.pushState({}, "", url);
-                select(url.searchParams.get("tab") ?? "overview");
-            });
-            addEventListener("popstate", () => select(new URL(location.href).searchParams.get("tab") ?? "overview"));
-        })();
-    </script>
+    <script defer src="~/js/profile-tabs.js" asp-append-version="true"></script>
     <script defer src="~/js/tool-permissions.js" asp-append-version="true"></script>
     <script defer src="~/js/tool-schema.js" asp-append-version="true"></script>
 }

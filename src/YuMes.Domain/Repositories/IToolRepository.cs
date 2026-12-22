@@ -11,6 +11,7 @@ public interface IToolRepository : IGenericRepository<Tool>
     Task<bool> IsAuthorizedAsync(AuthorizedTool tool, Guid agentId, Guid userId, CancellationToken token = default);
     Task<IReadOnlyList<string>> ListAllowedNamesAsync(Guid agentId, Guid userId, ToolType type, CancellationToken token = default);
     Task<IReadOnlyList<Tool>> ListAsync(CancellationToken token);
+    Task<IReadOnlyList<Tool>> ListTrackedByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default);
     Task<IReadOnlyList<Tool>> ListFilteredAsync(ToolType type, Guid? serverId, CancellationToken token);
     Task<Tool?> GetNativeByNameIncludingDeletedAsync(string name, CancellationToken token = default);
 }

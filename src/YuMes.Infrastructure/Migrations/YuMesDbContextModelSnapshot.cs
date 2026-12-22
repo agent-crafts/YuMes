@@ -36,15 +36,15 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<DateTimeOffset?>("DeletedAtUtc")
-                        .IsConcurrencyToken()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at_utc");
-
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -61,11 +61,6 @@ namespace YuMes.Infrastructure.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("integer")
                         .HasColumnName("role");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone")
@@ -81,12 +76,9 @@ namespace YuMes.Infrastructure.Migrations
                     b.HasIndex("NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("ux_agents_live_name")
-                        .HasFilter("deleted_at_utc IS NULL");
+                        .HasFilter("is_active");
 
-                    b.ToTable("agents", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_agents_status", "status IN (0,1)");
-                        });
+                    b.ToTable("agents", (string)null);
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.AgentTool", b =>
@@ -512,6 +504,56 @@ namespace YuMes.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectAgent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("AgentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("agent_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_agents");
+
+                    b.HasIndex("AgentId");
+
+                    b.HasIndex("ProjectId", "AgentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_project_agents_project_agent");
+
+                    b.ToTable("project_agents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_project_agents_status", "status IN (0,1)");
+                        });
+                });
+
             modelBuilder.Entity("YuMes.Domain.Entities.ProjectTool", b =>
                 {
                     b.Property<Guid>("Id")
@@ -897,6 +939,21 @@ namespace YuMes.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectAgent", b =>
+                {
+                    b.HasOne("YuMes.Domain.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("YuMes.Domain.Entities.Agent", null)
+                        .WithMany()
+                        .HasForeignKey("AgentId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

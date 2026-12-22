@@ -2,10 +2,11 @@
 @using YuMes.Web.Authentication
 @{
     var projects = Context.Items[ProjectContextMiddleware.ProjectsKey] as IReadOnlyList<ProjectSummary> ?? Array.Empty<ProjectSummary>();
+    var isProjectProfile = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Projects", StringComparison.OrdinalIgnoreCase) && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Profile", StringComparison.OrdinalIgnoreCase);
     var selected = Context.Items[ProjectContextMiddleware.SelectedKey] as Guid?;
 }
 <form asp-controller="ProjectContext" asp-action="Select" method="post" class="sidebar-project-selector">
-    <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase.ToString() + Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" />
+    <input type="hidden" name="returnUrl" value="@(isProjectProfile && !User.IsInRole("Owner") ? Url.Action("Current", "Projects") : Context.Request.PathBase.ToString() + Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" />
     <label class="navlabel" for="sidebar-project">PROJECT</label>
     <select id="sidebar-project" name="projectId" disabled="@(projects.Count == 0)" aria-label="Current project">
         @if (projects.Count == 0)

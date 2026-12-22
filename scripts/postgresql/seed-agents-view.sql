@@ -1,4 +1,4 @@
--- Development fixture. Run in pgAdmin or psql after initMigrations.
+-- Development fixture. Run in pgAdmin or psql after initTeamMembers.
 -- Dates span the preceding year. Model identifiers are synthetic; no provider is called.
 -- Reruns skip existing agents and never reset their metadata, version history, or deletion status.
 BEGIN;
@@ -42,13 +42,13 @@ WITH roster (n, name, role, status, age, retired_days_ago, mission, stages) AS (
            END AS version_updated_at
     FROM timeline
 ), inserted_agents AS (
-    INSERT INTO public.agents (id, name, role, description, status, created_at_utc, updated_at_utc, deleted_at_utc)
+    INSERT INTO public.agents (id, name, role, description, created_at_utc, updated_at_utc, is_active)
     SELECT a.id, a.name, CASE a.role
                WHEN 'architect' THEN 10 WHEN 'coder' THEN 10 WHEN 'qa' THEN 11 WHEN 'reviewer' THEN 13
                WHEN 'designer' THEN 9 WHEN 'docs' THEN 8 WHEN 'devops' THEN 12 WHEN 'planner' THEN 8 END,
-           a.mission, CASE a.status WHEN 'active' THEN 0 WHEN 'disabled' THEN 1 END, a.created_at,
+           a.mission, a.created_at,
            COALESCE(a.retired_at, (SELECT max(h.version_updated_at) FROM history h WHERE h.id = a.id)),
-           CASE WHEN a.n = 9 THEN a.retired_at END
+           a.n <> 9
     FROM agents_to_seed a
     ON CONFLICT DO NOTHING
     RETURNING id
@@ -71,9 +71,9 @@ JOIN inserted_agents a ON a.id = h.id;
 
 COMMIT;
 
--- Expected on first run with no conflicts: 9 agents, 8 visible (7 active and 1 disabled), 1 soft-deleted.
+-- Expected on first run with no conflicts: 9 agents, 8 visible (all disabled until assigned to a project), 1 soft-deleted.
 -- 20 versions: 8 archived, 8 active (including one retained on the deleted agent), and 4 drafts.
-SELECT a.name, a.role, a.status AS agent_status, a.deleted_at_utc IS NOT NULL AS soft_deleted,
+SELECT a.name, a.role, NOT a.is_active AS soft_deleted,
        count(*) FILTER (WHERE v.status = 0) AS drafts,
        count(*) FILTER (WHERE v.status = 1) AS active_versions,
        count(*) FILTER (WHERE v.status = 2) AS archived_versions

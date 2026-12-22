@@ -1,14 +1,15 @@
+using Mediator;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Agents.Commands;
 
-public sealed record UpdateAgentDraftCommand(Guid AgentId, Guid VersionId, string Instructions, string Model, decimal Temperature);
+public sealed record UpdateAgentDraftCommand(Guid AgentId, Guid VersionId, string Instructions, string Model, decimal Temperature) : ICommand<AgentSaveResult>;
 
-public sealed class UpdateAgentDraftHandler(IAgentRepository agents, IUnitOfWork work)
+public sealed class UpdateAgentDraftHandler(IAgentRepository agents, IUnitOfWork work) : ICommandHandler<UpdateAgentDraftCommand, AgentSaveResult>
 {
-    public Task<AgentSaveResult> HandleAsync(UpdateAgentDraftCommand command, CancellationToken token = default) => work.ExecuteAsync(async ct =>
+    public async ValueTask<AgentSaveResult> Handle(UpdateAgentDraftCommand command, CancellationToken token) => await work.ExecuteAsync(async ct =>
     {
         var agent = await agents.GetByIdAsync(command.AgentId, ct);
         var version = agent?.Versions.SingleOrDefault(v => v.Id == command.VersionId);

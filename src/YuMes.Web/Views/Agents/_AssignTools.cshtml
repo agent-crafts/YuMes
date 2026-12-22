@@ -1,0 +1,64 @@
+@model YuMes.Application.Agents.Queries.AgentDetails
+@using YuMes.Application.Agents.Queries
+@using YuMes.Domain.Enums
+@using YuMes.Web.ViewModels.Shared
+@{
+    var catalog = (AgentToolAssignmentCatalog)ViewData["AgentToolAssignmentCatalog"]!;
+}
+<shared-modal id="agent-assign-tools" aria-labelledby="agent-assign-tools-title">
+    <form class="studio-form" asp-action="AssignTools" asp-route-id="@Model.Id" method="post" data-agent-save data-agent-tool-assign-form>
+        <partial name="_ModalHeading" model='new ModalModel("agent-assign-tools-title", "Assign tools", "tools")' />
+        <p>Select workspace tools to assign to this agent.</p>
+        <div class="tool-connected-summary">
+            <strong>@Model.Name</strong>
+            <span>@catalog.Tools.Count(t => t.Assigned) tools assigned</span>
+        </div>
+        <div class="studio-field">
+            <label for="agent-assign-type">Tool type</label>
+            <select id="agent-assign-type" data-assign-type>
+                <option value="Mcp" selected="@(catalog.Integrations.Count > 0)">MCP</option>
+                <option value="Native" selected="@(catalog.Integrations.Count == 0)">Native</option>
+            </select>
+        </div>
+        <div class="studio-field" data-assign-integration-field>
+            <label for="agent-assign-integration">Integration</label>
+            <select id="agent-assign-integration" data-assign-integration>
+                @foreach (var integration in catalog.Integrations)
+                {
+                    <option value="@integration.Id">@integration.Name</option>
+                }
+            </select>
+        </div>
+        <div class="tool-discovery-header">
+            <h3 class="tool-discovery-heading">Workspace tools (<span data-assign-visible-count>0</span>)</h3>
+            <input type="search" class="tool-discovery-filter" data-assign-search aria-label="Search tools" placeholder="Search tools…" autocomplete="off" />
+            <label class="tool-discovery-select-all"><input type="checkbox" data-assign-all /> Select all</label>
+        </div>
+        <div class="tool-discovery-list" role="group" aria-label="Workspace tools">
+            @foreach (var option in catalog.Tools)
+            {
+                var tool = option.Tool;
+                <label class="tool-permission-option tool-discovery-option" data-assign-option data-type="@tool.Type" data-integration="@option.IntegrationId">
+                    <span class="tool-discovery-details">
+                        <strong>@tool.DisplayName</strong>
+                        <span class="tool-discovery-name">@(tool.Type == ToolType.Mcp ? "MCP Tool" : "Native Tool")@(tool.IntegrationName is null ? "" : $" · {tool.IntegrationName}")</span>
+                        <span class="tool-discovery-description">@tool.Description</span>
+                        @if (Model.ProjectId.HasValue)
+                        {
+                            <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
+                        }
+                        @if (option.Assigned) { <span class="tool-discovery-name">Already assigned</span> }
+                    </span>
+                    <input type="checkbox" name="toolIds" value="@tool.Id" checked="@option.Assigned" disabled="@option.Assigned" aria-label="Assign @tool.DisplayName" />
+                </label>
+            }
+        </div>
+        <p data-assign-empty hidden role="status">No matching tools.</p>
+        <p>Assignments apply across all projects. Project availability and user permissions remain unchanged.</p>
+        <p class="tool-selection-count" data-assign-count aria-live="polite">0 selected</p>
+        <modal-footer>
+            <button type="button" class="btn" data-agent-tool-assign-close>Cancel</button>
+            <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Assign", "Assigning…") with { Disabled = true })' />
+        </modal-footer>
+    </form>
+</shared-modal>

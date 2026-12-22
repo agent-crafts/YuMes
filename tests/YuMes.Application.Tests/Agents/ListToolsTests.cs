@@ -176,6 +176,8 @@ public class ListToolsTests
         public Task<IReadOnlyList<string>> ListAllowedNamesAsync(Guid agentId, Guid userId, ToolType type, CancellationToken token = default) =>
             Task.FromResult<IReadOnlyList<string>>(tool.Type == type && enabled
                 && tool.IsActive && tool.IsAllowed(agentId) && userId != Guid.Empty && tool.UserPermissions.Any(p => p.Role == UserRole.Owner) ? [tool.Name] : []);
+        public Task<IReadOnlyList<Tool>> ListTrackedByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) =>
+            Task.FromResult<IReadOnlyList<Tool>>(tool.IsActive && ids.Contains(tool.Id) ? [tool] : []);
         public Task<IReadOnlyList<Tool>> ListAsync(CancellationToken token) => Task.FromResult<IReadOnlyList<Tool>>([tool]);
         public Task<Tool?> GetNativeByNameIncludingDeletedAsync(string name, CancellationToken token = default) => throw new NotSupportedException();
         public Task<Tool?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<Tool?>(id == tool.Id ? tool : null);

@@ -7,7 +7,7 @@
 }
 <section class="agent-studio" aria-labelledby="agent-heading">
     <partial name="_AgentToast" />
-    <dialog id="agent-profile-dialog" class="studio-profile-dialog" aria-labelledby="agent-profile-title"></dialog>
+    <shared-modal id="agent-profile-dialog" class="studio-profile-dialog" aria-labelledby="agent-profile-title"></shared-modal>
     @if (ViewData["OpenDraftForm"] is YuMes.Web.ViewModels.Agents.DraftForm draft)
     {
         <div class="panel studio-profile-fallback" data-agent-profile-fallback><partial name="_DraftForm" model="draft" /></div>
@@ -20,7 +20,6 @@
             </div>
         </div>
     </div>
-    @if (Model.Status == AgentStatus.Disabled) { <p class="studio-notice studio-warning">Enable this agent before activating a version.</p> }
     @if (Model.Versions.Count == 0) { <p class="panel studio-empty">No versions yet. Create a draft to get started.</p> }
     <div class="studio-history">
         @foreach (var version in Model.Versions)

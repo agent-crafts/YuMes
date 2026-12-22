@@ -5,6 +5,8 @@
     var canManageProjects = canManageTeam || (Context.Items[YuMes.Web.Authentication.ProjectContextMiddleware.ProjectsKey]
         is IReadOnlyList<YuMes.Domain.Repositories.ProjectSummary> accessible &&
         Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) && accessible.Any(p => p.ProjectManagerId == userId));
+    var isOwner = User.IsInRole("Owner");
+    var selectedProjectId = Context.Items[YuMes.Web.Authentication.ProjectContextMiddleware.SelectedKey] as Guid?;
     var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var sidebarName = AccountName.ForDisplay(User.Identity?.Name);
     var isHome = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase);
@@ -86,12 +88,23 @@
                 <span class="@navLink" role="link" aria-disabled="true" title="Page not yet available">@await Html.PartialAsync("_SidebarIcon", item.Icon)<span>@item.Label</span></span>
             }
         </nav>
-        @if (canManageProjects)
+        @if (User.Identity?.IsAuthenticated == true)
         {
             <div class="pt-[12px]">
                 <div id="project-management-heading" class="navlabel">PROJECT MANAGEMENT</div>
                 <nav aria-labelledby="project-management-heading">
-                    <a asp-controller="Projects" asp-action="Index" class="@navLink" aria-current="@(isProjects ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Projects</span></a>
+                    @if (isOwner)
+                    {
+                        <a asp-controller="Projects" asp-action="Index" class="@navLink" aria-current="@(isProjects ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Projects</span></a>
+                    }
+                    else if (selectedProjectId.HasValue)
+                    {
+                        <a asp-controller="Projects" asp-action="Current" class="@navLink" aria-current="@(isProjects ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Project Details</span></a>
+                    }
+                    else
+                    {
+                        <span class="@navLink" role="link" aria-disabled="true" title="No available projects">@await Html.PartialAsync("_SidebarIcon", "overview")<span>Project Details</span></span>
+                    }
                     @if (canManageTeam)
                     {
                         <a asp-controller="TeamDirectory" asp-action="Index" class="@navLink" aria-current="@(isTeamDirectory ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "users")<span>Teams</span></a>
@@ -104,6 +117,7 @@
             <div class="pt-[12px]">
                 <div id="integration-studio-heading" class="navlabel">AGENT STUDIO</div>
                 <nav aria-labelledby="integration-studio-heading">
+                    <a asp-controller="Agents" asp-action="Index" class="@navLink" aria-current="@(isAgents ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "agents")<span>Agents</span></a>
                     <a asp-controller="Tools" asp-action="Index" class="@navLink" aria-current="@(isTools ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tools")<span>Tools</span></a>
                     <a asp-controller="McpServers" asp-action="Index" class="@navLink" aria-current="@(isIntegrations ? "page" : null)">@await Html.PartialAsync("_SidebarIcon", "tool-mcp")<span>Integrations</span></a>
                 </nav>
@@ -170,7 +184,7 @@
                 {
                     <a asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a><em aria-hidden="true">/</em>
                 }
-                @if (ViewData["ShowProjectsBreadcrumb"] is true)
+                @if (ViewData["ShowProjectsBreadcrumb"] is true && isOwner)
                 {
                     <a asp-controller="Projects" asp-action="Index" asp-route-id="">Projects</a><em aria-hidden="true">/</em>
                 }
@@ -204,7 +218,7 @@
             <a asp-controller="TeamDirectory" asp-action="Index" aria-current="@(isTeamDirectory ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "directory")</span><span>Team</span></a>
             }
             <button type="button" class="mobile-approvals" disabled aria-label="Approvals (coming soon)"><span class="mobile-approval-circle">@await Html.PartialAsync("_SidebarIcon", "approvals")<span class="mobile-approval-badge" aria-hidden="true">0</span></span><span>Approvals</span></button>
-            @if (User.IsInRole("Owner"))
+            @if (canManageProjects)
             {
                 <a asp-controller="Agents" asp-action="Index" aria-current="@(isAgents ? "page" : null)"><span class="mobile-tab-icon">@await Html.PartialAsync("_SidebarIcon", "agents")</span><span>Agents</span></a>
             }

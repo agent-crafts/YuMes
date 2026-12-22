@@ -1,0 +1,22 @@
+<section class="studio-profile-stack agent-telemetry-preview" data-agent-preview="usage" aria-labelledby="agent-usage-heading">
+    <section class="panel studio-profile-panel">
+        <div class="studio-profile-panel-heading">
+            <div class="studio-profile-heading-copy">
+                <h2 id="agent-usage-heading">Usage</h2>
+                <p>Explore agent consumption, performance and resource usage.</p>
+            </div>
+            <span class="studio-pill" data-status="Draft">Demo data</span>
+        </div>
+        @await Html.PartialAsync("_AgentUsageFilters", "usage")
+        <div class="agent-preview-tabs" role="group" aria-label="Usage sections">
+            <button type="button" class="btn" data-usage-section="overview" aria-pressed="true">Overview</button>
+            <button type="button" class="btn" data-usage-section="trends" aria-pressed="false">Trends</button>
+            <button type="button" class="btn" data-usage-section="tools" aria-pressed="false">Tools</button>
+            <button type="button" class="btn" data-usage-section="models" aria-pressed="false">Models</button>
+            <button type="button" class="btn" data-usage-section="skills" aria-pressed="false">Skills</button>
+            <button type="button" class="btn" data-usage-section="projects" aria-pressed="false">Projects</button>
+        </div>
+    </section>
+    <div data-preview-content aria-live="polite"><p>Loading demo usage…</p></div>
+    <noscript><p class="studio-notice studio-warning">Enable JavaScript to explore this demo.</p></noscript>
+</section>

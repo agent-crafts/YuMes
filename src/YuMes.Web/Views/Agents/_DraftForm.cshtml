@@ -14,13 +14,13 @@
         <input type="hidden" name="sourceVersionId" value="@sourceId" />
     }
     <div class="studio-dialog-heading">
-        <h2 id="agent-profile-title">@title</h2>
+        <partial name="_ModalHeading" model='new ModalModel("agent-profile-title", title, "edit")' />
         <p class="studio-help">Saving this draft won’t affect the active version.</p>
     </div>
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <partial name="_DraftFields" model="Model" />
-    <div class="studio-footer">
+    <modal-footer>
         <a class="btn" asp-action="Versions" asp-route-id="@id" data-close-agent-dialog>Cancel</a>
-        <button class="btn primary" type="submit"><partial name="_SaveButtonIndicator" /> Save draft</button>
-    </div>
+        <partial name="_ActionButton" model='(ActionButtonModel.Save() with { Label = "Save draft" })' />
+    </modal-footer>
 </form>

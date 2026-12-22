@@ -14,7 +14,10 @@
 }
 <section class="panel studio-profile-panel studio-roster" data-mcp-tools-panel>
             <div class="studio-profile-panel-heading">
-                <div><h2>Tools</h2><p class="studio-card-role">@tools.Count imported</p></div>
+                <div class="studio-profile-heading-copy"><h2>Tools</h2>
+                    <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Manage tool availability for {project.Name}. Changes do not affect other projects.")</p>
+                    <p class="studio-card-role">@tools.Count imported</p>
+                </div>
                 @if (owner)
                 {
                 <form asp-controller="McpServers" asp-action="DiscoverTools" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit data-mcp-discover-trigger data-mcp-inline="discover" data-mcp-button-loading="Discovering…">
@@ -22,7 +25,7 @@
                 </form>
                 }
             </div>
-            <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Manage tool availability for {project.Name}. Changes do not affect other projects.")</p>
+            
             @if (project is not null && !canManageStatus)
             {
                 <p>Enable the integration for this project to change tool availability.</p>
@@ -113,6 +116,9 @@
                                 <span class="studio-pill" data-status="@status">@(status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
                             }
                             <div class="studio-card-footer">
+                                <div class="mcp-card-badges">
+                                    <span class="studio-model-badge" title="Agents assigned to this tool in the workspace catalog">Agents: @detail.Permissions.Select(p => p.AgentId).Distinct().Count()</span>
+                                </div>
                                 <div class="studio-card-actions">
                                     @if (canManageStatus)
                                     {

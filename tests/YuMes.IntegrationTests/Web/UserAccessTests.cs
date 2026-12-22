@@ -21,10 +21,10 @@ public class UserAccessTests
     [InlineData("Guest", "/settings/users", HttpStatusCode.Redirect)]
     [InlineData("User", "/settings/users", HttpStatusCode.Forbidden)]
     [InlineData("User", "/Projects", HttpStatusCode.Forbidden)]
-    [InlineData("ProjectManager", "/Projects", HttpStatusCode.OK)]
+    [InlineData("ProjectManager", "/Projects", HttpStatusCode.Forbidden)]
     [InlineData("ProjectManager", "/Projects/Profile/22222222-2222-2222-2222-222222222222", HttpStatusCode.NotFound)]
     [InlineData("ProjectManager", "/settings/users", HttpStatusCode.Forbidden)]
-    [InlineData("ProjectManager", "/studio/agents", HttpStatusCode.Forbidden)]
+    [InlineData("ProjectManager", "/studio/agents", HttpStatusCode.OK)]
     [InlineData("Owner", "/settings/users", HttpStatusCode.OK)]
     [InlineData("Inactive", "/settings/users", HttpStatusCode.Redirect)]
     [InlineData("Guest", "/", HttpStatusCode.Redirect)]
@@ -46,7 +46,7 @@ public class UserAccessTests
         if (scenario == "Inactive") account.Deactivate();
         if (scenario == "Owner") account.SyncGoogleProfile(account.GoogleSubject, account.Email, account.DisplayName, "https://lh3.googleusercontent.com/directory-avatar");
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => { services.AddScoped<IProjectRepository, TestProjects>(); services.AddScoped<ITeamDirectoryRepository, TestTeamDirectory>(); services.AddScoped<IUserRepository>(_ => new DirectoryStub(account)); }));
+            builder.ConfigureServices(services => { services.AddScoped<IProjectRepository, TestProjects>(); services.AddScoped<ITeamDirectoryRepository, TestTeamDirectory>(); services.AddSingleton<IAgentRepository>(new AgentManagementTests.AgentsStub()); services.AddScoped<IUserRepository>(_ => new DirectoryStub(account)); }));
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         if (scenario != "Guest")
         {
@@ -102,13 +102,13 @@ public class UserAccessTests
                 ? new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations", "Projects", "Teams",
                     "Agents", "Skills", "Tools", "Integrations", "Workflows", "Knowledge", "Users", "Departments",
                     "Roles &amp; Permissions", "Audit Logs", "Models" }
-                : new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations" };
+                : new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations", "Project Details" };
             Assert.Equal(expectedLabels, labels);
             var headings = System.Text.RegularExpressions.Regex.Matches(navigation, @"class=""navlabel"">([^<]+)</div>")
                 .Select(match => match.Groups[1].Value).ToArray();
             Assert.Equal(scenario == "Owner"
                 ? new[] { "WORKSPACE", "PROJECT MANAGEMENT", "AGENT STUDIO", "ADMINISTRATION", "SETTINGS" }
-                : new[] { "WORKSPACE" }, headings);
+                : new[] { "WORKSPACE", "PROJECT MANAGEMENT" }, headings);
             var unavailable = System.Text.RegularExpressions.Regex.Matches(navigation, "aria-disabled=\"true\"").Count;
             Assert.Equal(scenario == "Owner" ? 10 : 4, unavailable);
             Assert.Equal(scenario == "Owner", sidebar[0].Contains("href=\"/settings/users\""));

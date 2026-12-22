@@ -1,20 +1,25 @@
+using Mediator;
 using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Playground;
 using YuMes.Agentic.Core;
 using YuMes.Application.Tools;
-using YuMes.Application.Agents.Queries;
+using YuMes.Domain.Repositories;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Commands;
 
+public sealed record RunAgentPlaygroundCommand(Guid AgentId, string? Prompt, IReadOnlyList<AgentConversationTurn> History,
+    Guid? ConversationVersion) : ICommand<PlaygroundResult>;
+
 public sealed record PlaygroundResult(PlaygroundResultStatus Status, string? Output = null, Guid? ActiveVersionId = null);
 
-public sealed class RunAgentPlaygroundHandler(GetAgentHandler getAgent, IAgentRunner runtime,
-    AuthorizedToolProvider toolProvider, IApplicationContext context)
+public sealed class RunAgentPlaygroundHandler(IAgentRepository agents, IAgentRunner runtime,
+    AuthorizedToolProvider toolProvider, IApplicationContext context, IProjectAgentRepository projectAgents) : ICommandHandler<RunAgentPlaygroundCommand, PlaygroundResult>
 {
-    public async Task<PlaygroundResult> HandleAsync(Guid id, string? prompt, IReadOnlyList<AgentConversationTurn> history, Guid? conversationVersion, CancellationToken token)
+    public async ValueTask<PlaygroundResult> Handle(RunAgentPlaygroundCommand command, CancellationToken token)
     {
+        var (id, prompt, history, conversationVersion) = command;
         if (string.IsNullOrWhiteSpace(prompt) || prompt.Length > 12000)
             return new(PlaygroundResultStatus.InvalidInput);
 
@@ -23,13 +28,15 @@ public sealed class RunAgentPlaygroundHandler(GetAgentHandler getAgent, IAgentRu
             || history.Sum(t => (long)t.User.Length + t.Assistant.Length) > 128000)
             return new(PlaygroundResultStatus.InvalidInput);
 
-        var agent = await getAgent.HandleAsync(id, token);
+        var agent = await agents.GetByIdAsync(id, token);
         if (agent is null)
             return new(PlaygroundResultStatus.NotFound);
 
         var version = agent.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
 
-        if (agent.Status != AgentStatus.Active || version is null
+        if (context.ProjectId is not Guid projectId || context.UserId is not Guid userId
+            || !await projectAgents.IsEnabledForUserAsync(projectId, agent.Id, userId, token)
+            || version is null
             || !version.HasConfiguredModel || string.IsNullOrWhiteSpace(version.Instructions))
             return new(PlaygroundResultStatus.Unavailable);
 
@@ -38,7 +45,6 @@ public sealed class RunAgentPlaygroundHandler(GetAgentHandler getAgent, IAgentRu
 
         var instructions = PlaygroundInstructions.Compose(version.Instructions);
 
-        var userId = context.UserId ?? Guid.Empty;
         var tools = await toolProvider.ResolveAsync(agent.Id, userId, token);
 
         var result = await runtime.RunAsync(new AgentRunRequest

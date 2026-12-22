@@ -48,7 +48,7 @@
                         }
                         <div class="studio-card-footer">
                             <div class="mcp-card-badges">
-                                <span class="studio-model-badge" title="Transport">Streamable HTTP</span>
+                                <span class="studio-model-badge" title="Transport">Transport: Streamable HTTP</span>
                                 @if (projectId.HasValue && server.AuthenticationType != YuMes.Domain.Enums.McpAuthenticationType.None)
                                 {
                                     var credential = credentials.GetValueOrDefault(server.Id) ?? new YuMes.Domain.Repositories.ProjectMcpServerItem(server.Id, server.Name, server.Icon, false, "", server.AuthenticationType, false, null);

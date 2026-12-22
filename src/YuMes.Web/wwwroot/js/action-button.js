@@ -28,7 +28,7 @@
     window.YuMesActionButton = { start, stop };
     document.addEventListener('submit', event => {
         const form = event.target;
-        if (event.defaultPrevented || form.matches('[data-mcp-submit], [data-confirmation-save], [data-mcp-credential-form]')) return;
+        if (event.defaultPrevented || form.matches('[data-mcp-submit], [data-confirmation-save], [data-mcp-credential-form], [data-access-save], [data-agent-save], [data-tool-save]')) return;
         const button = event.submitter;
         if (button?.matches('[data-action-button]')) start(button);
     });

@@ -26,6 +26,6 @@ internal sealed class AgentVersionConfiguration : BaseEntityConfiguration<AgentV
         builder.Property(v => v.ActivatedAtUtc).HasColumnName("activated_at_utc");
         builder.HasIndex(v => new { v.AgentId, v.VersionNumber }).IsUnique().HasDatabaseName("ux_agent_versions_number");
         builder.HasIndex(v => v.AgentId).IsUnique().HasFilter("status = 1").HasDatabaseName("one_active_version_per_agent");
-        builder.HasQueryFilter(v => v.Agent.DeletedAtUtc == null);
+        builder.HasQueryFilter(v => v.Agent.IsActive);
     }
 }

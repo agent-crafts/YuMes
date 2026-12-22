@@ -8,9 +8,26 @@ namespace YuMes.Infrastructure.Repositories;
 
 internal sealed class AgentRepository(YuMesDbContext context) : GenericRepository<Agent>(context), IAgentRepository
 {
+    public async Task<IReadOnlyList<ProjectAgentSummary>> ListForProjectAsync(Guid projectId, CancellationToken token) =>
+        await context.Agents.AsNoTracking().OrderBy(a => a.Name).ThenBy(a => a.Id)
+            .Select(a => new ProjectAgentSummary(a.Id, a.Name, a.Role,
+                context.ProjectAgents.Where(p => p.ProjectId == projectId && p.AgentId == a.Id)
+                    .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled,
+                a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
+                context.Tools.Count(t => t.Permissions.Any(p => p.AgentId == a.Id)
+                    && context.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
+                    && (t.Type == ToolType.Native || (t.Type == ToolType.Mcp
+                        && context.Set<McpTool>().Any(m => m.ToolId == t.Id
+                            && context.Set<McpServer>().Any(s => s.Id == m.McpServerId && s.IsActive)
+                            && context.ProjectMcpServers.Any(i => i.ProjectId == projectId && i.McpServerId == m.McpServerId && i.IsEnabled))))),
+                a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault()))
+            .ToListAsync(token);
+
     public async Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) =>
         await context.Agents.AsNoTracking().OrderBy(a => a.Name).ThenBy(a => a.Id)
-            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, a.Status,
+            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, context.ProjectAgents
+                    .Where(p => p.ProjectId == context.CurrentProjectId && p.AgentId == a.Id)
+                    .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled,
                 a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
                 a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault(), a.Description))
             .ToListAsync(token);
@@ -21,9 +38,11 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
         var term = query.Trim().ToLowerInvariant();
         var roles = Enum.GetValues<AgentRole>().Where(role => role.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) || role.GetDisplayName().Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
         return await context.Agents.AsNoTracking()
-            .Where(a => a.Status == AgentStatus.Active && (a.Name.ToLower().Contains(term) || roles.Contains(a.Role)))
+            .Where(a => a.Name.ToLower().Contains(term) || roles.Contains(a.Role))
             .OrderBy(a => a.Name).ThenBy(a => a.Id).Take(30)
-            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, a.Status, null, null, a.Description))
+            .Select(a => new AgentSummary(a.Id, a.Name, a.Role, context.ProjectAgents
+                    .Where(p => p.ProjectId == context.CurrentProjectId && p.AgentId == a.Id)
+                    .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled, null, null, a.Description))
             .ToListAsync(token);
     }
 

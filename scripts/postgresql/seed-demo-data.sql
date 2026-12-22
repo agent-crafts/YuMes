@@ -1,7 +1,7 @@
 -- Fictional operating-workspace fixtures for an isolated, migrated development database.
 -- Project delivery narratives and duty states are illustrative, not execution or deployment evidence.
 -- No real identities, owner changes, or execution history. Do not run against production.
--- Requires initProjectTools. Existing fixture records are not overwritten.
+-- Requires all initialization migrations. Existing fixture records are not overwritten.
 BEGIN;
 
 INSERT INTO users (id, google_subject, display_name, email, role, is_active, created_at_utc)
@@ -47,9 +47,9 @@ WHERE mod(u.n+p.n,5) IN (0,1)
 ON CONFLICT DO NOTHING;
 
 -- AgentRole: ProductManager=8, Designer=9, SoftwareEngineer=10,
--- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13. Active=0.
-INSERT INTO agents (id,name,description,role,status,created_at_utc,updated_at_utc)
-SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,0,
+-- QaEngineer=11, DevOpsEngineer=12, SecurityAnalyst=13.
+INSERT INTO agents (id,name,description,role,is_active,created_at_utc,updated_at_utc)
+SELECT md5('yumes-workspace-agent-' || n)::uuid,'' || name,description,role,true,
        now() - interval '5 months' + n * interval '3 days',now() - n * interval '1 day'
 FROM (VALUES
 (1,'Product Manager','Defines product goals, priorities, and acceptance criteria.',8),
@@ -130,17 +130,31 @@ JOIN departments d ON d.id=md5('yumes-workspace-department-' || s.department_num
 JOIN team_members lead ON lead.id=md5('yumes-workspace-team-' || p.n || '-1')::uuid AND lead.project_id=p.id AND lead.is_active
 ON CONFLICT DO NOTHING;
 
+-- Enable only the synthetic agents assigned to the six synthetic teams.
+INSERT INTO project_agents (id, project_id, agent_id, status, created_at_utc)
+SELECT DISTINCT md5('yumes-workspace-project-agent-' || m.project_id::text || '-' || m.agent_id::text)::uuid,
+       m.project_id, m.agent_id, 0, transaction_timestamp()
+FROM team_members m
+JOIN projects p ON p.id = m.project_id AND p.is_active
+JOIN agents a ON a.id = m.agent_id AND a.is_active
+WHERE m.is_active
+  AND m.project_id IN (SELECT md5('yumes-workspace-project-' || n)::uuid FROM generate_series(1,6) n)
+  AND m.agent_id IN (SELECT md5('yumes-workspace-agent-' || n)::uuid FROM generate_series(1,20) n)
+  AND m.id IN (SELECT md5('yumes-workspace-team-' || p || '-' || s)::uuid
+               FROM generate_series(1,6) p CROSS JOIN generate_series(1,9) s)
+ON CONFLICT DO NOTHING;
+
 -- Native tool catalog: Native=0. Preserve existing catalog settings.
-INSERT INTO tools (id, name, display_name, description, type, created_at_utc, input_schema)
+INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
 VALUES ('e5c726a3-83df-49f0-82c1-fd2f97a1b501', 'list_engineering_agents',
         'List Engineering Agents',
-        'Lists configured YuMes agents with their IDs, names, roles, descriptions and configuration status. Does not indicate duty or workload availability.',
-        0, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
+        'Lists configured YuMes agents with their IDs, names, roles, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
+        0, true, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
 ON CONFLICT DO NOTHING;
 
 -- Populate the known parameterless native tool snapshot without changing permissions or status.
 UPDATE tools SET input_schema = '{"type":"object","properties":{}}'::jsonb
-WHERE name = 'list_engineering_agents' AND type = 0 AND deleted_at_utc IS NULL AND input_schema IS NULL;
+WHERE name = 'list_engineering_agents' AND type = 0 AND is_active AND input_schema IS NULL;
 
 -- Enable only the synthetic tool in the six synthetic projects; preserve existing project settings.
 INSERT INTO project_tools (id, project_id, tool_id, status, created_at_utc)
@@ -148,7 +162,7 @@ SELECT md5('yumes-workspace-project-tool-' || p.id::text || '-' || t.id::text)::
        p.id, t.id, 0, CURRENT_TIMESTAMP
 FROM generate_series(1,6) n
 JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid AND p.is_active
-JOIN tools t ON t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501' AND t.type = 0 AND t.deleted_at_utc IS NULL
+JOIN tools t ON t.id = 'e5c726a3-83df-49f0-82c1-fd2f97a1b501' AND t.type = 0 AND t.is_active
 ON CONFLICT DO NOTHING;
 
 -- Assign only the two fixture software engineers responsible for architecture; never grant access to real agents.
@@ -158,7 +172,7 @@ SELECT md5('yumes-workspace-agent-tool-' || a.id::text || '-' || t.id::text)::uu
 FROM (VALUES (5), (13)) fixture(n)
 JOIN agents a ON a.id = md5('yumes-workspace-agent-' || fixture.n)::uuid
 JOIN tools t ON t.name = 'list_engineering_agents' AND t.type = 0
-WHERE a.role = 10 AND a.deleted_at_utc IS NULL AND t.deleted_at_utc IS NULL
+WHERE a.role = 10 AND a.is_active AND t.is_active
 ON CONFLICT DO NOTHING;
 
 -- User-role permissions remain explicit; no automatic grants.

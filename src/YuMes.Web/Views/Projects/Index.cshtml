@@ -1,5 +1,8 @@
 @model IReadOnlyList<YuMes.Domain.Repositories.ProjectSummary>
-@{ ViewData["Title"] = "Projects"; }
+@{
+    ViewData["Title"] = "Projects";
+    var badges = ViewData["ProjectCardBadges"] as IReadOnlyDictionary<Guid, (int Agents, int Integrations, string Models)>;
+}
 <section class="agent-studio" aria-labelledby="projects-heading">
     <div class="panel studio-roster-header">
         <div class="panelhead flex-wrap border-0">
@@ -53,6 +56,14 @@
                             <div><h3><a asp-action="Profile" asp-route-id="@project.Id">@project.Name</a></h3><p>@project.Description</p></div>
                         </div>
                         <div class="studio-card-footer">
+                            @if (badges is not null && badges.TryGetValue(project.Id, out var summary))
+                            {
+                                <div class="mcp-card-badges">
+                                    <span class="studio-model-badge">Agents: @summary.Agents</span>
+                                    <span class="studio-model-badge">Integrations: @summary.Integrations</span>
+                                    <span class="studio-model-badge" style="overflow-wrap: anywhere">@(string.IsNullOrEmpty(summary.Models) ? "Models: None" : $"Models: {summary.Models}")</span>
+                                </div>
+                            }
                             <div class="studio-card-actions"><a class="btn studio-icon-button" asp-action="Profile" asp-route-id="@project.Id" aria-label="View project" title="View project">@await Html.PartialAsync("_SidebarIcon", "eye")</a></div>
                         </div>
                     </li>

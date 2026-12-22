@@ -46,18 +46,18 @@ public class AgentRepositoryTests
         Assert.Null(draftSummary.ActiveVersionNumber);
         Assert.Null(draftSummary.ActiveModel);
         var loaded = Assert.IsType<Agent>(await repository.GetByIdAsync(agent.Id, default));
-        loaded.Update(loaded.Name, AgentRole.ProductManager, "Review the plan.", AgentStatus.Disabled);
+        loaded.Update(loaded.Name, AgentRole.ProductManager, "Review the plan.");
         Assert.Equal(AgentSaveResult.Saved, await SaveAsync());
         db.ChangeTracker.Clear();
         loaded = Assert.IsType<Agent>(await repository.GetByIdAsync(agent.Id, default));
-        Assert.Equal(AgentStatus.Disabled, loaded.Status);
+        Assert.True(loaded.IsActive);
         Assert.True(await repository.ExistAllAsync([agent.Id]));
         Assert.Equal(AgentRole.ProductManager, loaded.Role);
         Assert.Equal("Review the plan.", loaded.Description);
         Assert.Equal("Review the plan.", Assert.Single(await repository.ListAsync(default), a => a.Id == agent.Id).Description);
         Assert.Equal("Draft a plan.", Assert.Single(loaded.Versions).Instructions);
         Assert.Equal(8, Assert.Single(await db.Database.SqlQuery<int>($"SELECT role FROM agents WHERE id = {agent.Id}").ToListAsync()));
-        Assert.Equal(1, Assert.Single(await db.Database.SqlQuery<int>($"SELECT status FROM agents WHERE id = {agent.Id}").ToListAsync()));
+        Assert.True(Assert.Single(await db.Database.SqlQuery<bool>($"SELECT is_active FROM agents WHERE id = {agent.Id}").ToListAsync()));
         Assert.Equal(0, Assert.Single(await db.Database.SqlQuery<int>($"SELECT status FROM agent_versions WHERE agent_id = {agent.Id}").ToListAsync()));
 
         loaded.SoftDelete();
@@ -67,7 +67,7 @@ public class AgentRepositoryTests
         Assert.False(await repository.ExistAllAsync([agent.Id]));
         Assert.DoesNotContain(await repository.ListAsync(default), a => a.Id == agent.Id);
         var retained = await db.Agents.IgnoreQueryFilters().SingleAsync(a => a.Id == agent.Id);
-        Assert.NotNull(retained.DeletedAtUtc);
+        Assert.False(retained.IsActive);
         Assert.Null(await db.AgentVersions.SingleOrDefaultAsync(v => v.AgentId == agent.Id));
         Assert.NotNull(await db.AgentVersions.IgnoreQueryFilters().SingleOrDefaultAsync(v => v.AgentId == agent.Id));
         Assert.Equal(AgentSaveResult.Saved, await AddAsync(Agent.Create(agent.Name, AgentRole.ProductManager, null), default));
@@ -100,12 +100,12 @@ public class AgentRepositoryTests
         {
             Assert.Equal(AgentSaveResult.Saved, await AddAsync(agent, default));
             db.ChangeTracker.Clear();
-            Assert.Equal(AgentSaveResult.Saved, await activate.HandleAsync(new(agent.Id, first.Id, agent.Name)));
+            Assert.Equal(AgentSaveResult.Saved, await activate.Handle(new(agent.Id, first.Id, agent.Name), default));
             db.ChangeTracker.Clear();
-            Assert.Equal(AgentSaveResult.Saved, await addDraft.HandleAsync(new(agent.Id, "Second", "replacement-model", 0.25m)));
+            Assert.Equal(AgentSaveResult.Saved, await addDraft.Handle(new(agent.Id, "Second", "replacement-model", 0.25m), default));
             db.ChangeTracker.Clear();
             var second = await db.AgentVersions.SingleAsync(v => v.AgentId == agent.Id && v.VersionNumber == 2);
-            Assert.Equal(AgentSaveResult.Saved, await activate.HandleAsync(new(agent.Id, second.Id, agent.Name)));
+            Assert.Equal(AgentSaveResult.Saved, await activate.Handle(new(agent.Id, second.Id, agent.Name), default));
             db.ChangeTracker.Clear();
             var versions = await db.AgentVersions.Where(v => v.AgentId == agent.Id).OrderBy(v => v.VersionNumber).ToListAsync();
             Assert.Collection(versions, v => Assert.Equal(AgentVersionStatus.Archived, v.Status), v => Assert.Equal(AgentVersionStatus.Active, v.Status));
@@ -117,7 +117,7 @@ public class AgentRepositoryTests
 
             var firstPublishedAt = versions[0].ActivatedAtUtc;
             db.ChangeTracker.Clear();
-            Assert.Equal(AgentSaveResult.Saved, await activate.HandleAsync(new(agent.Id, first.Id, agent.Name)));
+            Assert.Equal(AgentSaveResult.Saved, await activate.Handle(new(agent.Id, first.Id, agent.Name), default));
             db.ChangeTracker.Clear();
             var restored = await db.AgentVersions.Where(v => v.AgentId == agent.Id).OrderBy(v => v.VersionNumber).ToListAsync();
             Assert.Collection(restored, v => Assert.Equal(AgentVersionStatus.Active, v.Status), v => Assert.Equal(AgentVersionStatus.Archived, v.Status));

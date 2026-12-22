@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Projects.Commands;
 using Mediator;
+using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.ProjectMcpServers.Queries;
 using YuMes.Application.Projects.Queries;
 using YuMes.Application.Users.Queries;
@@ -12,16 +13,34 @@ using YuMes.Web.Authentication;
 
 namespace YuMes.Web.Controllers;
 
-[Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
+[Authorize]
 [AutoValidateAntiforgeryToken]
 public sealed class ProjectsController(IApplicationContext application, CheckProjectManagementHandler assignment) : Controller
 {
     [HttpGet]
-    public IActionResult Index()
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    public async Task<IActionResult> Index([FromServices] ISender sender, CancellationToken token)
     {
         var projects = HttpContext.Items[ProjectContextMiddleware.ProjectsKey] as IReadOnlyList<ProjectSummary> ?? [];
-        return View(User.IsInRole("Owner") ? projects : projects.Where(p => p.ProjectManagerId == application.UserId).ToArray());
+        var badges = new Dictionary<Guid, (int Agents, int Integrations, string Models)>();
+        foreach (var project in projects)
+        {
+            var agents = await sender.Send(new ListProjectAgentsQuery(project.Id, true), token);
+            var integrations = await sender.Send(new ListProjectMcpServersQuery(project.Id, true), token);
+            if (agents is null || integrations is null) continue;
+            var enabledAgents = agents.Where(a => a.Status == AgentStatus.Active).ToArray();
+            var models = enabledAgents.Select(a => a.ActiveModel).OfType<string>()
+                .Where(m => !string.IsNullOrWhiteSpace(m)).Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(m => m, StringComparer.OrdinalIgnoreCase);
+            badges[project.Id] = (enabledAgents.Length, integrations.Items.Count(i => i.IsEnabled), string.Join(", ", models));
+        }
+        ViewData["ProjectCardBadges"] = badges;
+        return View(projects);
     }
+
+    [HttpGet]
+    public IActionResult Current() => HttpContext.Items[ProjectContextMiddleware.SelectedKey] is Guid id
+        ? RedirectToAction(nameof(Profile), new { id }) : Forbid();
 
     private Task<bool> CanManageAsync(Guid id, CancellationToken token) =>
         User.IsInRole("Owner") ? Task.FromResult(true) :
@@ -30,19 +49,31 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     [HttpGet]
     public async Task<IActionResult> Profile(Guid id, [FromServices] GetProjectHandler project,
         [FromServices] ListProjectMembersHandler members, [FromServices] ListUsersHandler users,
-        [FromServices] ISender sender, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
+        [FromServices] ISender sender, [FromServices] IAgentRepository agentRepository,
+        [FromServices] IProjectMcpServerRepository integrationRepository, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
     {
         if (id == Guid.Empty || page < 1) return BadRequest();
-        if (!await CanManageAsync(id, token)) return NotFound();
+        var canManage = await CanManageAsync(id, token);
+        if (!canManage && (HttpContext.Items[ProjectContextMiddleware.ProjectsKey] is not IReadOnlyList<ProjectSummary> accessible || !accessible.Any(p => p.Id == id))) return NotFound();
+        ViewData["CanManageProject"] = canManage;
+        assignMembers = assignMembers && canManage;
         var item = await project.HandleAsync(id, token);
         if (item is null) return NotFound();
         var assigned = await members.HandleAsync(id, token);
-        var candidates = assignMembers && !string.IsNullOrWhiteSpace(search)
+        var candidates = canManage
             ? await users.HandleAsync(search.Trim(), UserSort.Account, false, page, token, unassignedToProjectId: id)
             : null;
         ViewData["OpenAssignMembers"] = assignMembers;
+        if (!canManage)
+        {
+            ViewData["ProjectAgents"] = await agentRepository.ListForProjectAsync(id, token);
+            return View(new ProjectProfileViewModel(item, assigned, null, await integrationRepository.ListAsync(id, token)));
+        }
         var integrations = await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token);
         if (integrations is null) return NotFound();
+        var agents = await sender.Send(new ListProjectAgentsQuery(id, User.IsInRole("Owner")), token);
+        if (agents is null) return NotFound();
+        ViewData["ProjectAgents"] = agents;
         return View(new ProjectProfileViewModel(item, assigned, candidates, integrations.Items));
     }
 
@@ -52,6 +83,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         SaveAsync(form, () => handler.HandleAsync(new(form.Name, form.Description, form.LogoUrl), token), "Project created successfully.");
 
     [HttpPost]
+    [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
     public async Task<IActionResult> Edit(Guid id, [FromForm] ProjectForm form, [FromServices] UpdateProjectHandler handler, CancellationToken token)
     {
         if (id == Guid.Empty) return BadRequest();
@@ -65,6 +97,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         id == Guid.Empty ? BadRequest() : Notice(await handler.HandleAsync(new(id, confirmationName), token), "Project deleted successfully.");
 
     [HttpPost]
+    [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
     public async Task<IActionResult> Assign(Guid id, Guid userId, [FromServices] AssignProjectMemberHandler handler, CancellationToken token,
         string search = "", int page = 1, UserRole role = UserRole.User)
     {
@@ -78,6 +111,29 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     }
 
     [HttpPost]
+    [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
+    public async Task<IActionResult> AssignMembers(Guid id, [FromForm] Guid[] userIds, [FromForm] UserRole[] roles,
+        [FromServices] AssignProjectMemberHandler handler, CancellationToken token)
+    {
+        if (!ModelState.IsValid || id == Guid.Empty || userIds is null || roles is null ||
+            userIds.Length == 0 || userIds.Length != roles.Length ||
+            userIds.Any(userId => userId == Guid.Empty) || userIds.Distinct().Count() != userIds.Length ||
+            roles.Any(role => role != UserRole.User && role != UserRole.ProjectManager) ||
+            roles.Count(role => role == UserRole.ProjectManager) > 1) return BadRequest();
+        if (!await CanManageAsync(id, token)) return NotFound();
+        if (roles.Contains(UserRole.ProjectManager) && !User.IsInRole("Owner")) return Forbid();
+        var assignments = userIds.Zip(roles, (userId, role) => (UserId: userId, Role: role))
+            .OrderBy(item => item.Role == UserRole.ProjectManager).ToArray();
+        var saved = 0;
+        foreach (var item in assignments)
+        {
+            var result = await handler.HandleAsync(new(id, item.UserId, item.Role), token);
+            if (result == ProjectSaveResult.Saved) saved++;
+        }
+        return Message(saved == assignments.Length ? "Members assigned." : $"{saved} of {assignments.Length} members assigned. Reload and retry the remaining accounts.", saved != assignments.Length, id, "members");
+    }
+
+    [HttpPost]
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     public async Task<IActionResult> ChangeRole(Guid id, Guid userId, UserRole role,
         [FromServices] AssignProjectMemberHandler handler, CancellationToken token)
@@ -87,6 +143,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     }
 
     [HttpPost]
+    [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
     public async Task<IActionResult> Remove(Guid id, Guid userId, [FromForm] string? confirmationName, [FromServices] RemoveProjectMemberHandler handler, CancellationToken token)
     {
         if (id == Guid.Empty || userId == Guid.Empty) return BadRequest();
@@ -128,6 +185,6 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     {
         TempData["ProjectNotice"] = message;
         TempData["ProjectNoticeError"] = error;
-        return id.HasValue ? RedirectToAction(nameof(Profile), new { id, tab }) : RedirectToAction(nameof(Index));
+        return id.HasValue ? RedirectToAction(nameof(Profile), new { id, tab }) : RedirectToAction(User.IsInRole("Owner") ? nameof(Index) : nameof(Current));
     }
 }
