@@ -187,7 +187,7 @@ public sealed class AgentsController(ISender sender) : Controller
     public async Task<IActionResult> Create([FromForm] AgentForm form, CancellationToken token)
     {
         if (!ModelState.IsValid) return await ShowProfileAsync(form, token);
-        var result = await sender.Send(new CreateAgentCommand(form.Name, form.Role!.Value, form.Description, form.DepartmentId!.Value), token);
+        var result = await sender.Send(new CreateAgentCommand(form.Name, form.Description, form.DepartmentId!.Value), token);
         return await ProfileResultAsync(result, form, "Agent added.", token);
     }
 
@@ -198,7 +198,7 @@ public sealed class AgentsController(ISender sender) : Controller
         var agent = await sender.Send(new GetAgentQuery(id), token);
         if (agent is null) return NotFound();
         ViewData["AgentId"] = id;
-        return await ShowProfileAsync(new AgentForm { Name = agent.Name, Role = agent.Role, Description = agent.Description, DepartmentId = agent.DepartmentId }, token, agent);
+        return await ShowProfileAsync(new AgentForm { Name = agent.Name, Description = agent.Description, DepartmentId = agent.DepartmentId }, token, agent);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -208,7 +208,7 @@ public sealed class AgentsController(ISender sender) : Controller
         ViewData["AgentId"] = id;
         if (!ModelState.IsValid)
             return await sender.Send(new GetAgentQuery(id), token) is { } agent ? await ShowProfileAsync(form, token, agent) : NotFound();
-        var result = await sender.Send(new UpdateAgentCommand(id, form.Name, form.Role!.Value, form.Description, form.DepartmentId!.Value), token);
+        var result = await sender.Send(new UpdateAgentCommand(id, form.Name, form.Description, form.DepartmentId!.Value), token);
         return await ProfileResultAsync(result, form, "Agent updated.", token, id);
     }
 

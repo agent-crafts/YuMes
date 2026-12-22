@@ -12,8 +12,6 @@ public sealed class AgentForm
     [Required, StringLength(Agent.NameLimit), RegularExpression(@"[^\x00]*")]
     public string Name { get; set; } = "";
 
-    [Required, EnumDataType(typeof(AgentRole))]
-    public AgentRole? Role { get; set; }
 
     [StringLength(Agent.DescriptionLimit), RegularExpression(@"[^\x00]*")]
     public string? Description { get; set; }

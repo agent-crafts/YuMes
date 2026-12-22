@@ -1,13 +1,9 @@
 @model YuMes.Application.Agents.Queries.AgentDetails
 @using YuMes.Domain.Enums
-@{
-    var role = Model.Role.GetDisplayName();
-    var icon = Model.Role.GetIconName();
-}
 <div class="studio-profile-identity">
-    <span class="studio-icon" data-role="@Model.Role" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", icon)</span>
+    <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
     <div>
         <h1 id="agent-heading">@Model.Name</h1>
-        <div class="studio-profile-labels"><span>@role</span><span class="studio-pill" data-status="@Model.Status">@(Model.ProjectId is null ? "No project selected" : Model.Status == AgentStatus.Disabled ? "Disabled in project" : "Enabled in project")</span></div>
+        <div class="studio-profile-labels"><span>@(Model.DepartmentName ?? "Unavailable")</span><span class="studio-pill" data-status="@Model.Status">@(Model.ProjectId is null ? "No project selected" : Model.Status == AgentStatus.Disabled ? "Disabled in project" : "Enabled in project")</span></div>
     </div>
 </div>

@@ -1,15 +1,15 @@
 'use strict';
 
 (() => {
-    const roleFilter = document.querySelector('[data-agent-role-filter]');
-    if (roleFilter) {
-        const cards = document.querySelectorAll('#studio-card-grid [data-agent-role]');
+    const departmentFilter = document.querySelector('[data-agent-department-filter]');
+    if (departmentFilter) {
+        const cards = document.querySelectorAll('#studio-card-grid [data-agent-department]');
         const rosterCount = document.querySelector('[data-agent-roster-count]');
         const filterCards = () => {
             let active = 0;
             let disabled = 0;
             for (const card of cards) {
-                card.hidden = roleFilter.value !== '' && card.dataset.agentRole !== roleFilter.value;
+                card.hidden = departmentFilter.value !== '' && card.dataset.agentDepartment !== departmentFilter.value;
                 if (!card.hidden) {
                     if (card.dataset.agentStatus === 'Active') active++;
                     else disabled++;
@@ -17,9 +17,9 @@
             }
             rosterCount.textContent = `${active} enabled · ${disabled} disabled`;
         };
-        roleFilter.addEventListener('change', filterCards);
+        departmentFilter.addEventListener('change', filterCards);
         filterCards();
-        roleFilter.hidden = false;
+        departmentFilter.hidden = false;
     }
 
     document.querySelectorAll('[data-agent-tool-remove-open]').forEach(button => {
