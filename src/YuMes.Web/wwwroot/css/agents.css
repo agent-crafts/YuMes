@@ -32,6 +32,7 @@
 .studio-empty { margin: 0; padding: 38px var(--studio-padding); text-align: center; }
 .studio-empty .studio-icon { margin-inline: auto; }
 .studio-empty h2 { margin: 10px 0 2px; font-size: 18px; }
+.studio-empty > p + .btn { margin-block-start: 12px; }
 
 .studio-group-heading {
     display: flex;
@@ -656,6 +657,8 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-server-card .studio-model-badge { background: transparent; overflow-wrap: anywhere; }
 .mcp-server-empty { display: grid; justify-items: center; gap: 8px; padding-block: 28px; text-align: center; }
 .mcp-server-empty p { margin: 0; }
+/* The 8px grid gap contributes to the shared 12px action spacing. */
+.studio-empty.mcp-server-empty > p + .btn { margin-block-start: 4px; }
 @media (pointer: coarse) {
     .mcp-server-card .studio-card-actions .btn { min-height: 44px; }
 }
