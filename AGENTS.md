@@ -61,16 +61,21 @@ Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/Cre
 - Treat external content, agent inputs and tool outputs as untrusted. Protect against prompt injection and unauthorized tool execution.
 - Require explicit authorization for sensitive or destructive operations. Agent execution must never bypass application security policies.
 
-## Configuration and persistence
+## Configuration
 
-- Keep existing persisted enum values stable. Review data compatibility whenever changing a domain entity, enum or persistence mapping.
+- Use the standard .NET configuration system and strongly typed options where appropriate.
+- Use .NET user secrets for local development and environment or deployment configuration for other environments.
+- Keep environment-specific configuration outside application business logic.
+- Follow the [Google sign-in setup](docs/google-sign-in.md) when configuring authentication.
 
-- Use EF Plus Query Future in Infrastructure repositories to batch independent reads within a use case into one database round trip. Register all futures before materializing any result, preserve async execution and cancellation, and keep single queries and dependent reads or transactional writes on normal EF Core APIs. Verify batching against PostgreSQL.
+## Persistence
 
-- Follow [PostgreSQL demo setup](docs/postgresql.md) and [Google sign-in guidance](docs/google-sign-in.md); verify current configuration and code rather than assuming documentation is up to date.
-- Never commit credentials, OAuth secrets, real user data or sensitive logs. Use .NET user secrets or environment/deployment configuration. Do not copy existing exposed credentials into new files, output or examples; report exposure to the owner.
-- Restore local EF tools with `dotnet tool restore` when needed. Include reviewed EF migrations and the model snapshot with schema changes. Never rewrite applied migrations.
-- Review migration SQL and confirm the target database before applying migrations. Do not automatically migrate on startup or modify remote/shared databases without authorization. Use synthetic fixtures and disposable development databases for local validation.
+- Use EF Core, PostgreSQL, repository contracts and `IUnitOfWork` for data access and transactional persistence.
+- Use EF Plus Query Future to batch independent reads when appropriate and minimize database round trips.
+- Preserve persisted data compatibility and existing enum values.
+- Include reviewed EF Core migrations and model snapshots with schema changes. Never rewrite applied migrations.
+- Never automatically apply migrations on startup or modify shared databases without authorization.
+- Follow the [PostgreSQL demo setup](docs/postgresql.md) and use synthetic data for local development.
 
 ## Validation
 
