@@ -73,26 +73,11 @@ The following diagram represents the earlier engineering-runtime target. It rema
 ![YuMes target architecture showing human oversight, orchestration, specialized agents, runtime, and tool integration](docs/images/agentic/yumes-target-architecture.svg)
 
 
-### Component interaction chart
+### Component interaction architecture
 
-```mermaid
-flowchart TD
-    H[Human: goals and approvals] --> O[YuMes Orchestrator]
-    O --> A[Atlas: Architect]
-    O --> F[Forge: Developer]
-    O --> S[Sentinel: Reviewer]
-    A --> R[YuMes.Agentic Runtime]
-    F --> R
-    S --> R
-    R --> T[Tool Integration / MCP]
-    R --- M[Sessions and memory]
-    R --- V[Evaluation and telemetry]
-    R --- P[Guardrails and permissions]
-    T --> G[GitHub]
-    T --> L[Files]
-    T --> C[CI/CD]
-    T --> X[APIs]
-```
+![Conceptual YuMes component interactions: FDE, operating environment, agent coordination, reusable runtime and external tools, with cross-cutting governance](docs/images/agentic/yumes-component-interaction.svg)
+
+The FDE operating environment is a conceptual product layer. The named agents are earlier engineering examples, not an approved FDE agent taxonomy. The diagram does not establish an approved implementation architecture.
 
 The diagram includes both existing execution primitives and planned capabilities. See the [SDK documentation](sdk/README.md) and [project integrations](docs/project-integrations.md) for current tool and structured-output foundations; persistent memory and durable orchestration remain future work. Human approvals and least-privilege access must be enforced before sensitive operations are enabled.
 

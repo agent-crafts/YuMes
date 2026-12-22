@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-labelledby="title description">
+<title id="title">YuMes component interaction architecture</title>
+<desc id="description">Conceptual interactions between the FDE, operating environment, agent coordination, independent runtime and external tools. Governance applies across all layers. Existing and planned capabilities are shown.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker></defs>
+<rect x="1" y="1" width="798" height="998" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="400" y="43" font-size="28" font-weight="700" fill="#172b4d" text-anchor="middle">YuMes Component Interaction</text>
+<rect x="64" y="64" width="672" height="74" rx="12" fill="#172b4d" stroke="#cbd5e1"/>
+<text x="400" y="94" font-size="23" font-weight="700" fill="#fff" text-anchor="middle">Forward Deployed Engineer</text>
+<text x="400" y="119" font-size="17" font-weight="400" fill="#e2e8f0" text-anchor="middle">Objectives · Decisions · Approvals</text>
+<path d="M400 144 L400 164" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="64" y="170" width="672" height="100" rx="12" fill="#e0f2fe" stroke="#7dd3fc"/>
+<text x="400" y="200" font-size="22" font-weight="700" fill="#075985" text-anchor="middle">FDE Operating Environment</text>
+<rect x="69" y="215" width="158" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="148" y="239" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Context</text>
+<rect x="237" y="215" width="158" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="316" y="239" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Knowledge</text>
+<rect x="405" y="215" width="158" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="484" y="239" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Work</text>
+<rect x="573" y="215" width="158" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="652" y="239" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Evidence</text>
+<path d="M400 276 L400 296" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="64" y="302" width="672" height="192" rx="12" fill="#ede9fe" stroke="#c4b5fd"/>
+<text x="400" y="332" font-size="22" font-weight="700" fill="#5b21b6" text-anchor="middle">Agent Coordination</text>
+<rect x="90" y="345" width="620" height="42" rx="12" fill="#7c3aed" stroke="#cbd5e1"/>
+<text x="400" y="372" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">Orchestrator · Planning · Delegation</text>
+<path d="M190 393 L190 411" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M400 393 L400 411" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M610 393 L610 411" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="69" y="417" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="176" y="441" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Atlas · Architect</text>
+<rect x="293" y="417" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="400" y="441" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Forge · Developer</text>
+<rect x="517" y="417" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="624" y="441" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Sentinel · Reviewer</text>
+<text x="400" y="478" font-size="15" font-weight="400" fill="#5b21b6" text-anchor="middle">Illustrative engineering roles</text>
+<path d="M400 500 L400 520" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="64" y="526" width="672" height="160" rx="12" fill="#dbeafe" stroke="#93c5fd"/>
+<text x="400" y="556" font-size="23" font-weight="700" fill="#1e40af" text-anchor="middle">YuMes.Agentic SDK</text>
+<text x="400" y="578" font-size="16" font-weight="400" fill="#334155" text-anchor="middle">Reusable, product-independent runtime</text>
+<rect x="69" y="590" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="176" y="614" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Agent execution</text>
+<rect x="293" y="590" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="400" y="614" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Sessions &amp; memory</text>
+<rect x="517" y="590" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="624" y="614" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Tool integration / MCP</text>
+<rect x="69" y="637" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="176" y="661" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Structured output</text>
+<rect x="293" y="637" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="400" y="661" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Model providers</text>
+<rect x="517" y="637" width="214" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="624" y="661" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Evaluation &amp; telemetry</text>
+<path d="M400 692 L400 712" stroke="#64748b" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="64" y="718" width="672" height="92" rx="12" fill="#dcfce7" stroke="#86efac"/>
+<text x="400" y="746" font-size="22" font-weight="700" fill="#166534" text-anchor="middle">External Systems &amp; Tools</text>
+<rect x="69" y="758" width="124.4" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="131.2" y="782" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">GitHub</text>
+<rect x="203.4" y="758" width="124.4" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="265.6" y="782" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">Files</text>
+<rect x="337.8" y="758" width="124.4" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="400" y="782" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">CI/CD</text>
+<rect x="472.20000000000005" y="758" width="124.4" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="534.4000000000001" y="782" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">APIs</text>
+<rect x="606.6" y="758" width="124.4" height="38" rx="12" fill="#fff" stroke="#cbd5e1"/><text x="668.8000000000001" y="782" font-size="16" font-weight="400" fill="#172b4d" text-anchor="middle">CRM / Cloud</text>
+<rect x="64" y="834" width="672" height="112" rx="12" fill="#fff7ed" stroke="#fdba74" stroke-dasharray="6 4"/>
+<text x="400" y="862" font-size="21" font-weight="700" fill="#9a3412" text-anchor="middle">Cross-cutting Governance</text>
+<text x="400" y="889" font-size="17" font-weight="400" fill="#9a3412" text-anchor="middle">Authorization · Approvals · Data isolation</text>
+<text x="400" y="914" font-size="17" font-weight="400" fill="#9a3412" text-anchor="middle">Auditability · Budgets · Guardrails · Observability</text>
+<text x="400" y="975" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle">Conceptual target · Existing and planned capabilities</text>
+</g></svg>
