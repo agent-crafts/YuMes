@@ -1,10 +1,15 @@
 # AGENTS.md
 
-## Product and scope
+## Product direction and scope
 
-YuMes is an AI engineering workspace intended to organize specialized agents into a human-supervised engineering team. Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory).
+YuMes is a human-led agentic solution designed to empower Forward Deployed Engineers (FDEs) across their work lifecycle. It combines collaborative intelligence, a specialized digital workforce, and a unified operating environment to help engineers think, learn, make informed decisions, and deliver customer value.
 
-The files in `static/` are product and interaction prototypes, not production services or approved specifications. Their sample identities, assignments, chat replies, and browser-local state are demo data. Do not present simulated execution as real execution. Confirm business rules with the owner before implementing behavior that is not established by the application or an approved requirement, including department membership, duty status, orchestration, tool permissions, and approval policies.
+Follow the [product vision](YuMes.md) and [product definition](README.md#product-definition). YuMes is one product centered on individual effectiveness, with capabilities that can extend naturally to shared intelligence, coordinated execution, and team collaboration.
+
+- Prioritize practical value for the individual FDE in the current development scope. Team collaboration and the full FDE lifecycle are part of the product vision, not automatically approved implementation requirements.
+- Keep humans accountable for decisions, commitments, and sensitive actions. Respect personal, customer, project, and shared-context boundaries; agent collaboration must not bypass authorization.
+- Distinguish collaborative intelligence, delegated execution, and the operating environment without prescribing an unapproved agent taxonomy, ownership model, orchestration pattern, or architecture.
+- Confirm material business rules and scope changes with the owner before implementation. Preserve existing behavior and contracts unless an approved change requires otherwise.
 
 ## Repository and architecture
 
@@ -12,87 +17,65 @@ The files in `static/` are product and interaction prototypes, not production se
 - `src/YuMes.Domain`: entities, enums, domain invariants, repository contracts and shared query models. Keep independent of persistence and web frameworks.
 - `src/YuMes.Application`: feature-oriented commands and queries, application use cases and dependency registration. Depend on Domain, not Web or Infrastructure.
 - `src/YuMes.Infrastructure`: EF Core, Npgsql/PostgreSQL, repository implementations, persistence configurations and migrations.
-- `src/YuMes.Web`: ASP.NET Core MVC, Razor views, view models, authentication, authorization, composition root and browser assets. Keep controllers focused on HTTP concerns and delegate business operations to application use cases.
-- `tests/`: existing xUnit domain, application and integration test projects.
+- `src/YuMes.Web`: ASP.NET Core MVC, Razor views, view models, authentication, authorization, composition root and browser assets. Keep controllers thin: handle HTTP concerns only and dispatch application use cases exclusively through Mediator's `ISender`.
+- `tests/`: existing xUnit domain and application test projects.
+
+- Follow CQRS and Vertical Slice Architecture in the Application layer.
+- Keep controllers free of business logic, application orchestration, data access and business validation.
+- Always dispatch application commands and queries through Mediator's `ISender`; never invoke handlers directly.
 
 Follow existing feature conventions, dependency injection, nullable reference types and async patterns. Keep changes focused; reuse existing abstractions and UI components before introducing new ones. Do not add frameworks, speculative modules or broad refactors without an agreed need.
 
-## Business and data invariants
+## Security
 
-- Preserve Agent Studio's existing agent identity, role, status, soft deletion and version lifecycle. Only drafts are editable; activation must preserve the single-active-version invariant and existing transactional safeguards.
-- Keep agent configuration status, team duty status and assignment execution status conceptually distinct. Do not invent mappings or add persistence for new concepts until their requirements are agreed.
-- Preserve Google subject as the user identity key, verified identity handling, explicit Owner provisioning and active-account checks. Never trust a browser-supplied identity or role.
-- Enforce authorization server-side, preserve antiforgery protection for mutations, and validate inputs. Hiding UI controls is not authorization.
-- Keep existing persisted enum values stable. Review data compatibility whenever changing a domain entity, enum or persistence mapping.
+- Follow secure-by-default and least-privilege principles.
+- Enforce authentication and authorization server-side. Never rely on UI restrictions for security.
+- Never trust client-supplied identities, roles, permissions or resource ownership.
+- Validate untrusted inputs, preserve antiforgery protection and prevent injection vulnerabilities.
+- Protect sensitive data, credentials and secrets. Never expose them in source code, logs, responses or agent context without authorization.
+- Enforce user, project and resource access boundaries across application use cases, agents and tools.
+- Treat external content, agent inputs and tool outputs as untrusted. Protect against prompt injection and unauthorized tool execution.
+- Require explicit authorization for sensitive or destructive operations. Agent execution must never bypass application security policies.
 
-## UI
+## Configuration
 
-For every UI or UX change, read and apply the repository-local [`ui-ux-pro-max` skill](.agents/skills/ui-ux-pro-max/SKILL.md) before designing or implementing the change, within YuMes's existing design system. This skill is stored in the repository and can be read directly through GitHub when local skill discovery is unavailable. If the file cannot be accessed, report the blocker before proceeding.
-
-Owner-approved exception: the independent learning-hub/ application may proceed without ui-ux-pro-max. This exception does not apply to YuMes product UI.
-
-Use the existing Razor layout, navigation, view models, CSS and JavaScript conventions. Maintain mobile-first responsive behavior, keyboard accessibility, clear labels and visible focus. Reuse the existing visual language rather than redesigning unrelated pages. Keep prototype assets separate from production assets; use server-backed data for implemented functionality.
-
-Tailwind utilities coexist with existing CSS; Preflight is intentionally omitted. Follow [the styles guide](src/YuMes.Web/Styles/README.md). When changing Tailwind inputs or scanned utility classes, run `npm ci` and `npm run css:build` in `src/YuMes.Web` and include the updated generated utilities CSS when changed. Do not require Node.js for normal .NET builds or publishing.
-
-## Configuration and persistence
-
-- Use EF Plus Query Future in Infrastructure repositories to batch independent reads within a use case into one database round trip. Register all futures before materializing any result, preserve async execution and cancellation, and keep single queries and dependent reads or transactional writes on normal EF Core APIs. Verify batching against PostgreSQL.
-
-- Follow [PostgreSQL migration guidance](docs/postgresql.md) and [Google sign-in guidance](docs/google-sign-in.md); verify current configuration and code rather than assuming documentation is up to date.
-- Never commit credentials, OAuth secrets, real user data or sensitive logs. Use .NET user secrets or environment/deployment configuration. Do not copy existing exposed credentials into new files, output or examples; report exposure to the owner.
-- Restore local EF tools with `dotnet tool restore` when needed. Include reviewed EF migrations and the model snapshot with schema changes. Never rewrite applied migrations.
-- Review migration SQL and confirm the target database before applying migrations. Do not automatically migrate on startup or modify remote/shared databases without authorization. Use synthetic fixtures and disposable development databases for local validation.
+- Use the standard .NET configuration system and strongly typed options where appropriate.
+- Use .NET user secrets for local development and environment or deployment configuration for other environments.
+- Keep environment-specific configuration outside application business logic.
+- Follow the [Google sign-in setup](docs/google-sign-in.md) when configuring authentication.
 
 ## Validation
 
-From the repository root, use the .NET 10 SDK:
-
-```sh
+Run the following commands from the repository root using the .NET 10 SDK:
+```
 dotnet restore YuMes.slnx
 dotnet build YuMes.slnx --no-restore
 dotnet test YuMes.slnx --no-build
 ```
 
-For code changes, run the build and relevant existing tests; use the full solution test command when practical. Add focused regression tests for changed business rules, authorization, persistence or workflows. Verify affected UI behavior at mobile and desktop widths when applicable. Do not introduce arbitrary coverage targets or unrelated test suites.
-
-For documentation-only changes, review accuracy, links and the diff; a runtime build is not required. Report actual checks, failures and environmental limitations. Never claim unrun checks passed.
+- Ensure code changes build successfully and relevant tests pass.
+- Add focused unit tests for new or changed domain behavior and application use cases.
+- Verify affected UI behavior when applicable.
+- For documentation-only changes, verify accuracy, links and the diff without requiring a runtime build.
+- Report actual validation results, failures and blockers. Never claim unexecuted checks passed.
 
 ## Delivery workflow
 
-1. Read the current task, relevant repository files, documentation and any scoped AGENTS.md before editing. Clarify material business decisions with the owner.
-2. Start a focused branch from the agreed target (currently `main` unless directed otherwise). Implement only the approved scope.
-3. Keep related changes in one atomic commit with a concise Conventional Commit message. Do not rewrite published history without explicit authorization.
-4. Open a PR describing the outcome, scope, validation evidence and limitations. Address review feedback on the same branch. Do not merge or deploy without authorization.
-5. Update relevant authoritative documentation when behavior or decisions change. Do not duplicate requirements in multiple documents or create tracking issues/boards without an agreed workflow.
+- Review relevant requirements, repository files and applicable `AGENTS.md` instructions before implementation.
+- Clarify material business and architectural decisions with the owner before proceeding.
+- Work on a dedicated branch or the existing task branch. Keep changes focused on the approved scope.
+- Use atomic commits with Conventional Commit messages.
+- Create or update a pull request describing the changes, validation results and limitations.
+- Update relevant documentation when behavior or architectural decisions change.
+- Never push directly to `main`, rewrite published history, merge or deploy without explicit authorization.
+- Write code, documentation, commit messages and pull requests in English.
 
-Write repository documentation, code-facing content and PRs in English. Distinguish implemented behavior, proposed requirements, and prototype behavior. A merged PR is not proof of deployment or release.
+## Agent skills
 
-## Agentic mastery progress
+Discover and apply relevant repository-local skills from `.agents/skills/` based on the task.
 
-- At the start of each learning or engineering session, read [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) and verify the relevant repository state. Identify the current level, capability, gaps and next milestone.
-- After meaningful learning, engineering or assessment progress, update the same document on the relevant branch and include the update in the associated PR. Update affected capability statuses, evidence, remaining work and next actions; keep the change log concise. If nothing meaningful changed, no progress edit is required.
-- Track Knowledge, Engineering and Demonstrated Mastery independently. Record actual assessment results, implementation references and verification evidence. Never infer mastery from a tutorial, implementation or merged PR; distinguish planned, implemented and verified work.
-- Keep this document as the consolidated mastery progress record. Reference the existing GH-600 lesson tracker for detailed learning evidence rather than duplicating it. Add relevant emerging capabilities when justified; do not silently change approved priorities or architecture.
-- Before completing a relevant PR, check whether the progress document needs updating. Report blockers and unverified claims explicitly. Do not push directly to main or merge without authorization.
-
-## Native tools
-
-Implement new application native tool providers using `IFunctionProvider` from `YuMes.Agentic.Tools`. Return the native tool metadata and handler through `GetDefinition()`. This contract does not grant tool access; authorization remains explicit.
-
-Use singular native tool provider names ending in `Tool`; each provider returns one definition. Keep application native tool implementations in `Tools/Native`, grouped by business capability (for example, `AgentManagement`). Authorize tools through persisted direct agent assignments in `agent_tools`, shared across tool categories. Agent roles do not grant tool access. Reuse existing application use cases; do not duplicate business logic in tool adapters.
-
-### Native tool naming convention
-
-Name each native tool provider after its business operation: `<Verb><Resource>Tool` in PascalCase, with a corresponding stable lower snake_case tool identifier. Use List for collections, Get for a single resource, Create/Update/Delete for mutations, and a precise domain verb for other actions. Use plural resources for collection operations and singular resources for individual operations. Avoid generic provider names that hide the operation.
-
-| Operation | Provider class | Tool identifier |
-| --- | --- | --- |
-| Read collection | ListEngineeringAgentsTool | list_engineering_agents |
-| Read individual | GetAgentProfileTool | get_agent_profile |
-| Create | CreateAgentDraftTool | create_agent_draft |
-| Update | UpdateAgentDraftTool | update_agent_draft |
-| Delete | DeleteAgentTool | delete_agent |
-| Business action | ActivateAgentVersionTool | activate_agent_version |
-
-Examples other than ListEngineeringAgentsTool are naming examples, not approved or implemented capabilities. Match the file name to the provider class. Define the identifier once as a ToolName constant on the provider; reuse it in GetDefinition and permission mappings. Do not duplicate production identifier literals. Keep names and descriptions aligned with actual behavior; naming alone does not establish read-only semantics or authorization. Treat identifier changes as contract changes and update consumers, permissions, tests and documentation together. Do not rename published identifiers without reviewing compatibility.
+- [`application-development`](.agents/skills/application-development/SKILL.md): Required for implementing or modifying application use cases.
+- [`persistence-development`](.agents/skills/persistence-development/SKILL.md): Required for implementing or modifying persistence, database mappings, migrations or demo data.
+- [`web-development`](.agents/skills/web-development/SKILL.md): Required for implementing or modifying the Web layer.
+- [`ui-ux-pro-max`](.agents/skills/ui-ux-pro-max/SKILL.md): Required for UI and UX changes.
+- [`native-tool-development`](.agents/skills/native-tool-development/SKILL.md): Required for implementing or modifying native tools.

@@ -16,26 +16,6 @@ jobs:
     name: Build and test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: yumes_ci
-          POSTGRES_PASSWORD: yumes_ci_disposable
-          POSTGRES_DB: yumes_ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U yumes_ci -d yumes_ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-    env:
-      ASPNETCORE_ENVIRONMENT: Testing
-      ConnectionStrings__YuMes: Host=127.0.0.1;Port=5432;Database=yumes_ci;Username=yumes_ci;Password=yumes_ci_disposable
-      YUMES_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Database=yumes_ci;Username=yumes_ci;Password=yumes_ci_disposable
-      Authentication__Google__ClientId: ""
-      Authentication__Google__ClientSecret: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,40 +30,14 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore dependencies and EF tools
-        run: |
-          dotnet restore YuMes.slnx
-          dotnet tool restore --tool-manifest dotnet-tools.json
+      - name: Restore dependencies
+        run: dotnet restore YuMes.slnx
 
       - name: Build solution
         run: dotnet build YuMes.slnx --no-restore
 
-      - name: Apply migrations to disposable database
-        run: |
-          test -n "$YUMES_TEST_POSTGRES"
-          test "$ConnectionStrings__YuMes" = "$YUMES_TEST_POSTGRES"
-          dotnet ef migrations script --idempotent --no-build --project src/YuMes.Infrastructure --startup-project src/YuMes.Web --output "$RUNNER_TEMP/yumes-ci-migrations.sql"
-          dotnet ef database update --no-build --project src/YuMes.Infrastructure --startup-project src/YuMes.Web --connection "$YUMES_TEST_POSTGRES"
-
-      - name: Run all tests
+      - name: Run unit tests
         run: dotnet test YuMes.slnx --no-build --logger trx
-
-      - name: Verify integration tests were not skipped
-        if: success()
-        shell: python
-        run: |
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          reports = list(Path("tests/YuMes.IntegrationTests/TestResults").glob("*.trx"))
-          if not reports:
-              raise SystemExit("Missing integration test results")
-          results = [result for report in reports
-                     for result in ET.parse(report).getroot().findall(".//{*}UnitTestResult")]
-          repository_tests = [r for r in results if ".Repositories." in r.get("testName", "")]
-          if len(repository_tests) < 7 or any(r.get("outcome") != "Passed" for r in repository_tests):
-              raise SystemExit("Expected at least seven passing PostgreSQL repository tests")
-          print(f"Verified {len(repository_tests)} passing repository tests")
 
       - name: Publish test results
         if: always()

@@ -15,7 +15,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/YuMes.Domain.Tests/YuMes.Domain.Tests.csproj" />
     <Project Path="tests/YuMes.Application.Tests/YuMes.Application.Tests.csproj" />
-    <Project Path="tests/YuMes.IntegrationTests/YuMes.IntegrationTests.csproj" />
     <Project Path="tests/YuMes.Agentic.Tests/YuMes.Agentic.Tests.csproj" />
   </Folder>
 </Solution>

@@ -42,7 +42,7 @@ The runtime creates a fresh agent per run. The host supplies conversation histor
 
 Tools, middleware and MCP contracts are organized in dedicated folders. The runtime uses MAF for agent execution and adapts YuMes tool definitions and middleware to framework types.
 
-See [getting started](getting-started.md) for usage and [the foundation guide](../docs/agentic-foundation.md) for implementation details.
+See [getting started](getting-started.md) for usage.
 
 ## Structured output
 
