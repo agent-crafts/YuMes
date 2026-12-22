@@ -43,8 +43,8 @@ mkdirSync('.generated',{recursive:true});writeFileSync('.generated/days.json',JS
 const sidebar=JSON.parse(readFileSync(join(source,'sidebar.json'),'utf8'));
 const assigned=new Set(),sectionIds=new Set(),known=new Set(days.map(d=>d.number));
 if(!Array.isArray(sidebar.sections)||!sidebar.sections.length)throw Error('Missing sidebar sections');
-for(const section of sidebar.sections){if(typeof section.id!=='string'||!section.id||sectionIds.has(section.id)||typeof section.title!=='string'||!section.title.trim()||!Array.isArray(section.days)||!section.days.length)throw Error('Invalid sidebar section');sectionIds.add(section.id);for(const number of section.days){if(!known.has(number)||assigned.has(number))throw Error('Invalid or duplicate sidebar day '+number);assigned.add(number);}}
-if(assigned.size!==known.size)throw Error('Sidebar must include every handbook day');
+for(const section of sidebar.sections){if(typeof section.id!=='string'||!section.id||sectionIds.has(section.id)||typeof section.title!=='string'||!section.title.trim()||!Array.isArray(section.days))throw Error('Invalid sidebar section');sectionIds.add(section.id);for(const number of section.days){if(!known.has(number)||assigned.has(number))throw Error('Invalid or duplicate sidebar day '+number);assigned.add(number);}}
+
 for(const section of sidebar.sections){
  const topics=section.topics??section.days.map(number=>({id:number,title:days.find(d=>d.number===number).title,subtitle:'',day:number}));
  const ids=new Set(),linked=new Set();

@@ -31,7 +31,7 @@ export default function LearningSidebar({day,onSelect,onHome,theory,onBack,onAnc
  const itemsId=headingId+'-items';
  return <section className="sidebar-section curriculum-section" key={section.id} aria-labelledby={headingId}>
  <h3 className="discipline-heading" id={headingId}><button type="button" className="discipline-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><DisciplineIcon id={section.id}/><span>{section.title}</span><svg className="discipline-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?'m6 9 6 6 6-6':'m9 6 6 6-6 6'}/></svg></button></h3>
- <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{section.topics.filter(topic=>topic.day!=null).map(topic=>{
+ <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{section.days.length===0&&<small className="coming-soon">Coming soon</small>}{section.topics.filter(topic=>topic.day!=null).map(topic=>{
  const d=days.find(d=>d.number===topic.day);
  const status=d?.status.trim().toLowerCase()??'planned';
  return <button type="button" className="curriculum-topic" key={topic.id} disabled={!d} aria-label={topic.title+', '+status} title={status} aria-current={d&&d.number===day?.number?'page':undefined} onClick={()=>{if(d)onSelect(d)}}><div><strong>{topic.title}</strong></div></button>;

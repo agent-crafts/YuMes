@@ -70,60 +70,44 @@
     {
       "id": "02-execution-and-observability",
       "title": "Execution & Observability",
-      "days": [
-        "12"
-      ]
+      "days": [],
+      "topics": []
     },
     {
       "id": "03-conversations-and-sessions",
       "title": "Conversations & Sessions",
-      "days": [
-        "06"
-      ]
+      "days": [],
+      "topics": []
     },
     {
       "id": "05-skills-and-memory",
       "title": "Skills & Memory",
-      "days": [
-        "07"
-      ]
+      "days": [],
+      "topics": []
     },
     {
       "id": "06-trust-and-evaluation",
       "title": "Trust & Evaluation",
-      "days": [
-        "09",
-        "10",
-        "11",
-        "18"
-      ]
+      "days": [],
+      "topics": []
     },
     {
       "id": "07-multi-agent-collaboration",
       "title": "Multi-Agent Collaboration",
-      "days": [
-        "13",
-        "15"
-      ]
+      "days": [],
+      "topics": []
     },
     {
       "id": "08-missions-and-workflows",
       "title": "Missions & Workflows",
-      "days": [
-        "08",
-        "14"
-      ]
+      "days": [],
+      "topics": []
     },
     {
       "id": "09-forward-deployed-engineering",
       "title": "Forward Deployed Engineering",
-      "days": [
-        "03",
-        "16",
-        "19",
-        "20",
-        "21"
-      ]
+      "days": [],
+      "topics": []
     }
   ]
 }

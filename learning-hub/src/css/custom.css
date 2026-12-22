@@ -253,3 +253,5 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .journey-card-header:hover{background:color-mix(in srgb,var(--raised) 94%,var(--accent))}
 
 .studio .explorer.concept-atlas-only{grid-template-columns:minmax(0,1fr)}
+
+.studio .coming-soon{display:block;padding:8px 12px;color:var(--muted);font-size:12px}

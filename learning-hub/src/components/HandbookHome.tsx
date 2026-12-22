@@ -38,9 +38,9 @@ export default function HandbookHome({onSelect}:{onSelect:(day:Day)=>void}){
  const itemsId=`journey-${section.id}-topics`;
  return <section className="journey-card" key={section.id} onClick={event=>{if(!(event.target as Element).closest("button"))toggle(section.id)}}>
   <header className="journey-card-header">
-   <h3><button type="button" className="journey-card-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><JourneyIcon id={id}/><span>{section.title}</span><svg className="journey-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?"m6 9 6 6 6-6":"m9 6 6 6-6 6"}/></svg></button></h3><p>{disciplineDescriptions[id]}</p>
+   <h3><button type="button" className="journey-card-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><JourneyIcon id={id}/><span>{section.title}</span><svg className="journey-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?"m6 9 6 6 6-6":"m9 6 6 6-6 6"}/></svg></button></h3><p>{topics.length?disciplineDescriptions[id]:"Coming soon"}</p>
   </header>
-  <ul className="journey-topics" id={itemsId} hidden={!open}>{topics.map(topic=>{
+  <ul className="journey-topics" id={itemsId} hidden={!open||!topics.length}>{topics.map(topic=>{
    const day=days.find(d=>d.number===topic.day);
    return <li key={topic.id}><button type="button" disabled={!day} onClick={()=>{if(day)onSelect(day)}}><span className="journey-topic-icon"><JourneyIcon/></span><span className="home-topic"><strong>{topic.title}</strong>{topic.subtitle&&<small>{topic.subtitle}</small>}</span></button></li>;
   })}</ul>
