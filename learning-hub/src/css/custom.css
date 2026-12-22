@@ -196,3 +196,5 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .lesson-document .lesson-alert-caution{--alert-color:var(--reading-error)}
 .studio .lesson-document .lesson-mermaid{width:100%;min-width:0;overflow-x:auto;padding:16px 0;margin:16px 0;text-align:center}
 .studio .lesson-document .lesson-mermaid svg{max-width:100%;height:auto}
+
+.studio .days .topic-subtitle{font-size:10px;line-height:1.35;overflow-wrap:anywhere}.studio .days button:disabled,.handbook-home button:disabled{cursor:default;opacity:1}.home-topic{display:flex;flex-direction:column;text-align:left;min-width:0}.home-topic small{color:var(--muted);font-size:11px;line-height:1.4}

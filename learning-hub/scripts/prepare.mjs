@@ -45,6 +45,17 @@ const assigned=new Set(),sectionIds=new Set(),known=new Set(days.map(d=>d.number
 if(!Array.isArray(sidebar.sections)||!sidebar.sections.length)throw Error('Missing sidebar sections');
 for(const section of sidebar.sections){if(typeof section.id!=='string'||!section.id||sectionIds.has(section.id)||typeof section.title!=='string'||!section.title.trim()||!Array.isArray(section.days)||!section.days.length)throw Error('Invalid sidebar section');sectionIds.add(section.id);for(const number of section.days){if(!known.has(number)||assigned.has(number))throw Error('Invalid or duplicate sidebar day '+number);assigned.add(number);}}
 if(assigned.size!==known.size)throw Error('Sidebar must include every handbook day');
+for(const section of sidebar.sections){
+ const topics=section.topics??section.days.map(number=>({id:number,title:days.find(d=>d.number===number).title,subtitle:'',day:number}));
+ const ids=new Set(),linked=new Set();
+ for(const topic of topics){
+  if(!topic.id||ids.has(topic.id)||!topic.title?.trim()||typeof topic.subtitle!=='string')throw Error('Invalid sidebar topic');
+  ids.add(topic.id);
+  if(topic.day!==null){if(!section.days.includes(topic.day)||linked.has(topic.day))throw Error('Invalid sidebar topic day');linked.add(topic.day);}
+ }
+ if(linked.size!==section.days.length)throw Error('Sidebar topics must cover section days');
+ section.topics=topics;
+}
 writeFileSync('.generated/sidebar.json',JSON.stringify(sidebar.sections));
 
 const handbookIntro=readFileSync(join(source,'README.md'),'utf8').split(/^## /m)[0].trim();const introLines=handbookIntro.split(/\r?\n/);writeFileSync('.generated/handbook-home.json',JSON.stringify({title:introLines[0].replace(/^# /,''),description:introLines.slice(1).find(line=>line.trim())??''}));
