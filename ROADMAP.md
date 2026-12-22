@@ -121,24 +121,53 @@ This milestone covers knowledge source access, retrieval, evidence selection and
 
 ### M05 — Skills & Memory
 
-**Outcome:** Reuse professional expertise and retain useful context across work.
+**Outcome:** Enable agents to apply reusable professional expertise and retain permitted, relevant context across FDE work.
 
-- Define reusable skills and their relationship to instructions and tools.
-- Establish memory scope, consent, retention, correction and deletion policies.
-- Retrieve relevant memories without crossing personal or project boundaries.
+This milestone covers skill definition, management, activation and governed memory. Skills describe reusable ways of accomplishing tasks; memory preserves useful information and experience across interactions. Neither grants additional tool permissions or bypasses project boundaries. Skill formats, assignment and versioning rules, memory scope and storage technology require agreement before implementation.
 
-**Exit evidence:** A repeatable FDE task benefits from reusable expertise and permitted retained context, with demonstrable improvement against a simpler baseline.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Skill Definition | Reusable instructions, procedures, references and expected outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Skill Catalog & Management | Discover, create, maintain and retire reusable skills | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Skill Versioning | Track skill revisions and reproducible published definitions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Skill Assignment & Discovery | Associate authorized skills with agents and discover applicable skills | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Skill Activation | Select and load relevant skill instructions and resources within context limits | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Skill & Tool Integration | Guide authorized tool usage without granting additional permissions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Memory Scope & Ownership | Define personal, agent and project memory boundaries | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Memory Capture | Capture eligible facts, preferences and experience under approved policies | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Memory Storage & Organization | Persist permitted memories with provenance and lifecycle metadata | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Memory Retrieval & Context Integration | Retrieve relevant authorized memories and incorporate them into execution context | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | Memory Lifecycle & Privacy | Consent, correction, deletion, retention and access enforcement | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 12 | Skill & Memory Validation | Measure task improvement, memory relevance and unintended behavior | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** A representative repeatable FDE task benefits from an authorized reusable skill and relevant permitted memory, with measurable improvement against a simpler baseline. Skill selection and memory retrieval remain bounded and attributable; memory can be reviewed, corrected and deleted under agreed policies. Neither capability expands execution authority.
 
 ### M06 — Trust & Evaluation
 
-**Outcome:** Establish measurable quality and human control over delegated work.
+**Outcome:** Establish measurable agent quality, enforceable action policies and explicit human control over sensitive delegated work.
 
-- Extend action policies, explicit approvals and auditability.
-- Establish representative evaluation datasets and regression checks.
-- Assess grounding, task success, tool correctness, prompt injection resistance, cost and review burden.
-- Define acceptance thresholds with the owner before relying on evaluations as release gates.
+This milestone extends the security and validation foundations from earlier milestones with governed approvals, attributable audit records and systematic evaluations. Evaluation evidence supports improvement and release decisions; acceptance thresholds and risk classifications require owner agreement.
 
-**Exit evidence:** Sensitive actions cannot execute without required authorization; representative evaluation results and failure cases are reproducible and reviewable.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Action Policies | Classify actions and enforce permission and risk-based execution rules | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 02 | Human Approval | Request explicit approval for sensitive or destructive actions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Approval Lifecycle | Manage approval scope, expiry, rejection and cancellation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Auditability | Record attributable policy decisions, approvals and protected action outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Security & Adversarial Validation | Test prompt injection, unauthorized actions and data leakage resistance | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 06 | Evaluation Datasets | Maintain representative FDE tasks, expected outcomes and test cases | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Evaluation Execution | Run reproducible evaluations against identified agent and capability configurations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Quality Metrics | Assess task success, grounding, tool correctness and response quality | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Operational Evaluation | Assess latency, cost, reliability and human review burden | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Regression & Comparative Evaluation | Compare versions and detect behavior regressions against baselines | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | Human Review & Feedback | Capture structured human judgments and failure evidence | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 12 | Acceptance Criteria & Release Gates | Apply owner-approved quality and safety thresholds to release decisions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** Sensitive actions cannot execute without required authorization and approvals; approval decisions and action outcomes are attributable and reviewable. Representative evaluations produce reproducible results against identified configurations, expose failure cases and regressions, and assess quality, safety, cost and human review burden against agreed criteria.
 
 ### M07 — Multi-Agent Collaboration
 
