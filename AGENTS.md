@@ -11,11 +11,9 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 - Distinguish collaborative intelligence, delegated execution, and the operating environment without prescribing an unapproved agent taxonomy, ownership model, orchestration pattern, or architecture.
 - Confirm material business rules and scope changes with the owner before implementation. Preserve existing behavior and contracts unless an approved change requires otherwise.
 
-## Existing application and prototypes
+## Existing application
 
 Preserve the distinction between configuring agents (Agent Studio) and operating the team (Office and Team Directory) in the existing application. These capabilities are engineering foundations, not proof that the complete product vision is implemented.
-
-The files in `static/` are product and interaction prototypes, not production services or approved specifications. Their sample identities, assignments, chat replies, and browser-local state are demo data. Do not present simulated execution as real execution. Confirm business rules with the owner before implementing behavior that is not established by the application or an approved requirement, including department membership, duty status, orchestration, tool permissions, and approval policies.
 
 ## Repository and architecture
 
@@ -42,7 +40,7 @@ For every UI or UX change, read and apply the repository-local [`ui-ux-pro-max` 
 
 Owner-approved exception: the independent learning-hub/ application may proceed without ui-ux-pro-max. This exception does not apply to YuMes product UI.
 
-Use the existing Razor layout, navigation, view models, CSS and JavaScript conventions. Maintain mobile-first responsive behavior, keyboard accessibility, clear labels and visible focus. Reuse the existing visual language rather than redesigning unrelated pages. Keep prototype assets separate from production assets; use server-backed data for implemented functionality.
+Use the existing Razor layout, navigation, view models, CSS and JavaScript conventions. Maintain mobile-first responsive behavior, keyboard accessibility, clear labels and visible focus. Reuse the existing visual language rather than redesigning unrelated pages. Use server-backed data for implemented functionality.
 
 Tailwind utilities coexist with existing CSS; Preflight is intentionally omitted. Follow [the styles guide](src/YuMes.Web/Styles/README.md). When changing Tailwind inputs or scanned utility classes, run `npm ci` and `npm run css:build` in `src/YuMes.Web` and include the updated generated utilities CSS when changed. Do not require Node.js for normal .NET builds or publishing.
 
@@ -77,7 +75,7 @@ For documentation-only changes, review accuracy, links and the diff; a runtime b
 4. Open a PR describing the outcome, scope, validation evidence and limitations. Address review feedback on the same branch. Do not merge or deploy without authorization.
 5. Update relevant authoritative documentation when behavior or decisions change. Do not duplicate requirements in multiple documents or create tracking issues/boards without an agreed workflow.
 
-Write repository documentation, code-facing content and PRs in English. Distinguish implemented behavior, proposed requirements, and prototype behavior. A merged PR is not proof of deployment or release.
+Write repository documentation, code-facing content and PRs in English. Distinguish implemented behavior from proposed requirements. A merged PR is not proof of deployment or release.
 
 ## Agentic mastery progress
 
