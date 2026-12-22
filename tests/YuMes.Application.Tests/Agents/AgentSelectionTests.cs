@@ -1,3 +1,5 @@
+using Mediator;
+using System.Reflection;
 using System.Linq.Expressions;
 using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Queries;
@@ -17,7 +19,7 @@ public sealed class AgentSelectionTests
         var published = agent.AddDraft("Published instructions", "published-model", 0.35m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.25m);
-        var handler = new GetAgentDraftHandler(new Repository(agent), new Config());
+        var handler = new GetAgentDraftHandler(CreateSender(agent), new Config());
 
         var empty = await handler.Handle(new(agent.Id, null, null), default);
         Assert.Equal(AgentSelectionStatus.Found, empty.Status);
@@ -54,7 +56,7 @@ public sealed class AgentSelectionTests
         var published = agent.AddDraft("Published instructions", "published-model", 0.2m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.2m);
-        var handler = new GetAgentConfirmationHandler(new Repository(agent));
+        var handler = new GetAgentConfirmationHandler(CreateSender(agent));
 
         Assert.Equal(AgentSelectionStatus.Found, (await handler.Handle(new(agent.Id), default)).Status);
         var activation = await handler.Handle(new(agent.Id, draft.Id), default);
@@ -65,10 +67,34 @@ public sealed class AgentSelectionTests
         Assert.Equal(AgentSelectionStatus.NotFound,
             (await handler.Handle(new(agent.Id, Guid.NewGuid()), default)).Status);
 
-        agent.Update(agent.Name, agent.Role, null, AgentStatus.Disabled);
-        Assert.Equal(AgentSelectionStatus.InvalidTransition,
+        // No project assignment does not prevent publishing a catalog version.
+        Assert.Equal(AgentSelectionStatus.Found,
+            (await handler.Handle(new(agent.Id, draft.Id), default)).Status);
+        agent.SoftDelete();
+        Assert.Equal(AgentSelectionStatus.NotFound,
             (await handler.Handle(new(agent.Id, draft.Id), default)).Status);
     }
+
+    private static ISender CreateSender(Agent agent)
+    {
+        var sender = DispatchProxy.Create<ISender, AgentQuerySender>();
+        ((AgentQuerySender)(object)sender).Handler = new GetAgentHandler(new Repository(agent), null!, null!, new Context());
+        return sender;
+    }
+
+    public class AgentQuerySender : DispatchProxy
+    {
+        public GetAgentHandler Handler { get; set; } = null!;
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (args is [GetAgentQuery query, CancellationToken token])
+                return Handler.Handle(query, token);
+            throw new NotSupportedException(targetMethod?.Name);
+        }
+    }
+
+    private sealed class Context : IApplicationContext { public Guid? UserId => null; }
 
     private sealed class Config : IConfigService
     {
@@ -78,7 +104,7 @@ public sealed class AgentSelectionTests
     private sealed class Repository(Agent agent) : IAgentRepository
     {
         public Task<Agent?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<Agent?>(agent.Id == id ? agent : null);
+            Task.FromResult<Agent?>(agent.Id == id && agent.IsActive ? agent : null);
         public Task<bool> ExistAllAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) => throw new NotSupportedException();
         public Task<bool> ArchiveActiveVersionAsync(AgentVersion? previous, CancellationToken token) => throw new NotSupportedException();

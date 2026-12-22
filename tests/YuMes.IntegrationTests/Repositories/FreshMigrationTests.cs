@@ -36,6 +36,8 @@ public class FreshMigrationTests
             "20261217142000_initProjectMcpServer",
             "20261217150000_initTools",
             "20261217151000_initProjectTools",
+            "20261217152000_initAgent",
+            "20261217153000_initProjectAgents",
             "20261217160000_initMigrations"
         };
         Assert.Equal(
@@ -51,6 +53,14 @@ public class FreshMigrationTests
             var tool = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.Tool");
             if (tool is not null)
                 Assert.Null(tool.FindProperty("Status"));
+
+            var agent = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.Agent");
+            if (agent is not null)
+            {
+                Assert.Null(agent.FindProperty("Status"));
+                Assert.Null(agent.FindProperty("DeletedAtUtc"));
+                Assert.NotNull(agent.FindProperty("IsActive"));
+            }
 
             Assert.All(migration.UpOperations, operation =>
                 Assert.True(
@@ -80,6 +90,8 @@ public class FreshMigrationTests
 
             Assert.Contains("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
             Assert.Empty(await db.ProjectTools.AsNoTracking().ToListAsync());
+            Assert.Contains("20261217153000_initProjectAgents", await db.Database.GetAppliedMigrationsAsync());
+            Assert.Empty(await db.ProjectAgents.AsNoTracking().ToListAsync());
 
             await using var columns = new NpgsqlCommand("""
                 SELECT table_name

@@ -46,7 +46,11 @@ public sealed class ProjectToolRepositoryTests
         var firstIntegration = ProjectMcpServer.Create(first.Id, server.Id, true, "{}");
         var secondIntegration = ProjectMcpServer.Create(second.Id, server.Id, true, "{}");
         var remote = McpTool.Create(mcp, server, "test");
-        db.AddRange(first, second, user, agent, native, mcp, server, remote,
+        var firstAgent = ProjectAgent.Create(first.Id, agent.Id);
+        var secondAgent = ProjectAgent.Create(second.Id, agent.Id);
+        firstAgent.Enable();
+        secondAgent.Enable();
+        db.AddRange(first, second, user, agent, native, mcp, server, remote, firstAgent, secondAgent,
             firstNative, secondMcp, firstIntegration, secondIntegration);
         await db.SaveChangesAsync();
         try
@@ -72,6 +76,13 @@ public sealed class ProjectToolRepositoryTests
 
             selection.ProjectId = first.Id;
             Assert.True(await repository.IsAuthorizedAsync(nativeEntry, agent.Id, user.Id));
+            firstAgent.Disable();
+            await db.SaveChangesAsync();
+            Assert.Empty(await repository.ListAuthorizedAsync(agent.Id, user.Id));
+            Assert.False(await repository.IsAuthorizedAsync(nativeEntry, agent.Id, user.Id));
+            firstAgent.Enable();
+            await db.SaveChangesAsync();
+            Assert.True(await repository.IsAuthorizedAsync(nativeEntry, agent.Id, user.Id));
             firstNative.Disable();
             await db.SaveChangesAsync();
             Assert.False(await repository.IsAuthorizedAsync(nativeEntry, agent.Id, user.Id));
@@ -81,6 +92,7 @@ public sealed class ProjectToolRepositoryTests
         }
         finally
         {
+            db.ProjectAgents.RemoveRange(firstAgent, secondAgent);
             db.ProjectTools.RemoveRange(firstNative, secondMcp);
             db.ProjectMcpServers.RemoveRange(firstIntegration, secondIntegration);
             db.McpTools.Remove(remote);

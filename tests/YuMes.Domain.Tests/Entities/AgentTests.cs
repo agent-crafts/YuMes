@@ -28,14 +28,14 @@ public class AgentTests
         var agent = Agent.Create("  Mira  ", AgentRole.ProductManager, "Draft a plan.");
         Assert.Equal("Mira", agent.Name);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => agent.Update("Other name", (AgentRole)100, null, AgentStatus.Active));
+        Assert.Throws<ArgumentOutOfRangeException>(() => agent.Update("Other name", (AgentRole)100, null));
         Assert.Equal("Mira", agent.Name);
         Assert.Null(agent.UpdatedAtUtc);
 
-        agent.Update("Mira Chen", AgentRole.ProductManager, "  Draft and review a plan.  ", AgentStatus.Disabled);
+        agent.Update("Mira Chen", AgentRole.ProductManager, "  Draft and review a plan.  ");
         Assert.Equal("Mira Chen", agent.Name);
         Assert.Equal("Draft and review a plan.", agent.Description);
-        Assert.Equal(AgentStatus.Disabled, agent.Status);
+        Assert.True(agent.IsActive);
         Assert.NotNull(agent.UpdatedAtUtc);
     }
 
@@ -45,16 +45,39 @@ public class AgentTests
         var agent = Agent.Create("Mira", AgentRole.ProductManager, null);
         var draft = agent.AddDraft("Draft a plan.", "test-model", 0.20m);
         agent.SoftDelete();
-        var deletedAt = agent.DeletedAtUtc;
+        var deletedAt = agent.UpdatedAtUtc;
+        Assert.False(agent.IsActive);
         Assert.NotNull(deletedAt);
-        Assert.Equal(deletedAt, agent.UpdatedAtUtc);
 
         agent.SoftDelete();
-        Assert.Equal(deletedAt, agent.DeletedAtUtc);
+        Assert.False(agent.IsActive);
+        Assert.Equal(deletedAt, agent.UpdatedAtUtc);
         Assert.Equal("Mira", agent.Name);
-        Assert.Throws<InvalidOperationException>(() => agent.Update("Other", AgentRole.ProductManager, null, AgentStatus.Active));
+        Assert.Throws<InvalidOperationException>(() => agent.Update("Other", AgentRole.ProductManager, null));
         Assert.False(agent.CanActivate(draft));
         Assert.Same(draft, Assert.Single(agent.Versions));
+    }
+
+    [Fact]
+    public void Project_availability_is_independent_and_preserves_status_values()
+    {
+        var agent = Agent.Create("Mira", AgentRole.ProductManager, null);
+        var first = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        var second = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        Assert.Equal(0, (int)AgentStatus.Active);
+        Assert.Equal(1, (int)AgentStatus.Disabled);
+        Assert.Equal(AgentStatus.Disabled, first.Status);
+        first.Enable();
+        Assert.Equal(AgentStatus.Active, first.Status);
+        Assert.Equal(AgentStatus.Disabled, second.Status);
+        var updated = first.UpdatedAtUtc;
+        first.Enable();
+        Assert.Equal(updated, first.UpdatedAtUtc);
+        first.Disable();
+        Assert.Equal(AgentStatus.Disabled, first.Status);
+        Assert.True(agent.IsActive);
+        Assert.Throws<ArgumentException>(() => ProjectAgent.Create(Guid.Empty, agent.Id));
+        Assert.Throws<ArgumentException>(() => ProjectAgent.Create(first.ProjectId, Guid.Empty));
     }
 
     [Fact]
@@ -66,13 +89,14 @@ public class AgentTests
         agent.Activate(first);
         var second = agent.AddDraft("Review the plan.", "test-model", 0.20m);
         Assert.Equal(2, second.VersionNumber);
-        agent.Update("Mira", AgentRole.ProductManager, null, AgentStatus.Disabled);
-        Assert.Throws<InvalidOperationException>(() => agent.Activate(second));
-        agent.Update("Mira", AgentRole.ProductManager, null, AgentStatus.Active);
+        var assignment = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        Assert.Equal(AgentStatus.Disabled, assignment.Status);
+        Assert.True(agent.CanActivate(second));
         agent.Activate(second);
         Assert.Equal(AgentVersionStatus.Archived, first.Status);
         Assert.NotNull(first.ActivatedAtUtc);
         Assert.Equal(AgentVersionStatus.Active, second.Status);
+        Assert.Equal(AgentStatus.Disabled, assignment.Status);
         Assert.Throws<InvalidOperationException>(() => agent.UpdateDraft(first, "Other", "test-model", 0.20m));
     }
 }

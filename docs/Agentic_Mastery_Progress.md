@@ -4,6 +4,8 @@ Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
+- Engineering update (2026-12-22): PR #53 test contract alignment restores coverage for catalog IsActive, project-specific AgentStatus, independent version publication, scoped Playground and tool authorization, the batched repository contract and the nine-migration baseline. Prior [CI run](https://github.com/agent-crafts/YuMes/actions/runs/51003975246) failed with 23 test compilation errors; no tests ran. Reverification pending on the follow-up commit; no tests disabled. Knowledge and Demonstrated Mastery unchanged.
+
 - Engineering update (2026-12-22): Addressed three PR #53 review comments by bulk-loading tracked tools for assignment and read-only MCP tool mappings for both agent tool queries. Removed per-item database reads; build and tests pending. Knowledge and Demonstrated Mastery unchanged.
 
 - Goal: independently design, implement, evaluate, secure and operate enterprise agentic solutions using Microsoft Agent Framework (MAF/MAFI).
