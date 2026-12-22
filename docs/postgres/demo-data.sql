@@ -62,4 +62,37 @@ JOIN projects p ON p.id = md5('yumes-workspace-project-' || mapping.n)::uuid
 JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || mapping.server)::uuid
 ON CONFLICT DO NOTHING;
 
+-- Native tool implemented by YuMes.
+INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
+VALUES ('e5c726a3-83df-49f0-82c1-fd2f97a1b501', 'list_engineering_agents',
+        'List Engineering Agents',
+        'Lists configured YuMes agents with their IDs, names, roles, descriptions and availability in the selected project. Does not indicate duty or workload availability.',
+        0, true, CURRENT_TIMESTAMP, '{"type":"object","properties":{}}'::jsonb)
+ON CONFLICT DO NOTHING;
+
+-- Illustrative remote tool catalog snapshots; discover live schemas before execution.
+WITH catalog(server, name, display_name, description, schema) AS (VALUES
+    ('microsoft-learn','microsoft_docs_search','Microsoft Docs Search','Search Microsoft documentation.','{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}'::jsonb),
+    ('deepwiki','read_wiki_structure','Read Wiki Structure','List documentation topics for a repository.','{"type":"object","properties":{"repoName":{"type":"string"}},"required":["repoName"]}'::jsonb),
+    ('deepwiki','read_wiki_contents','Read Wiki Contents','Read repository documentation.','{"type":"object","properties":{"repoName":{"type":"string"}},"required":["repoName"]}'::jsonb),
+    ('deepwiki','ask_question','Ask Repository Question','Ask a question about a repository.','{"type":"object","properties":{"repoName":{"type":"string"},"question":{"type":"string"}},"required":["repoName","question"]}'::jsonb),
+    ('github','get_me','Get GitHub User','Read the authenticated GitHub user profile.','{"type":"object","properties":{}}'::jsonb)
+), inserted AS (
+    INSERT INTO tools (id, name, display_name, description, type, is_active, created_at_utc, input_schema)
+    SELECT md5('yumes-demo-tool-' || c.server || '-' || c.name)::uuid,
+           c.name, c.display_name, c.description, 1, true, now(), c.schema
+    FROM catalog c
+    JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || c.server)::uuid
+    WHERE NOT EXISTS (SELECT 1 FROM mcp_tools m WHERE m.mcp_server_id = s.id AND m.remote_name = c.name)
+    ON CONFLICT DO NOTHING
+    RETURNING id
+)
+INSERT INTO mcp_tools (id, tool_id, mcp_server_id, remote_name, created_at_utc)
+SELECT md5('yumes-demo-mcp-tool-' || c.server || '-' || c.name)::uuid,
+       i.id, s.id, c.name, now()
+FROM catalog c
+JOIN inserted i ON i.id = md5('yumes-demo-tool-' || c.server || '-' || c.name)::uuid
+JOIN mcp_servers s ON s.id = md5('yumes-demo-mcp-' || c.server)::uuid
+ON CONFLICT DO NOTHING;
+
 COMMIT;
