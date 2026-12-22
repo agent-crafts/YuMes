@@ -60,12 +60,10 @@
                             <p class="studio-profile-description">Agents assigned to this department across the workspace.</p>
                         </div>
                         <p class="studio-card-role">@Model.Agents.Count assigned</p>
-                        <a class="btn primary studio-icon-button" asp-controller="Agents" asp-action="Create" asp-route-returnDepartmentId="@Model.Id"
-                           data-agent-dialog-link aria-label="Add agent" title="Add agent" aria-controls="agent-profile-dialog">@await Html.PartialAsync("_SidebarIcon", "plus")</a>
                     </div>
                     @if (Model.Agents.Count == 0)
                     {
-                        <div class="panel studio-empty"><strong>No agents assigned</strong><p>Use Add agent to create an agent in this department.</p></div>
+                        <div class="panel studio-empty"><strong>No agents assigned</strong><p>Department assignments are managed in Agent Studio.</p></div>
                     }
                     else
                     {
@@ -106,11 +104,9 @@
             </modal-footer>
         </form>
     </shared-modal>
-    <shared-modal id="agent-profile-dialog" aria-labelledby="agent-profile-title"></shared-modal>
 </section>
 
 @section Scripts {
     <script defer src="~/js/profile-tabs.js" asp-append-version="true"></script>
     <script defer src="~/js/departments.js" asp-append-version="true"></script>
-    <script defer src="~/js/agents.js" asp-append-version="true"></script>
 }

@@ -180,24 +180,14 @@ public sealed class AgentsController(ISender sender) : Controller
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("new")]
-    public Task<IActionResult> Create([FromQuery] Guid? returnDepartmentId, CancellationToken token)
-    {
-        ViewData["ReturnDepartmentId"] = returnDepartmentId;
-        return ShowProfileAsync(new AgentForm { DepartmentId = returnDepartmentId }, token);
-    }
+    public Task<IActionResult> Create(CancellationToken token) => ShowProfileAsync(new(), token);
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("new")]
-    public async Task<IActionResult> Create([FromForm] AgentForm form, [FromQuery] Guid? returnDepartmentId, CancellationToken token)
+    public async Task<IActionResult> Create([FromForm] AgentForm form, CancellationToken token)
     {
-        ViewData["ReturnDepartmentId"] = returnDepartmentId;
         if (!ModelState.IsValid) return await ShowProfileAsync(form, token);
         var result = await sender.Send(new CreateAgentCommand(form.Name, form.Role!.Value, form.Description, form.DepartmentId!.Value), token);
-        if (result == AgentSaveResult.Saved && returnDepartmentId.HasValue)
-        {
-            TempData["DepartmentNotice"] = "Agent added.";
-            return RedirectToAction("Profile", "Departments", new { id = form.DepartmentId, tab = "agents" });
-        }
         return await ProfileResultAsync(result, form, "Agent added.", token);
     }
 
