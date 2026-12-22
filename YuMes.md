@@ -1,65 +1,52 @@
-# YuMes — Product vision and evolution
+# YuMes — Product Vision
 
-YuMes is an agentic solution designed to help Forward Deployed Engineers (FDEs) become more effective across their work lifecycle. It starts with the individual FDE and evolves into a collaborative environment for teams.
+YuMes is an agentic solution designed to empower Forward Deployed Engineers (FDEs) across their entire work lifecycle.
 
-**Empower the individual. Connect the team.**
+It combines collaborative intelligence, a specialized digital workforce, and a unified operating environment to help FDEs understand customers, solve complex problems, make informed decisions, and deliver meaningful outcomes.
 
-The two visions are complementary: personal effectiveness is the foundation, and team collaboration extends that value to multiple people. The [product definition](README.md#product-definition) remains the reference for current product direction. The experiences below describe intended outcomes, not a claim of implemented capabilities or an approved MVP scope.
+YuMes is centered around the individual engineer, helping them think, learn, plan, execute, and continuously improve. As FDEs work together, these same capabilities extend across the team, enabling shared intelligence, coordinated execution, and continuity of work while respecting individual privacy and access boundaries.
 
-## Phase 1 — Individual FDE solution
+**Empowering individuals and enabling collective intelligence.**
 
-### Personal vision
+The [product definition](README.md#product-definition) provides the current product direction. This vision describes intended experiences, not a claim of implemented capabilities or an approved MVP scope.
 
-YuMes starts as a personal work companion for an FDE. It helps the engineer understand customers, discover business problems, evaluate solutions, design and deliver software, operate systems, and realize customer value. The goal is not simply to automate tasks, but to help the FDE become better at the work: think critically, learn continuously, make informed decisions, and execute effectively.
+## The problem
 
-The FDE remains accountable for decisions and outcomes. YuMes should think with the engineer, challenge assumptions, and perform delegated work without replacing human judgment.
+FDEs work across customer discovery, business consulting, solution design, engineering, delivery, and operations. They must continually learn, reconstruct context, evaluate trade-offs, and balance competing commitments.
 
-### Core capabilities
+Important knowledge is often scattered across conversations, documents, repositories, and work systems. As more people collaborate, dependencies and conflicting assumptions become harder to discover, and teams spend additional effort finding information and collecting updates.
+
+YuMes aims to reduce that friction while strengthening the engineer's judgment and ability to deliver customer value.
+
+## Core capabilities
 
 | Capability | Intended value |
 | --- | --- |
 | Collaborative intelligence | Research, analyze, challenge assumptions, explore alternatives, and support learning and decisions. |
 | Digital workforce | Delegate bounded work to specialized agents with explicit permissions, budgets, and stopping conditions. |
-| Personal operating environment | Bring customer context, knowledge, decisions, work, commitments, and evidence together across the FDE lifecycle. |
+| Operating environment | Bring customer context, knowledge, decisions, work, commitments, and evidence together, with authorized collaboration when working with others. |
 
-### FDE work lifecycle
+The FDE remains accountable for decisions and outcomes. YuMes should think with the engineer, challenge assumptions, and perform delegated work without replacing human judgment.
+
+## FDE work lifecycle
 
 ![YuMes FDE lifecycle](docs/images/agentic/yumes-fde-lifecycle.svg)
 
-The long-term experience spans customer intelligence, discovery and consulting, business strategy, product and solution design, architecture, engineering, deployment and operations, production engineering, and adoption and value realization. This is a target lifecycle, not a commitment to implement every capability in V1.
+The target experience spans customer intelligence, discovery and consulting, business strategy, product and solution design, architecture, engineering, deployment and operations, production engineering, and adoption and value realization.
 
-### Daily use cases
+## The YuMes experience
 
-- **Understand the customer:** prepare for discovery sessions, synthesize available context, identify unknowns, and formulate useful questions.
-- **Develop a solution:** explore options, challenge assumptions, evaluate trade-offs, and document decisions with evidence.
-- **Deliver work:** plan implementation, delegate bounded engineering tasks, review outputs, and track dependencies and commitments.
-- **Operate and improve:** investigate issues, assess risks, prepare operational actions, and connect delivery outcomes to customer value.
-- **Learn and grow:** identify knowledge gaps, reflect on decisions, and build reusable professional knowledge through real work.
+### Personal intelligence and execution
 
-### Trust and human control
+An FDE works with YuMes to understand problems, retrieve relevant context, develop solutions, delegate work, review evidence, and reflect on outcomes. The solution helps the engineer build reusable professional knowledge and maintain continuity across customer engagements and daily work.
 
-The FDE controls sensitive actions and remains responsible for decisions. Customer and project context must respect access boundaries. Agent outputs should distinguish evidence, assumptions, and uncertainty; delegated execution requires appropriate permissions, approvals, and traceability.
+Specialized agents can assist with different responsibilities without requiring the FDE to hand over ownership of decisions. The exact agent taxonomy and interaction model remain open decisions.
 
-### What we want to validate first
+### Shared intelligence and collaboration
 
-- Does YuMes help an individual FDE understand problems and make better-informed decisions?
-- Does it reduce time spent reconstructing context, preparing work, and performing repetitive tasks?
-- Does delegated work produce useful, verifiable outcomes within acceptable cost and risk?
-- Does the FDE return to YuMes in daily work and develop stronger professional capabilities?
+When FDEs work together, their individual work experiences can connect through authorized shared knowledge, decisions, updates, and commitments. The same intelligence and execution capabilities help colleagues understand dependencies, coordinate work, and obtain useful context without unnecessary interruptions.
 
-The immediate priority is to validate individual FDE value through real work. The primary work model, detailed MVP scope, agent taxonomy, architecture, and implementation schedule remain separate decisions.
-
----
-
-## Phase 2 — FDE team collaboration
-
-### Team vision
-
-YuMes connects a real team through personal AI agents. Each person works with an agent that helps them remember decisions, retrieve work context, and keep track of commitments and progress.
-
-With permission, these agents share relevant team knowledge and coordinate across members. This helps a teammate get context before asking a colleague, and helps a manager see progress, blockers, and dependencies in one place.
-
-The idea can be summarized as: **each person has an agent; the agents connect the team's work.**
+A possible collaboration model is for each person to interact with a personal agent that can request permitted context from other agents and approved work sources. This is an illustrative experience, not a required agent ownership model or implementation architecture.
 
 ```mermaid
 flowchart LR
@@ -105,61 +92,7 @@ flowchart LR
     style CONTEXT fill:#F0FDFA,stroke:#7DD3C7,stroke-width:2px
 ```
 
-### Problem
-
-Teams repeatedly spend time reconstructing context:
-
-- People forget why decisions were made, what they committed to, or where they left off.
-- Colleagues interrupt one another to locate information that may already exist.
-- Managers manually collect status updates, dependencies and blockers across the team.
-- Useful knowledge remains in individual conversations and is hard to recover when someone is unavailable.
-- Dependencies and conflicting assumptions are often discovered late.
-
-Most individual AI assistants can help with a task, but an isolated assistant does not automatically provide trustworthy, shared team context.
-
-### The experience
-
-Each team member primarily interacts with their own named agent. For example, a developer has a Developer's Agent, a QA engineer has a QA Agent, and the team lead has a Lead's Agent. In practice, each is associated with a particular person, not merely a generic job title.
-
-The agents know which other agents belong to the team and what responsibilities they represent. When additional context is needed, an agent can request permitted information from a colleague's agent, combine the responses with its owner's context, and explain what still needs human confirmation.
-
-```mermaid
-flowchart LR
-    subgraph PEOPLE["Your team"]
-        direction TB
-        DEV["Developer"]:::person
-        QA["QA engineer"]:::person
-        LEAD["Team lead"]:::person
-    end
-
-    subgraph PERSONAL["Personal agents"]
-        direction TB
-        DEV_AGENT(("Developer's agent")):::agent
-        QA_AGENT(("QA agent")):::agent
-        LEAD_AGENT(("Lead's agent")):::agent
-    end
-
-    DEV <--> DEV_AGENT
-    QA <--> QA_AGENT
-    LEAD <--> LEAD_AGENT
-
-    DEV_AGENT <--> SHARED["Shared, permitted team context"]:::shared
-    QA_AGENT <--> SHARED
-    LEAD_AGENT <--> SHARED
-
-    SHARED --> ANSWERS["Answers · progress · dependencies"]:::outcome
-
-    classDef person fill:#EEF4FF,stroke:#5478B8,color:#16345C,stroke-width:2px
-    classDef agent fill:#E4FAF6,stroke:#16A394,color:#07584F,stroke-width:2px
-    classDef shared fill:#183B56,stroke:#183B56,color:#FFFFFF,stroke-width:2px
-    classDef outcome fill:#FFF7E8,stroke:#E5A93D,color:#593B0A,stroke-width:2px
-    style PEOPLE fill:#F8FAFC,stroke:#CBD5E1
-    style PERSONAL fill:#F0FDFA,stroke:#7DD3C7
-```
-
-Each person works with their own agent. With permission, the agents share relevant work context so teammates can get answers and managers can follow progress and dependencies.
-
-#### How a team request flows
+Agents can combine permitted information with the requester's context, identify missing evidence, and explain what needs human confirmation. Shared context does not imply unrestricted access to private conversations.
 
 ```mermaid
 flowchart LR
@@ -212,98 +145,59 @@ flowchart LR
     style WORK fill:#F8FAFC,stroke:#CBD5E1
 ```
 
-The flow shows the intended product experience: a person asks their agent, it gathers context the requester is allowed to see, and returns a grounded answer for the person to verify or act on. The diagram is conceptual; it does not prescribe an implementation or protocol.
-
-#### Core responsibilities
+### Responsibilities
 
 | Responsibility | Intended value |
 | --- | --- |
-| Remember | Retain and retrieve relevant work context, decisions and commitments over time. |
-| Assist | Help the owner understand, plan and complete work using appropriate tools. |
-| Track | Surface progress, open items, dependencies and blockers from available evidence. |
-| Represent | Provide colleagues with the owner's authorized professional context without claiming to speak for the person. |
-| Collaborate | Request information from other agents and help coordinate work across the team. |
+| Remember | Retain and retrieve relevant context, decisions, and commitments. |
+| Assist | Help people understand, plan, learn, and complete work. |
+| Track | Surface progress, dependencies, risks, and blockers from evidence. |
+| Represent | Provide authorized professional context without claiming to speak for a person. |
+| Collaborate | Request permitted information and help coordinate work. |
 
-### Daily use cases
+## Daily use cases
 
-#### 1. Personal memory and execution
+- **Understand the customer:** prepare discovery sessions, synthesize context, identify unknowns, and formulate useful questions.
+- **Develop a solution:** explore alternatives, challenge assumptions, evaluate trade-offs, and document decisions.
+- **Deliver work:** plan implementation, delegate bounded engineering tasks, review outputs, and track commitments.
+- **Operate and improve:** investigate issues, assess risks, prepare operational actions, and connect outcomes to customer value.
+- **Learn and resume work:** identify knowledge gaps, recall decisions, reflect on outcomes, and pick up outstanding tasks.
+- **Coordinate with colleagues:** retrieve permitted context about changes, dependencies, and commitments before interrupting teammates.
+- **Understand delivery readiness:** consolidate authorized evidence about progress, blockers, risks, and missing information for the people responsible for delivery.
+- **Maintain knowledge continuity:** recover shared decisions and their sources when colleagues are unavailable.
 
-A developer returns to work and asks their own agent:
+Proactive notifications about dependencies or conflicts are a possible future capability, subject to separately agreed policies and validation.
 
-> Where did I stop yesterday? Why did we choose this approach? What do I still owe the team?
+## Trust and human control
 
-The agent recalls relevant available context, identifies outstanding commitments and helps the developer resume the task. It can also help draft, analyze or execute work within its granted capabilities.
+YuMes should be a helpful work companion, not a surveillance mechanism.
 
-#### 2. Ask about a colleague's work before interrupting them
+- Humans retain responsibility for decisions, commitments, and sensitive actions.
+- Personal context, shared knowledge, and authorized managerial information remain distinct. A manager's role does not automatically grant access to private conversations.
+- Agents respect identity, customer, project, resource, and tool permissions. Agent-to-agent requests must not bypass access controls.
+- People should understand what context is retained and shared, subject to agreed organizational data policies.
+- Outputs distinguish evidence, assumptions, uncertainty, and missing or stale information. Agents must not fabricate completion, commitments, approvals, or statements on behalf of people.
+- Delegated execution requires appropriate permissions, approvals, traceability, budgets, and stopping conditions.
 
-A QA engineer asks their own agent:
+## Success criteria
 
-> What has changed in the authentication module, and what should I test?
+YuMes should demonstrate practical value in real work:
 
-The QA agent obtains permitted context from the developer's agent and available work records. It explains the changes, identifies uncertainties, and points to the supporting evidence. The QA engineer can then confirm outstanding details directly with the developer instead of both people searching from scratch.
+- Better-informed decisions and stronger professional capabilities.
+- Less time spent reconstructing context, preparing work, and performing repetitive tasks.
+- Useful, verifiable delegated outcomes within acceptable cost and risk.
+- Regular use by FDEs to learn, resume, and complete work.
+- Reliable, source-backed shared context and fewer unnecessary interruptions as collaboration expands.
+- Trustworthy privacy boundaries and improved coordination across people.
 
-#### 3. Manager's team visibility
+These outcomes can be evaluated through task completion, answer accuracy and freshness, time to locate context, user trust, and cost per successful task. No improvement is claimed yet.
 
-A team lead asks their own agent:
+## Product evolution
 
-> Are we ready for Thursday's release? What is completed, what is blocked, and who needs help?
+YuMes starts by validating its value for an individual FDE in real daily work. As that foundation matures, the same capabilities can extend to teams through shared context, coordinated execution, and authorized collaboration. Broader organizational use can build on those capabilities as needs emerge.
 
-The lead's agent gathers authorized updates across the relevant agents and work records. It returns a unified view of progress, blockers, dependencies, risks and missing information. It distinguishes confirmed facts, reported updates and inferred risks; it does not pretend to know the exact live state when evidence is missing or stale.
+The existing agent runtime, Agent Studio, project membership, Team Directory, and tool management provide relevant foundations. See the [SDK documentation](sdk/README.md) and [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md).
 
-#### 4. Knowledge continuity
+A public demo could illustrate the individual FDE experience with fictional customer and delivery context, and later demonstrate collaboration using synthetic teammate data. Visitor conversations and usage must remain isolated; provisioning, access, and usage limits require separate decisions.
 
-A colleague is on leave. Another member asks their own agent about a decision the absent colleague previously documented or shared. The agent retrieves the permitted context and its sources, without requiring the colleague to be interrupted. Private conversations remain private.
-
-#### 5. Proactive collaboration (future possibility)
-
-An agent discovers that its owner's work depends on a change being made by another team member. It can surface the dependency or potential conflict for human coordination. Proactive and background behavior would require separately agreed policies and validation.
-
-### Trust is part of the product
-
-The employee should experience the agent as a helpful work companion, not a surveillance mechanism.
-
-- Personal/private context, explicitly shared team knowledge, and authorized managerial information must remain distinct. A manager's role does not automatically grant access to an employee's private conversations.
-- Agents must respect project, identity, resource and tool permissions when requesting or sharing information. An agent-to-agent request must not bypass the requesting person's access rights.
-- People should understand and control what personal context is retained and what is shared, subject to agreed organizational data policies.
-- Answers should identify their source, freshness and uncertainty where possible. Missing, contradictory or outdated information must be visible, not silently invented.
-- Agents must not fabricate completion, commitments, approvals or statements on behalf of their owners. Humans retain responsibility for decisions and sensitive actions.
-
-### Why YuMes?
-
-YuMes provides an existing foundation for configuring agents and operating an engineering workspace. Agent Studio, Team Directory, project membership, the agent runtime and tool management are relevant foundations. The team vision proposes a future use of those capabilities: personal agents attached to real team members and connected through authorized collaboration.
-
-A future implementation could become a practical enterprise use case for context and memory engineering, agent communication, project isolation, tool integration, governance and evaluation. It should build on the existing [YuMes vision](README.md) and the [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) roadmap using MAF/MAFI-aligned capabilities.
-
-Personal agent ownership, persistent memory, inter-agent communication and the experiences described here are proposed. Existing foundation capabilities do not establish that the complete concept is implemented or ready.
-
-### Public demo opportunity
-
-A future team-oriented public demo could share YuMes with a broader audience. The initial product should first demonstrate value for an individual FDE.
-
-A candidate experience is a fictional software delivery team working on a small release. Visitors could join the demo, interact with a personal agent, ask about the work of other demo teammates, and request a consolidated team update. A predefined set of synthetic tasks, decisions and blockers would make the experience understandable immediately.
-
-The proposal is to share demo configuration and fictional team context, not visitors' private conversations or personal data. Individual conversations and usage should be isolated, and each visitor should have a daily prompt allowance. Exact membership, personal-agent provisioning, data boundaries, allowed tools and usage limits remain open product decisions. Simulated teammate data must be clearly labeled.
-
-The demo should validate one central idea: a personal agent connected to a team can reduce the effort of finding context and coordinating work, compared with an isolated assistant.
-
-### What we want to validate
-
-- Do team members return to their agents to remember and resume work?
-- Can colleagues obtain useful, source-backed context before interrupting one another?
-- Can a manager obtain a more complete and reliable team picture without manually collecting every update?
-- Do users trust the boundaries between their private and shared knowledge?
-- Does collaboration add measurable value over a single assistant with shared search?
-- Can the experience provide useful results within a manageable prompt and execution budget?
-
-A later evaluation can measure time to locate context, answer accuracy and freshness, unnecessary interruptions, status-report completeness, user trust and cost per successful task. No improvement is claimed yet.
-
-### Open decisions
-
-- Whether this becomes the flagship public demo or a separate enterprise product experience.
-- How personal agents are associated with users and teams, and how their professional memory is created, maintained and corrected.
-- Which information can be shared with colleagues or managers and how owners control sharing.
-- Which existing work sources and tools should be used first.
-- Whether other agents are consulted on demand only or can also proactively notify owners.
-- How to measure usefulness against an isolated assistant and define a successful pilot.
-
-No architecture, data model, orchestration pattern, implementation schedule, brand name or roadmap change is approved by this document. These are future team-product decisions, not prerequisites for the individual FDE experience.
+The primary work model, detailed MVP scope, agent taxonomy, memory and sharing policies, orchestration, architecture, evaluation thresholds, and implementation schedule remain open decisions. The full vision is not an approved implementation scope.
