@@ -38,14 +38,6 @@ Follow Command Query Responsibility Segregation (CQRS) with feature-oriented ver
 
 Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/CreateAgentCommand.cs), [UpdateAgentCommand](src/YuMes.Application/Agents/Commands/UpdateAgentCommand.cs), [ListAgentsQuery](src/YuMes.Application/Agents/Queries/ListAgentsQuery.cs), and [GetAgentQuery](src/YuMes.Application/Agents/Queries/GetAgentQuery.cs). Existing features that use older handler conventions should be aligned when relevant changes are approved; do not perform unrelated migrations or refactors.
 
-## Business and data invariants
-
-- Preserve Agent Studio's existing agent identity, role, status, soft deletion and version lifecycle. Only drafts are editable; activation must preserve the single-active-version invariant and existing transactional safeguards.
-- Keep agent configuration status, team duty status and assignment execution status conceptually distinct. Do not invent mappings or add persistence for new concepts until their requirements are agreed.
-- Preserve Google subject as the user identity key, verified identity handling, explicit Owner provisioning and active-account checks. Never trust a browser-supplied identity or role.
-- Enforce authorization server-side, preserve antiforgery protection for mutations, and validate inputs. Hiding UI controls is not authorization.
-- Keep existing persisted enum values stable. Review data compatibility whenever changing a domain entity, enum or persistence mapping.
-
 ## UI
 
 For every UI or UX change, read and apply the repository-local [`ui-ux-pro-max` skill](.agents/skills/ui-ux-pro-max/SKILL.md) before designing or implementing the change, within YuMes's existing design system. This skill is stored in the repository and can be read directly through GitHub when local skill discovery is unavailable. If the file cannot be accessed, report the blocker before proceeding.
@@ -56,7 +48,14 @@ Use the existing Razor layout, navigation, view models, CSS and JavaScript conve
 
 Tailwind utilities coexist with existing CSS; Preflight is intentionally omitted. Follow [the styles guide](src/YuMes.Web/Styles/README.md). When changing Tailwind inputs or scanned utility classes, run `npm ci` and `npm run css:build` in `src/YuMes.Web` and include the updated generated utilities CSS when changed. Do not require Node.js for normal .NET builds or publishing.
 
+## Security
+
+- Enforce authorization server-side, preserve antiforgery protection for mutations, and validate inputs. Hiding UI controls is not authorization.
+- Never trust a browser-supplied identity or role; use verified server-side identity and authorization context.
+
 ## Configuration and persistence
+
+- Keep existing persisted enum values stable. Review data compatibility whenever changing a domain entity, enum or persistence mapping.
 
 - Use EF Plus Query Future in Infrastructure repositories to batch independent reads within a use case into one database round trip. Register all futures before materializing any result, preserve async execution and cancellation, and keep single queries and dependent reads or transactional writes on normal EF Core APIs. Verify batching against PostgreSQL.
 
