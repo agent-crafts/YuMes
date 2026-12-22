@@ -66,14 +66,15 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         ViewData["OpenAssignMembers"] = assignMembers;
         if (!canManage)
         {
-            ViewData["ProjectAgents"] = await agentRepository.ListForProjectAsync(id, token);
+            var projectAgents = await agentRepository.ListForProjectAsync(id, token);
+            ViewData["ProjectAgents"] = projectAgents.Where(agent => agent.Status == AgentStatus.Active).ToArray();
             return View(new ProjectProfileViewModel(item, assigned, null, await integrationRepository.ListAsync(id, token)));
         }
         var integrations = await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token);
         if (integrations is null) return NotFound();
         var agents = await sender.Send(new ListProjectAgentsQuery(id, User.IsInRole("Owner")), token);
         if (agents is null) return NotFound();
-        ViewData["ProjectAgents"] = agents;
+        ViewData["ProjectAgents"] = agents.Where(agent => agent.Status == AgentStatus.Active).ToArray();
         return View(new ProjectProfileViewModel(item, assigned, candidates, integrations.Items));
     }
 
