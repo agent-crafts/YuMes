@@ -49,6 +49,7 @@
                             </div>
                         </div>
                         <div class="studio-card-footer">
+                            <span class="studio-model-badge" title="Active agents in this department">Agents: @department.AgentCount</span>
                             <div class="studio-card-actions">
                                 <button class="btn studio-icon-button" type="button" data-department-dialog="department-edit-@department.Id" aria-haspopup="dialog" aria-label="Edit @department.Name" title="Edit department">@await Html.PartialAsync("_SidebarIcon", "edit")</button>
                                 <button class="btn studio-icon-button studio-danger-link" type="button" data-department-dialog="department-delete-@department.Id" aria-haspopup="dialog" aria-label="Delete @department.Name" title="Delete department">@await Html.PartialAsync("_SidebarIcon", "trash")</button>

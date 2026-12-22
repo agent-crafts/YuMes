@@ -10,7 +10,8 @@ internal sealed class DepartmentRepository(YuMesDbContext context) : GenericRepo
 {
     public async Task<IReadOnlyList<DepartmentSummary>> ListAsync(CancellationToken token) =>
         await context.Departments.AsNoTracking().OrderBy(d => d.Name).ThenBy(d => d.Id)
-            .Select(d => new DepartmentSummary(d.Id, d.Name, d.Description)).ToListAsync(token);
+            .Select(d => new DepartmentSummary(d.Id, d.Name, d.Description,
+                context.Set<Agent>().Count(a => a.DepartmentId == d.Id))).ToListAsync(token);
 
     public Task<DepartmentSaveResult> CreateAsync(Department department, CancellationToken token)
     {
