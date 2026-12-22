@@ -150,3 +150,12 @@ if (profileTabs.length && profilePanels.length) {
     }));
     window.addEventListener('popstate', () => selectProfileTab(new URLSearchParams(location.search).get('tab')?.toLowerCase()));
 }
+
+document.querySelectorAll('[data-project-role-change]').forEach(select => {
+    const dialog = document.getElementById(select.dataset.projectRoleChange);
+    if (!dialog) return;
+    select.addEventListener('change', () => {
+        if (select.value === 'ProjectManager') dialog.showModal();
+    });
+    dialog.addEventListener('close', () => { select.value = 'User'; });
+});

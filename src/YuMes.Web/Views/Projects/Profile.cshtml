@@ -63,29 +63,45 @@
                 <partial name="_ProjectAgents" model="@(ViewData["ProjectAgents"] as IReadOnlyList<YuMes.Domain.Repositories.ProjectAgentSummary> ?? Array.Empty<YuMes.Domain.Repositories.ProjectAgentSummary>())" />
             </div>
             <div class="studio-profile-stack" data-project-profile-panel="members" hidden="@(selected != "Members")">
-    <section class="panel studio-profile-panel" aria-labelledby="assigned-heading">
+    <section class="panel studio-profile-panel studio-roster" aria-labelledby="assigned-heading">
         <div class="studio-profile-panel-heading"><div class="studio-profile-heading-copy"><h2 id="assigned-heading">Assigned members</h2><p class="studio-profile-description">Workspace members assigned to this project.</p></div><div class="studio-row-actions">@if (canManage) { <button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button> }</div></div>
-        @if (Model.Members.Count == 0) { <p>No members assigned yet.</p> }
-        <ul class="project-member-list project-assigned-list" role="list" tabindex="0" aria-label="Assigned members list">
-            @foreach (var member in Model.Members)
-            {
-                <li class="project-member-row">
-                    <div class="project-member-identity">@await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(member.DisplayName, member.PictureUrl))<div><strong>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</strong><small>@member.Email · @(member.Role == UserRole.ProjectManager ? "Project Manager" : "User")</small></div></div>
-                    @if (User.IsInRole("Owner") && member.Role != UserRole.ProjectManager)
-                    {
-                        <form asp-action="ChangeRole" asp-route-id="@project.Id" method="post" data-agent-save>
-                            <input type="hidden" name="userId" value="@member.UserId" />
-                            <input type="hidden" name="role" value="ProjectManager" />
-                            <button class="btn" type="submit" title="Transfers project management from the current manager">Make project manager</button>
-                        </form>
-                    }
-                    @if (canManage && member.Role != UserRole.ProjectManager)
-                    {
-                    <button class="btn studio-icon-button studio-danger-link" type="button" data-project-dialog="project-remove-@member.UserId" aria-label="Remove @member.DisplayName" aria-haspopup="dialog" aria-controls="project-remove-@member.UserId" title="Remove member">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
-                    }
-                </li>
-            }
-        </ul>
+        @if (Model.Members.Count == 0)
+        {
+            <div class="panel studio-empty"><strong>No members assigned</strong><p>Assign workspace members to this project.</p></div>
+        }
+        else
+        {
+            <ul class="studio-card-grid project-member-cards" role="list" aria-label="Assigned members list">
+                @foreach (var member in Model.Members.OrderByDescending(m => m.Role == UserRole.ProjectManager))
+                {
+                    <li class="panel studio-agent-card mcp-server-card project-member-card">
+                        <div class="studio-person project-member-identity">
+                            @await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(member.DisplayName, member.PictureUrl))
+                            <div class="mcp-server-identity"><h3>@YuMes.Web.Formatting.AccountName.ForDisplay(member.DisplayName)</h3><p class="studio-card-role">@member.Email</p></div>
+                        </div>
+                        <div class="studio-card-footer">
+                            <div class="mcp-card-badges">
+                                @if (User.IsInRole("Owner") && member.Role != UserRole.ProjectManager)
+                                {
+                                    <select class="project-card-role-select" data-project-role-change="project-role-@member.UserId" aria-label="Project role for @member.DisplayName">
+                                        <option value="User">User</option>
+                                        <option value="ProjectManager">Project Manager</option>
+                                    </select>
+                                }
+                                else
+                                {
+                                    <span class="studio-model-badge">Role: @(member.Role == UserRole.ProjectManager ? "Project Manager" : "User")</span>
+                                }
+                            </div>
+                            @if (canManage && member.Role != UserRole.ProjectManager)
+                            {
+                                <button class="btn studio-icon-button studio-danger-link" type="button" data-project-dialog="project-remove-@member.UserId" aria-label="Remove @member.DisplayName" aria-haspopup="dialog" aria-controls="project-remove-@member.UserId" title="Remove member">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
     </section>
             </div>
             <div class="studio-profile-stack" data-project-profile-panel="integrations" hidden="@(selected != "Integrations")">
@@ -119,6 +135,38 @@
                 </div>
             </form>
         </dialog>
+    }
+    @if (User.IsInRole("Owner"))
+    {
+        @foreach (var member in Model.Members.Where(m => m.Role != UserRole.ProjectManager))
+        {
+            <shared-modal id="project-role-@member.UserId" aria-labelledby="project-role-title-@member.UserId">
+                <form class="studio-form" asp-action="ChangeRole" asp-route-id="@project.Id" method="post" data-agent-save>
+                    <input type="hidden" name="userId" value="@member.UserId" />
+                    <input type="hidden" name="role" value="ProjectManager" />
+                    <partial name="_ModalHeading" model='new ModalModel($"project-role-title-{member.UserId}", "Change role", "users")' />
+                    <div class="studio-delete-message">
+                        <p>Change this member's role in the project.</p>
+                        <div class="project-member-identity">
+                            @await Html.PartialAsync("_UserAvatar", new YuMes.Web.ViewModels.Shared.AvatarViewModel(member.DisplayName, member.PictureUrl))
+                            <div><strong>@member.DisplayName</strong><small>@member.Email</small></div>
+                        </div>
+                        <dl class="studio-metadata studio-confirmation-details project-role-transition">
+                            <div><dt>From role</dt><dd><span class="studio-model-badge">User</span></dd></div>
+                            <div><dt>To role</dt><dd><span class="studio-model-badge">Project Manager</span></dd></div>
+                        </dl>
+                        @if (Model.Members.Any(m => m.Role == UserRole.ProjectManager))
+                        {
+                            <p>The current project manager (@(Model.Members.First(m => m.Role == UserRole.ProjectManager).DisplayName)) will become a User.</p>
+                        }
+                    </div>
+                    <modal-footer>
+                        <button type="button" class="btn" data-close-project-dialog>Cancel</button>
+                        <partial name="_ActionButton" model='ActionButtonModel.Confirm("Change role", "Changing role…")' />
+                    </modal-footer>
+                </form>
+            </shared-modal>
+        }
     }
     <shared-modal id="project-assign" aria-labelledby="available-heading" data-open-on-load="@(ViewData["OpenAssignMembers"] is true ? "true" : "false")">
         <div class="project-assign-body">
