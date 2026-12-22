@@ -103,14 +103,6 @@ dotnet test YuMes.slnx --no-build
 - Never push directly to `main`, rewrite published history, merge or deploy without explicit authorization.
 - Write code, documentation, commit messages and pull requests in English.
 
-## Agentic mastery progress
-
-- At the start of each learning or engineering session, read [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) and verify the relevant repository state. Identify the current level, capability, gaps and next milestone.
-- After meaningful learning, engineering or assessment progress, update the same document on the relevant branch and include the update in the associated PR. Update affected capability statuses, evidence, remaining work and next actions; keep the change log concise. If nothing meaningful changed, no progress edit is required.
-- Track Knowledge, Engineering and Demonstrated Mastery independently. Record actual assessment results, implementation references and verification evidence. Never infer mastery from a tutorial, implementation or merged PR; distinguish planned, implemented and verified work.
-- Keep this document as the consolidated mastery progress record. Reference the existing GH-600 lesson tracker for detailed learning evidence rather than duplicating it. Add relevant emerging capabilities when justified; do not silently change approved priorities or architecture.
-- Before completing a relevant PR, check whether the progress document needs updating. Report blockers and unverified claims explicitly. Do not push directly to main or merge without authorization.
-
 ## Native tools
 
 Implement new application native tool providers using `IFunctionProvider` from `YuMes.Agentic.Tools`. Return the native tool metadata and handler through `GetDefinition()`. This contract does not grant tool access; authorization remains explicit.
