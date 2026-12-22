@@ -15,8 +15,7 @@ internal sealed class AgentConfiguration : BaseEntityConfiguration<Agent>
         builder.HasOne<Department>().WithMany().HasForeignKey(a => a.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(a => a.DepartmentId).HasDatabaseName("ix_agents_department_id");
         builder.Property(a => a.Name).HasColumnName("name").HasMaxLength(Agent.NameLimit).IsRequired();
-        builder.Property(a => a.Role).HasColumnName("role").HasConversion<int>();
-        builder.Property(a => a.Description).HasColumnName("description").HasMaxLength(Agent.DescriptionLimit);
+            builder.Property(a => a.Description).HasColumnName("description").HasMaxLength(Agent.DescriptionLimit);
         builder.Property<string>("NormalizedName").HasColumnName("normalized_name").HasComputedColumnSql("lower(name)", stored: true);
         builder.HasIndex("NormalizedName").IsUnique().HasFilter("is_active").HasDatabaseName("ux_agents_live_name");
         builder.Property(a => a.IsActive).HasColumnName("is_active").IsConcurrencyToken();
