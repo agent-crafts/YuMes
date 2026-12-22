@@ -92,3 +92,7 @@ The Learning Hub uses its own slate/blue version of the YuMes mark: `static/img/
 ## Incremental discipline migration
 
 Days 01–02 are authored under `handbook/01-agent-foundation/`; Days 03–21 remain in their original folders. The outline is authoritative for the source location. Preparation separates the source path (used for Markdown, map visuals and images) from the stable day slug (used for workspace URLs, generated lesson content, search results and browser-local assessment scores). The original legacy theory/lab/assessment routes remain valid, and nested paths are accepted as aliases. Raw handbook file URLs follow the new source locations. No lesson, assessment or progress data was rewritten.
+
+## Roadmap-aligned curriculum
+
+The handbook defines nine learning disciplines aligned with the product roadmap. Existing lesson IDs remain stable; sidebar groups represent disciplines rather than chronological days. Discipline indexes may include planned topics without projecting them as completed lessons. Knowledge & Context Engineering has no dedicated existing lesson yet; its index links related material. Physical migration remains incremental.

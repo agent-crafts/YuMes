@@ -2,13 +2,33 @@
 
 From fundamentals to production-grade agentic systems with C# and .NET.
 
-Start with the [21-day outline and progress tracker](outline.md). YuMes is the practical business project; architectural examples remain proposals unless explicitly verified.
+Start with the [learning outline and progress tracker](outline.md). YuMes is the practical business project; architectural examples remain proposals unless explicitly verified.
 
 ## Interactive Learning Hub
 
-See the [Learning Hub specification and agent handoff](../README.md) and [Day 01 knowledge map data](01-agent-foundation/01-agentic-ai-fundamentals/knowledge-map.json). The interactive website is planned; the pilot data is available for implementation.
+See the [Learning Hub specification and agent handoff](../README.md) and [Day 01 knowledge map data](01-agent-foundation/01-agentic-ai-fundamentals/knowledge-map.json). The interactive hub uses the handbook as its authoritative content source.
 
-## Daily chapters
+## Learning disciplines
+
+| Discipline | Roadmap |
+| --- | --- |
+| [Agent Foundation](01-agent-foundation/README.md) | M01 |
+| [Execution & Observability](02-execution-and-observability/README.md) | M02 |
+| [Conversations & Sessions](03-conversations-and-sessions/README.md) | M03 |
+| [Knowledge & Context Engineering](04-knowledge-and-context-engineering/README.md) | M04 |
+| [Skills & Memory](05-skills-and-memory/README.md) | M05 |
+| [Trust & Evaluation](06-trust-and-evaluation/README.md) | M06 |
+| [Multi-Agent Collaboration](07-multi-agent-collaboration/README.md) | M07 |
+| [Missions & Workflows](08-missions-and-workflows/README.md) | M08 |
+| [Forward Deployed Engineering](09-forward-deployed-engineering/README.md) | M09 |
+
+Topics are organized by discipline, not a fixed daily schedule. Existing lesson identifiers and progress remain stable during the incremental migration.
+
+## Learning methodology
+
+Understand the concepts, design with explicit trade-offs, implement in YuMes, validate behavior and demonstrate competency through assessments and evidence.
+
+## Existing lesson index
 
 ### [Agent Foundation](01-agent-foundation/README.md)
 

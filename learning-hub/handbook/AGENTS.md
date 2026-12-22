@@ -6,6 +6,10 @@ These instructions apply to all files under learning-hub/handbook and supplement
 
 Write an English professional reference for engineers, architects, technical leads and Forward Deployed Engineers (FDEs). Teach how to design, implement, verify and govern agentic systems using C#, .NET, Microsoft Agent Framework and Microsoft.Extensions.AI. YuMes is the recurring practical business case, not the only applicable architecture.
 
+## Roadmap alignment
+
+Organize learning topics under the nine disciplines aligned with [ROADMAP.md](../../ROADMAP.md). Track learning competency independently of product status. Use Understand, Design, Implement, Validate and Demonstrate as the learning method. Preserve existing lesson identifiers, assessments and evidence during incremental migration. Planned topics are not completed lessons.
+
 ## Chapter structure
 
 - Explain the business problem and why the concept matters.

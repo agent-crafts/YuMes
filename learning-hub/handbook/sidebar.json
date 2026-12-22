@@ -1,70 +1,70 @@
 {
   "sections": [
     {
-      "id": "foundations",
+      "id": "01-agent-foundation",
       "title": "Agent Foundation",
       "days": [
         "01",
-        "02"
-      ]
-    },
-    {
-      "id": "sdlc",
-      "title": "Agentic SDLC",
-      "days": [
-        "03"
-      ]
-    },
-    {
-      "id": "tools",
-      "title": "Tool Use & Environment",
-      "days": [
+        "02",
         "04",
         "05"
       ]
     },
     {
-      "id": "memory",
-      "title": "Memory, State & Execution",
+      "id": "02-execution-and-observability",
+      "title": "Execution & Observability",
       "days": [
-        "06",
-        "07",
-        "08"
-      ]
-    },
-    {
-      "id": "evaluation",
-      "title": "Evaluation & Observability",
-      "days": [
-        "09",
-        "10",
-        "11",
         "12"
       ]
     },
     {
-      "id": "multi-agent",
-      "title": "Multi-Agent Orchestration",
+      "id": "03-conversations-and-sessions",
+      "title": "Conversations & Sessions",
+      "days": [
+        "06"
+      ]
+    },
+    {
+      "id": "05-skills-and-memory",
+      "title": "Skills & Memory",
+      "days": [
+        "07"
+      ]
+    },
+    {
+      "id": "06-trust-and-evaluation",
+      "title": "Trust & Evaluation",
+      "days": [
+        "09",
+        "10",
+        "11",
+        "17",
+        "18"
+      ]
+    },
+    {
+      "id": "07-multi-agent-collaboration",
+      "title": "Multi-Agent Collaboration",
       "days": [
         "13",
-        "14",
-        "15",
-        "16"
+        "15"
       ]
     },
     {
-      "id": "governance",
-      "title": "Security & Governance",
+      "id": "08-missions-and-workflows",
+      "title": "Missions & Workflows",
       "days": [
-        "17",
-        "18",
-        "19"
+        "08",
+        "14"
       ]
     },
     {
-      "id": "review",
-      "title": "Review & Assessment",
+      "id": "09-forward-deployed-engineering",
+      "title": "Forward Deployed Engineering",
       "days": [
+        "03",
+        "16",
+        "19",
         "20",
         "21"
       ]
