@@ -31,6 +31,7 @@ The following are target product capabilities, not a list of implemented feature
 | Architecture | System and AI design, integration, security, trade-offs and decision records |
 | Engineering | Prototypes, implementation, integration, tests and independent review |
 | Deployment and operations | Production readiness, approved rollout, reliability and operational feedback |
+| Production Engineering | Post-deployment monitoring, incident triage, troubleshooting, root cause analysis, performance optimization, reliability improvements and continuous production support |
 | Adoption and value realization | Adoption, feedback, measured outcomes and next opportunities |
 
 Knowledge, communication, delivery coordination, security, governance, quality and evidence management apply across the lifecycle.
@@ -41,7 +42,8 @@ flowchart TD
     Y --> D["Discover and understand"]
     D --> S["Design and validate"]
     S --> B["Build and deploy"]
-    B --> V["Adopt and measure"]
+    B --> P["Operate and improve production"]
+    P --> V["Adopt and measure"]
     V --> D
     Y <--> C["Customer context, knowledge, decisions and evidence"]
     Y <--> I["Authorized integrations and external tools"]
