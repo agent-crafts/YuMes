@@ -32,6 +32,7 @@ internal sealed class DepartmentRepository(YuMesDbContext context) : GenericRepo
         var members = context.TeamMembers.Where(m => m.DepartmentId == id).DeferredAny().FutureValue();
         var department = (await departments.ToListAsync(token)).SingleOrDefault();
         if (department is null) return DepartmentSaveResult.NotFound;
+        if (await context.Set<Agent>().AnyAsync(a => a.DepartmentId == id, token)) return DepartmentSaveResult.HasMembers;
         if (members.Value) return DepartmentSaveResult.HasMembers;
         department.SoftDelete();
         return DepartmentSaveResult.Saved;
