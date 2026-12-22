@@ -11,9 +11,9 @@ internal sealed class AgentConfiguration : BaseEntityConfiguration<Agent>
         base.Configure(builder);
         builder.ToTable("agents");
         builder.HasKey(a => a.Id).HasName("pk_agents");
-        builder.Property(a => a.DepartmentId).HasColumnName("department_id").IsRequired();
-        builder.HasOne<Department>().WithMany().HasForeignKey(a => a.DepartmentId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(a => a.DepartmentId).HasDatabaseName("ix_agents_department_id");
+        builder.Property(a => a.DisciplineId).HasColumnName("discipline_id").IsRequired();
+        builder.HasOne<Discipline>().WithMany().HasForeignKey(a => a.DisciplineId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(a => a.DisciplineId).HasDatabaseName("ix_agents_discipline_id");
         builder.Property(a => a.Name).HasColumnName("name").HasMaxLength(Agent.NameLimit).IsRequired();
             builder.Property(a => a.Description).HasColumnName("description").HasMaxLength(Agent.DescriptionLimit);
         builder.Property<string>("NormalizedName").HasColumnName("normalized_name").HasComputedColumnSql("lower(name)", stored: true);

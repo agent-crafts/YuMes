@@ -18,12 +18,12 @@ internal sealed class TeamDirectoryRepository(YuMesDbContext context) : GenericR
 
     public async Task<TeamDirectoryResult> ListAsync(CancellationToken token)
     {
-        var departments = context.Departments.AsNoTracking().OrderBy(d => d.Name).ThenBy(d => d.Id)
-            .Select(d => new DepartmentSummary(d.Id, d.Name, d.Description)).Future();
+        var disciplines = context.Disciplines.AsNoTracking().OrderBy(d => d.Name).ThenBy(d => d.Id)
+            .Select(d => new DisciplineSummary(d.Id, d.Name, d.Description)).Future();
         var members = Scoped.AsNoTracking().OrderBy(m => m.Name).ThenBy(m => m.Id)
             .Select(m => new TeamMemberSummary(m.Id, m.Name, m.Icon, context.Agents.IgnoreQueryFilters().Where(a => a.Id == m.AgentId).Select(a => a.Name).FirstOrDefault() ?? "Unknown agent", m.Description,
-                m.AgentId, m.DepartmentId, m.ReportsToId, m.Status)).Future();
-        return new TeamDirectoryResult(await departments.ToListAsync(token), await members.ToListAsync(token));
+                m.AgentId, m.DisciplineId, m.ReportsToId, m.Status)).Future();
+        return new TeamDirectoryResult(await disciplines.ToListAsync(token), await members.ToListAsync(token));
     }
     public Task<TeamMemberSaveResult> CreateAsync(TeamMember member, Guid? reportsToId, CancellationToken token) =>
         SaveMemberAsync(member, null, reportsToId, token);
@@ -35,10 +35,10 @@ internal sealed class TeamDirectoryRepository(YuMesDbContext context) : GenericR
     {
         if (context.CurrentProjectId is not Guid projectId) return TeamMemberSaveResult.NotFound;
         var agents = context.Agents.Where(a => a.Id == member.AgentId).Select(a => a.Id).Future();
-        var departments = context.Departments.Where(d => d.Id == member.DepartmentId).Select(d => d.Id).Future();
+        var disciplines = context.Disciplines.Where(d => d.Id == member.DisciplineId).Select(d => d.Id).Future();
         var hierarchy = Scoped.AsNoTracking().Select(m => new { m.Id, m.ReportsToId }).Future();
         if ((await agents.ToListAsync(token)).Count == 0) return TeamMemberSaveResult.InvalidAgent;
-        if ((await departments.ToListAsync(token)).Count == 0) return TeamMemberSaveResult.InvalidDepartment;
+        if ((await disciplines.ToListAsync(token)).Count == 0) return TeamMemberSaveResult.InvalidDiscipline;
         var lines = (await hierarchy.ToListAsync(token)).ToDictionary(m => m.Id, m => m.ReportsToId);
         var target = existingId is Guid id ? await Scoped.SingleOrDefaultAsync(m => m.Id == id, token) : member;
         if (target is null) return TeamMemberSaveResult.NotFound;
@@ -46,7 +46,7 @@ internal sealed class TeamDirectoryRepository(YuMesDbContext context) : GenericR
         catch (ArgumentException) { return TeamMemberSaveResult.InvalidReportingLine; }
         catch (InvalidOperationException) { return TeamMemberSaveResult.InvalidReportingLine; }
         if (existingId is null) { target.AssignProject(projectId); Add(target); }
-        else target.Update(member.Name, member.Icon, member.AgentId, member.DepartmentId, member.Description, member.AdditionalInstructions);
+        else target.Update(member.Name, member.Icon, member.AgentId, member.DisciplineId, member.Description, member.AdditionalInstructions);
         return TeamMemberSaveResult.Saved;
     }
 

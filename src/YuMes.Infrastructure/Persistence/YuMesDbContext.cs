@@ -16,7 +16,7 @@ public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IAp
     public DbSet<Agent> Agents => Set<Agent>();
     public DbSet<AgentVersion> AgentVersions => Set<AgentVersion>();
 
-    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Discipline> Disciplines => Set<Discipline>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
 
     public DbSet<Project> Projects => Set<Project>();
@@ -67,7 +67,7 @@ public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IAp
         modelBuilder.ApplyConfiguration(new AgentToolConfiguration());
         modelBuilder.ApplyConfiguration(new ToolPermissionConfiguration());
         modelBuilder.ApplyConfiguration(new AgentVersionConfiguration());
-        modelBuilder.ApplyConfiguration(new DepartmentConfiguration());
+        modelBuilder.ApplyConfiguration(new DisciplineConfiguration());
         modelBuilder.ApplyConfiguration(new TeamMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectMemberConfiguration());

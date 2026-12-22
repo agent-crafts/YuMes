@@ -10,7 +10,7 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
 {
     public async Task<IReadOnlyList<ProjectAgentSummary>> ListForProjectAsync(Guid projectId, CancellationToken token) =>
         await context.Agents.AsNoTracking().OrderBy(a => a.Name).ThenBy(a => a.Id)
-            .Select(a => new ProjectAgentSummary(a.Id, a.Name, context.Departments.Where(d => d.Id == a.DepartmentId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable",
+            .Select(a => new ProjectAgentSummary(a.Id, a.Name, context.Disciplines.Where(d => d.Id == a.DisciplineId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable",
                 context.ProjectAgents.Where(p => p.ProjectId == projectId && p.AgentId == a.Id)
                     .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled,
                 a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
@@ -25,7 +25,7 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
 
     public async Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) =>
         await context.Agents.AsNoTracking().OrderBy(a => a.Name).ThenBy(a => a.Id)
-            .Select(a => new AgentSummary(a.Id, a.Name, context.Departments.Where(d => d.Id == a.DepartmentId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable", context.ProjectAgents
+            .Select(a => new AgentSummary(a.Id, a.Name, context.Disciplines.Where(d => d.Id == a.DisciplineId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable", context.ProjectAgents
                     .Where(p => p.ProjectId == context.CurrentProjectId && p.AgentId == a.Id)
                     .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled,
                 a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
@@ -37,9 +37,9 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
         if (string.IsNullOrWhiteSpace(query)) return [];
         var term = query.Trim().ToLowerInvariant();
         return await context.Agents.AsNoTracking()
-            .Where(a => a.Name.ToLower().Contains(term) || context.Departments.Any(d => d.Id == a.DepartmentId && d.Name.ToLower().Contains(term)))
+            .Where(a => a.Name.ToLower().Contains(term) || context.Disciplines.Any(d => d.Id == a.DisciplineId && d.Name.ToLower().Contains(term)))
             .OrderBy(a => a.Name).ThenBy(a => a.Id).Take(30)
-            .Select(a => new AgentSummary(a.Id, a.Name, context.Departments.Where(d => d.Id == a.DepartmentId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable", context.ProjectAgents
+            .Select(a => new AgentSummary(a.Id, a.Name, context.Disciplines.Where(d => d.Id == a.DisciplineId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable", context.ProjectAgents
                     .Where(p => p.ProjectId == context.CurrentProjectId && p.AgentId == a.Id)
                     .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled, null, null, a.Description))
             .ToListAsync(token);

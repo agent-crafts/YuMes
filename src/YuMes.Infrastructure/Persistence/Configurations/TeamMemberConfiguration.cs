@@ -23,13 +23,13 @@ internal sealed class TeamMemberConfiguration : BaseEntityConfiguration<TeamMemb
         builder.Property(a => a.ProjectId).HasColumnName("project_id");
         builder.HasOne<Project>().WithMany().HasForeignKey(a => a.ProjectId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(a => a.AgentId).HasColumnName("agent_id");
-        builder.Property(a => a.DepartmentId).HasColumnName("department_id");
+        builder.Property(a => a.DisciplineId).HasColumnName("discipline_id");
         builder.Property(a => a.ReportsToId).HasColumnName("reports_to_id");
         builder.Property(a => a.Status).HasColumnName("status").HasConversion<int>();
         builder.Property(a => a.IsActive).HasColumnName("is_active");
         builder.HasQueryFilter(a => a.IsActive);
         builder.HasOne<Agent>().WithMany().HasForeignKey(a => a.AgentId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<Department>().WithMany().HasForeignKey(a => a.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Discipline>().WithMany().HasForeignKey(a => a.DisciplineId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TeamMember>().WithMany().HasForeignKey(a => a.ReportsToId).OnDelete(DeleteBehavior.Restrict);
     }
 }
