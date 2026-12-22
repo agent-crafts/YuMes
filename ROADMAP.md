@@ -12,23 +12,6 @@ The existing foundation includes Agent Studio, agent identities and disciplines,
 
 Playground conversation continuity is not equivalent to durable server-owned sessions. Usage and execution history demo views are not production telemetry. Existing foundations are not claims of production readiness.
 
-## Capability map
-
-| Capability | Current maturity | Target milestone |
-| --- | --- | --- |
-| Agent identity, configuration and versions | Existing foundation | M01 |
-| Model integration, tool calling and middleware | Existing foundation | M01 |
-| Native and MCP tools | Existing foundation | M01 |
-| Execution records, traces and usage | Incomplete | M02 |
-| Persistent conversations and sessions | Proposed | M03 |
-| Knowledge retrieval and context engineering | Proposed | M04 |
-| Reusable skills and governed memory | Proposed | M05 |
-| Authorization and execution guardrails | Existing foundation; hardening ongoing | All |
-| Human approvals and systematic evaluations | Proposed | M06 |
-| Bounded agent delegation | Proposed | M07 |
-| Durable missions and workflows | Proposed | M08 |
-| Integrated FDE workspace and shared intelligence | Future evolution | M09 |
-
 ## Milestones
 
 | ID | Milestone | Planning status |
