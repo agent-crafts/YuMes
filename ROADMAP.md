@@ -6,12 +6,6 @@ Translate the [product vision](YuMes.md) and [product definition](README.md#prod
 
 This is a living planning document, not a release schedule or blanket approval of implementation scope. Material business rules, architecture decisions and milestone scope require owner agreement before implementation, following [AGENTS.md](AGENTS.md).
 
-## Current baseline
-
-The existing foundation includes Agent Studio, agent identities and disciplines, versioned instructions and model configuration, project assignments, native and MCP tools, authorization, Playground execution, and the reusable [YuMes.Agentic SDK](sdk/README.md). Runtime middleware, invocation budgets and cancellation provide initial execution controls.
-
-Playground conversation continuity is not equivalent to durable server-owned sessions. Usage and execution history demo views are not production telemetry. Existing foundations are not claims of production readiness.
-
 ## Milestones
 
 | ID | Milestone | Planning status |
