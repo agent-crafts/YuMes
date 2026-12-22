@@ -44,13 +44,6 @@ Follow existing feature conventions, dependency injection, nullable reference ty
 - Keep environment-specific configuration outside application business logic.
 - Follow the [Google sign-in setup](docs/google-sign-in.md) when configuring authentication.
 
-## Persistence
-
-- Use EF Core and PostgreSQL for persistence.
-- Preserve persisted data compatibility and existing enum values.
-- Never rewrite applied migrations.
-- Never automatically apply migrations on startup or modify shared databases without authorization.
-
 ## Validation
 
 Run the following commands from the repository root using the .NET 10 SDK:

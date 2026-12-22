@@ -5,7 +5,7 @@ description: Implement or modify YuMes persistence using EF Core, PostgreSQL, re
 
 # Persistence development
 
-Follow the architecture, security and persistence policies in [AGENTS.md](../../../AGENTS.md).
+Follow the architecture and security policies in [AGENTS.md](../../../AGENTS.md).
 
 ## Persistence
 
