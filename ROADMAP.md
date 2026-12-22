@@ -171,33 +171,77 @@ This milestone extends the security and validation foundations from earlier mile
 
 ### M07 — Multi-Agent Collaboration
 
-**Outcome:** Delegate bounded specialist work when it improves FDE outcomes.
+**Outcome:** Enable bounded collaboration between specialized agents when delegation demonstrably improves FDE outcomes.
 
-- Define delegation contracts, authority propagation, budgets and stopping conditions.
-- Preserve execution lineage and evidence across agent calls.
-- Compare delegation with single-agent and deterministic alternatives.
+This milestone covers controlled agent invocation, delegation contracts, context sharing, authority propagation and execution lineage. Collaboration must preserve human accountability and shared execution limits. Select coordination patterns based on validated tasks rather than assuming multi-agent execution or a supervisor is always necessary.
 
-**Exit evidence:** A representative task can be delegated and reviewed without privilege escalation, uncontrolled recursion or loss of accountability.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Agent Discovery | Identify eligible specialist agents within authorized boundaries | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Delegation Contracts | Define delegated objectives, inputs, outputs and completion expectations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Agent Invocation | Invoke specialist agents through controlled execution interfaces | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Collaboration Patterns | Support justified coordination patterns without mandatory supervisor agents | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Authority Propagation | Preserve user, project and tool permissions across delegation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Context Sharing | Pass relevant bounded context and evidence between agents | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Execution Lineage | Correlate parent and child executions and delegated outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Delegation Budgets | Enforce shared limits on depth, calls, time and resource consumption | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Stopping & Failure Handling | Prevent cycles and uncontrolled recursion; propagate failures and cancellation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Result Integration | Combine specialist findings with provenance and explicit uncertainties | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | Collaboration Evaluation | Compare delegated outcomes with single-agent and deterministic alternatives | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** A representative FDE task can be delegated to authorized specialist agents with bounded authority, context and resource consumption. Delegated outcomes remain attributable and reviewable; failures, cancellation and stopping conditions are enforced without privilege escalation or uncontrolled recursion. Collaboration demonstrates value against simpler alternatives.
 
 ### M08 — Missions & Workflows
 
-**Outcome:** Complete longer-running, bounded work with visible progress and human checkpoints.
+**Outcome:** Enable longer-running, bounded FDE work through durable missions, coordinated tasks and reviewable deliverables.
 
-- Define objectives, tasks, execution state, deliverables and completion criteria.
-- Support durable execution, cancellation, recovery and explicit approvals where needed.
-- Evaluate deterministic orchestration before introducing autonomous coordination.
+This milestone covers mission objectives, task dependencies, workflow coordination, persistent execution state and human checkpoints. Prefer deterministic orchestration where sufficient; introduce autonomous coordination only when justified by validated use cases. Workflow architecture and execution semantics require agreement before implementation.
 
-**Exit evidence:** A representative FDE mission can be interrupted, resumed and reviewed with reliable state, evidence and authorized actions.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Mission Definition | Define objectives, constraints, expected deliverables and completion criteria | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Task Management | Define tasks, dependencies, ownership and progress | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Workflow Definition | Describe execution steps, transitions and decision rules | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Orchestration | Coordinate agent, tool and human tasks using justified execution patterns | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Durable Execution State | Persist mission and task state across interruptions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Scheduling & Dispatch | Dispatch eligible work according to dependencies and execution limits | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Human Checkpoints | Pause for review, decisions and required approvals | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Progress & Visibility | Expose mission status, task outcomes and execution lineage | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Recovery & Retry | Resume interrupted work with bounded retries and duplicate-action safeguards | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Cancellation & Termination | Stop missions and propagate cancellation to active work | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | Deliverable Management | Associate outputs, evidence and completion results with missions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 12 | Workflow Validation | Verify state transitions, recovery, authorization and end-to-end outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** A representative FDE mission can be defined, executed, interrupted, resumed, cancelled and reviewed with reliable state, visible progress and attributable deliverables. Task dependencies, execution limits and required approvals are enforced. Recovery and retry behavior prevent unintended duplicate actions, and completion is assessed against agreed objectives.
 
 ### M09 — FDE Workspace & Team Intelligence
 
-**Outcome:** Connect intelligence, delegated execution and work context into a useful daily FDE experience.
+**Outcome:** Unify intelligence, delegated execution and work context into a practical daily operating environment for individual FDEs, with a path toward authorized team collaboration.
 
-- Integrate customer context, decisions, evidence, commitments and deliverables around individual work.
-- Validate representative discovery, architecture, engineering and operational use cases.
-- Extend to authorized shared context and team coordination only after individual value and privacy boundaries are validated.
+This milestone integrates capabilities delivered throughout the roadmap into representative FDE workflows. Individual effectiveness comes first; shared intelligence and team coordination are future extensions that require separately approved scope, sharing rules and privacy boundaries. Prefer integrations with existing systems of record rather than recreating them.
 
-**Exit evidence:** Individual FDE workflows demonstrate practical value against an agreed baseline. Any team expansion requires separately approved sharing rules and isolation tests.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Individual FDE Workspace | Unify authorized work context, conversations and delegated execution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Customer & Project Context | Connect customer objectives, constraints and project information | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Discovery & Requirements | Support customer discovery, requirements clarification and evidence gathering | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Architecture & Decisions | Support solution design, trade-off analysis and decision records | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Engineering & Integration | Support implementation, integration and technical problem solving | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Validation & Operations | Support delivery validation, troubleshooting and operational follow-up | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Work & Deliverable Visibility | Connect tasks, commitments, decisions, evidence and outputs | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | External Work Integrations | Connect authorized existing systems of record without unnecessary duplication | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Shared Knowledge & Context | Enable approved sharing of relevant team information | ![Future](https://img.shields.io/badge/Future-lightgrey) |
+| 10 | Team Collaboration & Coordination | Support authorized coordination, handoffs and shared work visibility | ![Future](https://img.shields.io/badge/Future-lightgrey) |
+| 11 | Team Governance & Isolation | Enforce approved sharing, ownership, access and privacy boundaries | ![Future](https://img.shields.io/badge/Future-lightgrey) |
+| 12 | FDE Outcome Evaluation | Measure individual value and separately validate team expansion | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** Representative individual FDE workflows demonstrate practical value against an agreed baseline across relevant discovery, architecture, engineering and operational tasks. Work context, decisions, evidence and deliverables remain connected and authorized. Any team expansion requires separate approval, demonstrated individual value and validated sharing and isolation controls; team capabilities are not prerequisites for individual workspace completion.
 
 ## Cross-cutting requirements
 
