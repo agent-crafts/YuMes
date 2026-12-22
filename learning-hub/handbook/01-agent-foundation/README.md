@@ -13,7 +13,7 @@ Aligned with [M01 in the product roadmap](../../../ROADMAP.md). Learning progres
 | Agent Runtime | Execution Pipeline, Middleware & Runtime Contracts | Not authored | Planned |
 | Tool Calling & Environment | Function Calling, Native Tools & Model Context Protocol | [Theory](../day04-tool-calling-and-environment/README.md) · [Lab](../day04-tool-calling-and-environment/Lab.md) · [Assessment](../day04-tool-calling-and-environment/assessment.md) | In progress |
 | Structured Output & Validation | Response Contracts, Schemas & Output Validation | [Theory](../day05-structured-output-and-validation/README.md) · [Lab](../day05-structured-output-and-validation/Lab.md) · [Assessment](../day05-structured-output-and-validation/assessment.md) | Not started |
-| Agent Security & Guardrails | Authorization, Isolation & Execution Boundaries | [Theory](../day17-guardrails-and-security/README.md) · [Lab](../day17-guardrails-and-security/Lab.md) · [Assessment](../day17-guardrails-and-security/assessment.md) | Not started |
+| Agent Security & Guardrails | Authorization, Isolation & Execution Boundaries | [Theory](../day06-guardrails-and-security/README.md) · [Lab](../day06-guardrails-and-security/Lab.md) · [Assessment](../day06-guardrails-and-security/assessment.md) | Not started |
 | Agent Testing & Reliability | Testing Strategies, Failure Handling & Resilient Execution | Not authored | Planned |
 
 [Handbook](../README.md) · [Progress tracker](../outline.md)

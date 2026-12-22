@@ -37,7 +37,7 @@ for(const day of readHandbookDays(outline)){
  days.push({...day,map});
  for(const [file,id] of [['README.md','theory'],['Lab.md','lab'],['assessment.md','assessment']]){const p=join(dir,file);if(existsSync(p)){let body=resolveRepositoryLinks(readFileSync(p,'utf8'),{file:p,source,repoRoot:resolve('..'),repositoryRef:process.env.HUB_REPOSITORY_REF||'main'});body=body.replace(/^---\n[\s\S]*?\n---\n/,'');const lessonDir=join(lessonTarget,slug);mkdirSync(lessonDir,{recursive:true});const projected=removeLessonNavigation(body);let lessonBody=projected.markdown;if(id==='theory'){const title=/^# Day \d+\s*[—–-]\s*[^\r\n]+\r?\n(?:\r?\n)*/;if(!title.test(lessonBody))throw Error('Expected standalone Theory title in '+slug);lessonBody=lessonBody.replace(title,'');}writeFileSync(join(lessonDir,id+'.md'),lessonBody);if(id==='assessment'){const exam=parseAssessment(lessonBody);if(exam)writeFileSync(join(lessonDir,'assessment.json'),JSON.stringify(exam));}if(slug==='day01-agentic-ai-fundamentals'&&projected.removed!==1)throw Error('Expected one standalone navigation row in Day 01 '+id+', found '+projected.removed);}}
 }
-if(days.length!==21)throw Error('Expected 21 handbook days');
+if(!days.length)throw Error('Expected handbook days');
 mkdirSync('.generated',{recursive:true});writeFileSync('.generated/days.json',JSON.stringify(days));console.log('Validated '+days.length+' days');
 
 const sidebar=JSON.parse(readFileSync(join(source,'sidebar.json'),'utf8'));

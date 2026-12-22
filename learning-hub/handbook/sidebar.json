@@ -8,7 +8,7 @@
         "02",
         "04",
         "05",
-        "17"
+        "06"
       ],
       "topics": [
         {
@@ -57,7 +57,7 @@
           "id": "foundation-8",
           "title": "Agent Security & Guardrails",
           "subtitle": "Authorization, Isolation & Execution Boundaries",
-          "day": "17"
+          "day": "06"
         },
         {
           "id": "foundation-9",

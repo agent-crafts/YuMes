@@ -1,4 +1,4 @@
-# Day 17 — Practice: Protect tool execution
+# Day 06 — Practice: Protect tool execution
 
 [Theory](README.md) · [Progress tracker](../outline.md)
 
