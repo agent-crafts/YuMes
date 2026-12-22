@@ -4,7 +4,7 @@ Last reviewed: 2026-12-22 | Baseline v0.2
 
 ## 1. Current status
 
-- Engineering update (2026-12-22): Rebranded visible app HQ labels to FDE in the desktop/mobile wordmark, workspace navigation, engineering header, Home view and PWA display name. Existing `/hq` route retained. Tests not run per instruction; Knowledge and Demonstrated Mastery unchanged.
+- Engineering update (2026-12-22): Rebranded visible app HQ labels to FDE in the desktop/mobile and sign-in wordmarks, workspace navigation, engineering headers, Home view and PWA display name. Existing `/hq` route retained. Tests not run per instruction; Knowledge and Demonstrated Mastery unchanged.
 
 
 - Engineering update (2026-12-22): Project-scoped Tool Profile agent lists now include only agents active in the selected project. Workspace-level profile behavior and tool assignment commands remain unchanged. Tests not run per instruction; Knowledge and Demonstrated Mastery unchanged.
