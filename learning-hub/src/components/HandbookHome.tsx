@@ -36,7 +36,6 @@ export default function HandbookHome({onSelect}:{onSelect:(day:Day)=>void}){
  const topics=section.topics.filter(topic=>topic.day!=null);
  return <section className="journey-card" key={section.id}>
   <header className="journey-card-header">
-   <div className="journey-card-meta"><small>Discipline {id}</small></div>
    <div className="journey-card-title"><JourneyIcon id={id}/><h3>{section.title}</h3></div><p>{disciplineDescriptions[id]}</p>
   </header>
   <ul className="journey-topics">{topics.map(topic=>{
