@@ -44,8 +44,11 @@ public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools,
         var agentToolCounts = query.IsOwner && project is not null
             ? (await agents.ListForProjectAsync(project.Id, token)).ToDictionary(agent => agent.Id, agent => agent.ActiveToolCount)
             : null;
+        var profileAgents = await agents.ListAsync(token);
+        if (project is not null)
+            profileAgents = profileAgents.Where(agent => agent.Status == AgentStatus.Active).ToArray();
         var profile = new ToolProfileResult(ToolSummary.From(tool, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
-            includeSchema: true, includeAssignments: true), await agents.ListAsync(token), canManageStatus, integrationId, integrationName, agentToolCounts);
+            includeSchema: true, includeAssignments: true), profileAgents, canManageStatus, integrationId, integrationName, agentToolCounts);
         return new ToolProfilePage(project, profile);
     }
 }
