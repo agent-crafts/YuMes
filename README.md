@@ -123,17 +123,6 @@ Specific integrations and the exact ownership of synchronized records remain des
 - Reuse existing tools and engineering foundations; prefer bounded, verifiable workflows over unnecessary multi-agent complexity.
 - Evaluate usefulness against simpler alternatives through outcome quality, time-to-deliverable, rework, cost and human review burden.
 
-## Product decision register
-
-| ID | Decision | Status |
-| --- | --- | --- |
-| PD-001 | Specialized FDE product | Agreed |
-| PD-002 | FDE solution, combining assistance, workforce and work management | Agreed |
-| PD-003 | Individual FDE as the primary persona for V1 | Agreed |
-| PD-004 | Collaborative intelligence as the human-agent operating model | Agreed |
-| PD-005 | End-to-end FDE lifecycle as the target product scope | Agreed |
-| PD-006 | Hybrid solution with native FDE capabilities and external integrations | Agreed |
-
 ## Open product decisions
 
 The recommended customer-and-engagement-centric work model (PD-007) remains unapproved. Detailed V1 workflows, acceptance criteria, domain entities, agent taxonomy, integration choices, ownership rules, security policies, implementation architecture and delivery schedule require subsequent decisions. The lifecycle above describes the product direction, not a commitment to ship every capability in V1.
