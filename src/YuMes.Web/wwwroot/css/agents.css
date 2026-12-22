@@ -2,7 +2,7 @@
 
 .agent-studio {
     --studio-padding: clamp(16px, 3vw, 26px);
-    --studio-card-padding: 16px;
+    --studio-card-padding: 12px;
     --studio-card-control-height: 30px;
     --studio-card-gap: 8px;
     overflow-wrap: anywhere;
