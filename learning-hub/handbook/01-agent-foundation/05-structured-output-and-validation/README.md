@@ -1,6 +1,6 @@
 # Day 5 — Structured Output And Validation
 
-[Progress outline](../outline.md) · [Handbook index](../README.md) · [Lab](Lab.md)
+[Progress outline](../../outline.md) · [Handbook index](../../README.md) · [Lab](Lab.md)
 
 ## Summary
 

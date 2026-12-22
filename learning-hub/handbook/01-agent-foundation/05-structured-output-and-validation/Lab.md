@@ -1,6 +1,6 @@
 # Day 05 — Practice: Validate an architecture proposal
 
-[Theory](README.md) · [Progress tracker](../outline.md)
+[Theory](README.md) · [Progress tracker](../../outline.md)
 
 **Status:** Planned — not implemented or verified
 

@@ -1,6 +1,6 @@
 # Day 06 — Guardrails And Security
 
-[Progress outline](../outline.md) · [Handbook index](../README.md) · [Lab](Lab.md)
+[Progress outline](../../outline.md) · [Handbook index](../../README.md) · [Lab](Lab.md)
 
 ## Summary
 

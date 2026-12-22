@@ -26,9 +26,9 @@ The first discipline, [Agent Foundation](01-agent-foundation/README.md), groups 
 | --- | --- | --- | --- |
 | 01 | [Agentic AI Fundamentals](01-agent-foundation/01-agentic-ai-fundamentals/README.md) · [Practice](01-agent-foundation/01-agentic-ai-fundamentals/Lab.md) | Complete | Introductory example; execution unverified |
 | 02 | [Agentic AI Architecture](01-agent-foundation/02-agentic-ai-architecture/README.md) · [Practice](01-agent-foundation/02-agentic-ai-architecture/Lab.md) | Complete | M1/M2 merged; live sample owner-confirmed |
-| 04 | [Tool Calling And Environment](day04-tool-calling-and-environment/README.md) · [Practice](day04-tool-calling-and-environment/Lab.md) | In progress | Offline lab in PR #15; execution pending |
-| 05 | [Structured Output And Validation](day05-structured-output-and-validation/README.md) · [Practice](day05-structured-output-and-validation/Lab.md) | Not started | Not started |
-| 06 | [Guardrails And Security](day06-guardrails-and-security/README.md) · [Practice](day06-guardrails-and-security/Lab.md) | Not started | Not started |
+| 04 | [Tool Calling And Environment](01-agent-foundation/04-tool-calling-and-environment/README.md) · [Practice](01-agent-foundation/04-tool-calling-and-environment/Lab.md) | In progress | Offline lab in PR #15; execution pending |
+| 05 | [Structured Output And Validation](01-agent-foundation/05-structured-output-and-validation/README.md) · [Practice](01-agent-foundation/05-structured-output-and-validation/Lab.md) | Not started | Not started |
+| 06 | [Guardrails And Security](01-agent-foundation/06-guardrails-and-security/README.md) · [Practice](01-agent-foundation/06-guardrails-and-security/Lab.md) | Not started | Not started |
 
 Days 5–6 are a proposed learning sequence, not a commitment to new YuMes architecture. Refine it against the [product roadmap](../../ROADMAP.md) and verified business needs.
 
@@ -72,14 +72,14 @@ Days 5–6 are a proposed learning sequence, not a commitment to new YuMes archi
 - [ ] Part 11 — YuMes architecture (initial inspection complete; final synthesis after integration verification)
 - Session conceptual checkpoints: Part 6 4/4, Part 7 5/5, Part 8 8/8 (17/17; not a completed daily assessment). Advanced reliability solution was explained, not independently demonstrated. Part 5 assessment and practical verification remain pending. M3 enterprise integration in draft PR #34 on `feature/m3-enterprise-tool-integration`. Connection definition, bearer credential provider contract and endpoint-bound per-request authentication handler authored; authenticated factory transport and credential-aware run-scoped client cache authored; tool definitions, credential-isolated resolver discovery cache and runtime scoped provider resolution wired; standalone authenticated discovery wired through the shared client scope; host-configuration credential provider and explicit user/agent/tool grant selection and recheck authored; initial connection and bearer transport regression tests authored; CI on 4f768af reported 141 passing tests, zero skipped, including seven PostgreSQL repository tests. Learning Hub stale architecture anchor fixed in 6a39b5d. Authenticated argument authorization and conservative GitHub repository read policy plus seven policy tests authored; new revision verification, actual GitHub tool contract verification, authenticated application discovery, reliability policies, remaining tests and live verification pending. Owner requires complete authenticated MCP management through the existing UI (credential creation, rotation, revocation, authenticated discovery/import, Try Now, permissions and Playground). Server-bound credential store contract authored; encrypted persistence, UI wiring and verification pending.
 - [ ] Synchronize PR #15 with main and verify CI before authorized merge
-- [ ] [Lab](day04-tool-calling-and-environment/Lab.md)
-- [ ] [Daily Assessment](day04-tool-calling-and-environment/assessment.md)
+- [ ] [Lab](01-agent-foundation/04-tool-calling-and-environment/Lab.md)
+- [ ] [Daily Assessment](01-agent-foundation/04-tool-calling-and-environment/assessment.md)
 
 
 ### Day 5
-- [ ] [Theory](day05-structured-output-and-validation/README.md)
-- [ ] [Lab](day05-structured-output-and-validation/Lab.md)
-- [ ] [Daily Assessment](day05-structured-output-and-validation/assessment.md)
+- [ ] [Theory](01-agent-foundation/05-structured-output-and-validation/README.md)
+- [ ] [Lab](01-agent-foundation/05-structured-output-and-validation/Lab.md)
+- [ ] [Daily Assessment](01-agent-foundation/05-structured-output-and-validation/assessment.md)
 
 
 
@@ -93,9 +93,9 @@ Days 5–6 are a proposed learning sequence, not a commitment to new YuMes archi
 
 
 ### Day 6
-- [ ] [Theory](day06-guardrails-and-security/README.md)
-- [ ] [Lab](day06-guardrails-and-security/Lab.md)
-- [ ] [Daily Assessment](day06-guardrails-and-security/assessment.md)
+- [ ] [Theory](01-agent-foundation/06-guardrails-and-security/README.md)
+- [ ] [Lab](01-agent-foundation/06-guardrails-and-security/Lab.md)
+- [ ] [Daily Assessment](01-agent-foundation/06-guardrails-and-security/assessment.md)
 
 
 

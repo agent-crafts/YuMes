@@ -36,9 +36,9 @@ Understand the concepts, design with explicit trade-offs, implement in YuMes, va
 - [Day 2 — Agentic AI Architecture](01-agent-foundation/02-agentic-ai-architecture/README.md) · [Practice](01-agent-foundation/02-agentic-ai-architecture/Lab.md)
 ### Additional Agent Foundation chapters
 
-- [Day 4 — Tool Calling And Environment](day04-tool-calling-and-environment/README.md) · [Practice](day04-tool-calling-and-environment/Lab.md)
-- [Day 5 — Structured Output And Validation](day05-structured-output-and-validation/README.md) · [Practice](day05-structured-output-and-validation/Lab.md)
-- [Day 6 — Agent Security & Guardrails](day06-guardrails-and-security/README.md) · [Practice](day06-guardrails-and-security/Lab.md)
+- [Day 4 — Tool Calling And Environment](01-agent-foundation/04-tool-calling-and-environment/README.md) · [Practice](01-agent-foundation/04-tool-calling-and-environment/Lab.md)
+- [Day 5 — Structured Output And Validation](01-agent-foundation/05-structured-output-and-validation/README.md) · [Practice](01-agent-foundation/05-structured-output-and-validation/Lab.md)
+- [Day 6 — Agent Security & Guardrails](01-agent-foundation/06-guardrails-and-security/README.md) · [Practice](01-agent-foundation/06-guardrails-and-security/Lab.md)
 
 ## Handbook standard
 

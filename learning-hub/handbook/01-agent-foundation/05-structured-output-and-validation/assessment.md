@@ -1,6 +1,6 @@
 # Daily Assessment
 
-[Theory](README.md) · [Lab](Lab.md) · [Progress outline](../outline.md)
+[Theory](README.md) · [Lab](Lab.md) · [Progress outline](../../outline.md)
 
 Original scenario-based practice questions, provisional until the lesson is completed and reviewed. Choose the best answer under the stated constraints.
 
