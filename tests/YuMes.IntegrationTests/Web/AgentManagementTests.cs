@@ -257,7 +257,7 @@ public class AgentManagementTests
         Assert.True(agent.IsActive);
         using var rejectedDelete = await ConfirmAsync(client, delete, Token(confirmation), null);
         Assert.Equal(HttpStatusCode.BadRequest, rejectedDelete.StatusCode);
-        Assert.Null(agent.DeletedAtUtc);
+        Assert.True(agent.IsActive);
         using var deleted = await ConfirmAsync(client, delete, Token(confirmation), "Mira Updated");
         Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);
         Assert.False(agents.Records[agent.Id].IsActive);
