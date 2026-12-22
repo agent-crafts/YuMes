@@ -244,3 +244,7 @@ html:has(.studio),body:has(.studio){overflow:hidden;overscroll-behavior:none}
 .studio .journey-card-toggle>svg{width:18px;height:18px;flex:0 0 18px;color:var(--accent)}
 .studio .journey-card-toggle>.journey-card-chevron{width:14px;height:14px;flex-basis:14px;color:var(--muted)}
 .studio .journey-topics[hidden]{display:none}
+
+/* Center the collapse affordance across the complete header height. */
+.studio .journey-card-header{position:relative;padding-right:38px}
+.studio .journey-card-header .journey-card-toggle>.journey-card-chevron{position:absolute;right:14px;top:50%;transform:translateY(-50%)}
