@@ -18,6 +18,7 @@ const disciplineDescriptions: Record<string,string> = {
  '01':'The core of agentic engineering.',
  '02':'Runtime visibility and reliable execution.',
  '03':'Stateful interactions and conversation management.',
+ '04':'Knowledge retrieval and context design.',
  '05':'Reusable capabilities and persistent context.',
  '06':'Evaluation, safety and trustworthy agent behavior.',
  '07':'Coordination across agent systems.',
