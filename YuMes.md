@@ -196,7 +196,7 @@ These outcomes can be evaluated through task completion, answer accuracy and fre
 
 YuMes starts by validating its value for an individual FDE in real daily work. As that foundation matures, the same capabilities can extend to teams through shared context, coordinated execution, and authorized collaboration. Broader organizational use can build on those capabilities as needs emerge.
 
-The existing agent runtime, Agent Studio, project membership, Team Directory, and tool management provide relevant foundations. See the [SDK documentation](sdk/README.md) and [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md).
+The existing agent runtime, Agent Studio, project membership, Team Directory, and tool management provide relevant foundations. See the [SDK documentation](sdk/README.md).
 
 A public demo could illustrate the individual FDE experience with fictional customer and delivery context, and later demonstrate collaboration using synthetic teammate data. Visitor conversations and usage must remain isolated; provisioning, access, and usage limits require separate decisions.
 

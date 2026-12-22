@@ -76,7 +76,7 @@ The FDE operating environment is a conceptual product layer. The named agents ar
 
 ## Engineering progress
 
-The existing engineering and learning roadmap remains in place. See [Agentic Mastery Progress](docs/Agentic_Mastery_Progress.md) for the current capability gaps, evidence and milestones. The reusable [YuMes.Agentic SDK](sdk/README.md) remains independent of the FDE product. The new product definition does not authorize changes to the runtime, persistence model or existing engineering milestones.
+The reusable [YuMes.Agentic SDK](sdk/README.md) remains independent of the FDE product. The new product definition does not authorize changes to the runtime, persistence model or existing engineering milestones.
 
 ## Learning and engineering
 
