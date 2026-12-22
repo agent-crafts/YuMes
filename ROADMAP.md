@@ -72,13 +72,27 @@ This milestone covers execution records, tracing, usage measurement, cost estima
 
 ### M03 — Conversations & Sessions
 
-**Outcome:** Resume individual FDE work without reconstructing conversation history.
+**Outcome:** Enable continuous, resumable interactions with specialized agents through secure, persistent conversations and managed runtime sessions.
 
-- Introduce server-owned conversation history and session lifecycle.
-- Define ownership, project association, agent/version continuity and context limits.
-- Provide authorized resume and history management.
+This milestone covers server-owned conversation history, session continuity, bounded conversational context and authorized history management. Conversations preserve the interaction record; sessions manage runtime continuity without requiring a permanently running agent. Persistent conversations do not imply long-term agent memory.
 
-**Exit evidence:** A user can resume a conversation across requests while isolation and lifecycle rules are enforced.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Conversation Management | Create, identify, list and resume persistent conversations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Session Lifecycle | Manage runtime session creation, continuity and termination | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Message History | Persist ordered user and agent messages with server-owned history | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 04 | Multi-turn Interaction | Maintain conversational continuity across agent executions | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 05 | Conversation Context | Assemble bounded conversation history for each execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 06 | Agent & Version Continuity | Define agent association and explicit version continuity rules | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Execution Association | Associate conversation turns with execution records and outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Conversation Experience | Provide authorized conversation history, navigation and resume controls | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 09 | Concurrency & Recovery | Prevent conflicting turn updates and handle failed or interrupted turns consistently | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Ownership & Authorization | Enforce conversation ownership and user, project and agent access boundaries | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | History Lifecycle & Privacy | Define retention, deletion and protection of stored conversation data | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** Authorized users can create, continue and resume conversations across requests and application restarts without reconstructing history manually. Messages and execution outcomes are consistently associated, agent/version continuity rules and context limits are enforced, and failed or interrupted turns are handled predictably. Conversation ownership, project isolation, retention and deletion policies protect stored information.
 
 ### M04 — Knowledge & Context Engineering
 
