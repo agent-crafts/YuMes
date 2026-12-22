@@ -40,7 +40,6 @@ Reference slices: [CreateAgentCommand](src/YuMes.Application/Agents/Commands/Cre
 
 ## UI and UX
 
-- Read and apply the repository-local [`ui-ux-pro-max` skill](.agents/skills/ui-ux-pro-max/SKILL.md) before designing or implementing UI changes.
 - Follow the existing design system, Razor layouts, shared components, navigation, view models, CSS and JavaScript conventions.
 - Maintain consistent, responsive, accessible and mobile-first interfaces.
 - Reuse existing UI components before introducing new ones.
