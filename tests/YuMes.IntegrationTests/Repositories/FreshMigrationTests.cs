@@ -36,6 +36,7 @@ public class FreshMigrationTests
             "20261217141000_initProject",
             "20261217142000_initProjectMcpServer",
             "20261217150000_initTools",
+            "20261217150500_initToolPermissions",
             "20261217151000_initProjectTools",
             "20261217152000_initAgent",
             "20261217153000_initProjectAgents",
@@ -68,6 +69,31 @@ public class FreshMigrationTests
             {
                 Assert.DoesNotContain(migration.UpOperations.OfType<CreateTableOperation>(), table => table.Name == "departments");
                 Assert.DoesNotContain(migration.DownOperations.OfType<DropTableOperation>(), table => table.Name == "departments");
+            }
+
+            var permissions = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.ToolPermission");
+            if (string.CompareOrdinal(migrationId, "20261217150500_initToolPermissions") < 0)
+                Assert.Null(permissions);
+            else
+                Assert.NotNull(permissions);
+
+            if (migrationId == "20261217150500_initToolPermissions")
+            {
+                var table = Assert.Single(migration.UpOperations.OfType<CreateTableOperation>());
+                Assert.Equal("tool_permissions", table.Name);
+                var foreignKey = Assert.Single(table.ForeignKeys);
+                Assert.Equal("tools", foreignKey.PrincipalTable);
+                Assert.Equal(ReferentialAction.Cascade, foreignKey.OnDelete);
+                var index = Assert.Single(migration.UpOperations.OfType<CreateIndexOperation>());
+                Assert.True(index.IsUnique);
+                Assert.Equal(new[] { "tool_id", "role" }, index.Columns);
+                var drop = Assert.Single(migration.DownOperations.OfType<DropTableOperation>());
+                Assert.Equal("tool_permissions", drop.Name);
+            }
+            else
+            {
+                Assert.DoesNotContain(migration.UpOperations.OfType<CreateTableOperation>(), table => table.Name == "tool_permissions");
+                Assert.DoesNotContain(migration.DownOperations.OfType<DropTableOperation>(), table => table.Name == "tool_permissions");
             }
 
             var tool = migration.TargetModel.FindEntityType("YuMes.Domain.Entities.Tool");
@@ -128,7 +154,16 @@ public class FreshMigrationTests
                 Assert.False(await reader.ReadAsync());
             }
 
+            await db.GetService<IMigrator>().MigrateAsync("20261217150500_initToolPermissions");
+            Assert.Empty(await db.Set<YuMes.Domain.Entities.ToolPermission>().AsNoTracking().ToListAsync());
+            Assert.DoesNotContain("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
             await db.GetService<IMigrator>().MigrateAsync("20261217150000_initTools");
+            await using var permissionTable = new NpgsqlCommand("""
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema = @schema AND table_name = 'tool_permissions'
+                """, admin);
+            permissionTable.Parameters.AddWithValue("schema", schema);
+            Assert.Null(await permissionTable.ExecuteScalarAsync());
             Assert.Empty(await db.Departments.AsNoTracking().ToListAsync());
             Assert.DoesNotContain("20261217151000_initProjectTools", await db.Database.GetAppliedMigrationsAsync());
 
