@@ -28,7 +28,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 
 #### Component review checklist
 
-| # | Component | Responsibility | Current status |
+| # | Component | Responsibility | Status |
 | --- | --- | --- | --- |
 | 01 | Identity | Name, description and discipline | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 02 | Instructions | Purpose, behavior and constraints | ![Implemented](https://img.shields.io/badge/Implemented-green) |
@@ -54,7 +54,7 @@ This milestone covers execution records, tracing, usage measurement, cost estima
 
 #### Component review checklist
 
-| # | Component | Responsibility | Current status |
+| # | Component | Responsibility | Status |
 | --- | --- | --- | --- |
 | 01 | Execution Identity | Unique execution identifier and agent, version, user and project attribution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 02 | Execution Lifecycle | Track execution start, completion, failure and cancellation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
