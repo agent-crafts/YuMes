@@ -12,7 +12,8 @@ CROSS JOIN (SELECT ARRAY['Adam Morgan','Sarah Mitchell','Omar Hassan','Emma Wils
 ON CONFLICT DO NOTHING;
 
 -- Remote MCP server catalog. Credentials must be configured separately.
--- McpAuthenticationType: None=0, BearerToken=1.
+-- McpAuthenticationType: None=0, BearerToken=1, Basic=2.
+-- The Basic demo endpoint is a disabled placeholder; replace it before enabling.
 INSERT INTO mcp_servers (id, name, endpoint, icon, is_active, authentication_type, created_at_utc)
 VALUES
     (md5('yumes-demo-mcp-microsoft-learn')::uuid, 'Microsoft Learn', 'https://learn.microsoft.com/api/mcp', 'tool-mcp', true, 0, now()),
@@ -22,7 +23,7 @@ VALUES
     (md5('yumes-demo-mcp-astro')::uuid, 'Astro Docs', 'https://mcp.docs.astro.build/mcp', 'tool-mcp', true, 0, now()),
     (md5('yumes-demo-mcp-cloudflare')::uuid, 'Cloudflare API', 'https://mcp.cloudflare.com/mcp', 'tool-mcp', true, 1, now()),
     (md5('yumes-demo-mcp-postman')::uuid, 'Postman', 'https://mcp.postman.com/minimal', 'tool-mcp', true, 1, now()),
-    (md5('yumes-demo-mcp-linear')::uuid, 'Linear', 'https://mcp.linear.app/mcp', 'tool-mcp', true, 1, now()),
+    (md5('yumes-demo-mcp-basic')::uuid, 'Basic Auth Demo (configure endpoint)', 'https://mcp.example.com/mcp', 'tool-mcp', false, 2, now()),
     (md5('yumes-demo-mcp-supabase')::uuid, 'Supabase', 'https://mcp.supabase.com/mcp', 'tool-mcp', true, 1, now()),
     (md5('yumes-demo-mcp-exa')::uuid, 'Exa', 'https://mcp.exa.ai/mcp', 'tool-mcp', true, 0, now())
 ON CONFLICT DO NOTHING;
