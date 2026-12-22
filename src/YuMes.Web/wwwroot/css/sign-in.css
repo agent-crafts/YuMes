@@ -10,7 +10,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid #c58721; outline-offs
 .studio { display: flex; flex-direction: column; align-items: flex-start; color: #f6f8ed; background: radial-gradient(#507054 1px, transparent 1px) bottom right / 18px 18px, #173529; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 22px; line-height: 1; }
 .brand svg, .studio .eyebrow { color: #d0ef9d; }
-.brand small { font: 700 10px Consolas, monospace; border: 1px solid #809780; padding: 3px; border-radius: 4px; }
+.brand small { color: #CEEF90; font: 700 10px Consolas, monospace; border: 1px solid #CEEF90; padding: 3px; border-radius: 4px; }
 .studio-copy { margin-top: clamp(40px, 5vw, 64px); }
 .eyebrow, .plate { font: 700 11px/1.5 Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
 .studio h2, .access h1 {  line-height: 1.1; margin: 12px 0; }
