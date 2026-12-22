@@ -99,10 +99,10 @@ public class UserAccessTests
             var labels = System.Text.RegularExpressions.Regex.Matches(navigation, @"<span>([^<]+)</span>")
                 .Select(match => match.Groups[1].Value).ToArray();
             var expectedLabels = scenario == "Owner"
-                ? new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations", "Projects", "Teams",
+                ? new[] { "FDE", "My agent", "Work Queue", "Approvals", "Conversations", "Projects", "Teams",
                     "Agents", "Skills", "Tools", "Integrations", "Workflows", "Knowledge", "Users", "Departments",
                     "Roles &amp; Permissions", "Audit Logs", "Models" }
-                : new[] { "HQ", "My agent", "Work Queue", "Approvals", "Conversations", "Project Details" };
+                : new[] { "FDE", "My agent", "Work Queue", "Approvals", "Conversations", "Project Details" };
             Assert.Equal(expectedLabels, labels);
             var headings = System.Text.RegularExpressions.Regex.Matches(navigation, @"class=""navlabel"">([^<]+)</div>")
                 .Select(match => match.Groups[1].Value).ToArray();
