@@ -1,4 +1,4 @@
--- Demo users and remote MCP server catalog. Requires users and MCP server initialization migrations.
+-- Demo users, remote MCP servers, and projects. Requires their initialization migrations.
 -- Fictional identities for local development; not Google sign-in accounts.
 -- Do not run against production. Existing records are not overwritten.
 BEGIN;
@@ -28,6 +28,20 @@ VALUES
     (md5('yumes-demo-mcp-supabase')::uuid, 'Supabase', 'https://mcp.supabase.com/mcp', 'tool-mcp', true, 1, now()),
     (md5('yumes-demo-mcp-exa')::uuid, 'Exa', 'https://mcp.exa.ai/mcp', 'tool-mcp', true, 0, now()),
     (md5('yumes-demo-mcp-jira')::uuid, 'Jira MCP (Basic gateway)', 'https://jira-mcp.example.com/mcp', 'tool-mcp', false, 2, now())
+ON CONFLICT DO NOTHING;
+
+-- Fictional project scenarios for FDE demonstrations.
+INSERT INTO projects (id, name, description, logo_url, is_active, created_at_utc)
+SELECT md5('yumes-workspace-project-' || n)::uuid, name, description, NULL, true,
+       now() - interval '4 months' + n * interval '7 days'
+FROM (VALUES
+    (1, 'YuMes', 'Human-led agentic workspace for Forward Deployed Engineers.'),
+    (2, 'Atlas', 'Legacy application modernization and service migration.'),
+    (3, 'Nexus', 'Enterprise API integration and partner onboarding.'),
+    (4, 'Sentinel', 'Observability, incident response, and operational reliability.'),
+    (5, 'Pulse', 'Engineering analytics and delivery reporting.'),
+    (6, 'Horizon', 'AI-assisted customer onboarding and workflow automation.')
+) data(n, name, description)
 ON CONFLICT DO NOTHING;
 
 COMMIT;
