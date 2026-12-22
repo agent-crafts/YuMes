@@ -96,14 +96,28 @@ This milestone covers server-owned conversation history, session continuity, bou
 
 ### M04 — Knowledge & Context Engineering
 
-**Outcome:** Produce grounded answers using relevant, authorized work information.
+**Outcome:** Enable agents to produce grounded, context-aware responses using relevant and authorized customer, project and engineering information.
 
-- Connect approved knowledge sources and retrieve relevant evidence.
-- Assemble bounded context with provenance, freshness and source attribution.
-- Evaluate retrieval quality and enforce source permissions.
-- Select indexing and retrieval technology only after validating use cases.
+This milestone covers knowledge source access, retrieval, evidence selection and bounded context assembly. Knowledge provides accessible information; context engineering determines which information is supplied to the agent for a particular task. Select ingestion, indexing and retrieval technologies only after validating representative FDE use cases.
 
-**Exit evidence:** An FDE can investigate a customer or engineering question with source-backed findings and explicit evidence gaps, without retrieving unauthorized information.
+#### Component review checklist
+
+| # | Component | Responsibility | Status |
+| --- | --- | --- | --- |
+| 01 | Knowledge Sources | Register approved documents, repositories and external information sources | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 02 | Knowledge Access & Ingestion | Access or ingest supported source content and track processing outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Knowledge Organization | Maintain source metadata, document identity and project associations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Knowledge Indexing | Prepare searchable representations where required by validated use cases | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Knowledge Retrieval | Retrieve relevant authorized evidence using appropriate search methods | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Relevance & Ranking | Select and prioritize evidence for the current task | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 07 | Context Assembly | Combine instructions, conversation context, task inputs and retrieved evidence | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 08 | Context Budgeting | Prioritize and bound context within model and execution limits | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Grounding & Citations | Preserve provenance, cite evidence and expose unsupported claims or evidence gaps | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Knowledge Freshness & Lifecycle | Track source changes, refresh stale content and remove revoked or deleted material | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | Knowledge Security & Authorization | Enforce source permissions and project isolation during access, retrieval and context assembly | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 12 | Retrieval & Context Validation | Measure relevance, grounding and context quality using representative FDE tasks | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+
+**Completion criteria:** An FDE can investigate a representative customer or engineering question using authorized sources and receive relevant, source-backed findings with explicit evidence gaps. Context remains within defined limits, source provenance and freshness are visible, and unauthorized or revoked information is excluded. Retrieval and grounding quality are validated against agreed use-case-specific criteria.
 
 ### M05 — Skills & Memory
 
