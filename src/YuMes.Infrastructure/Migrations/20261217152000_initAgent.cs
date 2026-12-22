@@ -20,12 +20,21 @@ public partial class InitAgent : Migration
                 name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                 normalized_name = table.Column<string>(type: "text", nullable: true, computedColumnSql: "lower(name)", stored: true),
+                department_id = table.Column<Guid>(type: "uuid", nullable: false),
                 role = table.Column<int>(type: "integer", nullable: false)
             },
             constraints: table =>
             {
                 table.PrimaryKey("pk_agents", x => x.id);
+                table.ForeignKey(
+                    name: "FK_agents_departments_department_id",
+                    column: x => x.department_id,
+                    principalTable: "departments",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Restrict);
             });
+
+        migrationBuilder.CreateIndex("ix_agents_department_id", "agents", "department_id");
 
         migrationBuilder.CreateIndex(
             name: "ux_agents_live_name",
