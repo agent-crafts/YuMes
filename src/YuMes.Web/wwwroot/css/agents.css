@@ -820,3 +820,53 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 }
 
 #agent-assign-tools [data-assign-integration-field][hidden] { display: none; }
+
+
+/* Agent profile usage and execution demo screens */
+.agent-telemetry-preview { min-width: 0; }
+.agent-preview-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.agent-preview-filters .studio-field select { min-height: 38px; }
+.agent-telemetry-preview .agent-preview-note { margin: 12px 0 0; font-size: 12px; }
+.agent-preview-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.agent-preview-tabs .btn { min-height: 36px; }
+.agent-preview-tabs .btn[aria-pressed="true"] { background: #eaf2e6; color: var(--green); border-color: var(--green); font-weight: 650; }
+.agent-telemetry-preview [data-preview-content] { display: grid; gap: var(--studio-card-gap); min-width: 0; }
+.agent-preview-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: var(--studio-card-gap); margin: 0; }
+.agent-preview-kpis > div { margin: 0; padding: 16px; }
+.agent-preview-kpis dt { color: var(--muted); font-size: 13px; }
+.agent-preview-kpis dd { color: var(--ink); font-size: clamp(20px, 3vw, 27px); font-weight: 650; font-variant-numeric: tabular-nums; margin: 6px 0 0; }
+.agent-preview-table-wrap { overflow-x: auto; margin-top: 12px; max-width: 100%; }
+.agent-preview-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: start; }
+.agent-preview-table :is(th, td) { text-align: start; padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.agent-preview-table th { color: var(--muted); background: #f6f8f4; font-weight: 650; }
+.agent-preview-table tbody tr:last-child td { border-bottom: 0; }
+.agent-preview-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 12px 0; }
+.agent-preview-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; background: #447653; }
+.agent-preview-legend span + span::before { background: #b84a3d; }
+.agent-preview-chart { max-height: 480px; overflow: auto; display: grid; gap: 8px; }
+.agent-preview-bar-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 42px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.agent-preview-bar-track { height: 13px; display: flex; background: #edf0ed; border-radius: 4px; overflow: hidden; }
+.agent-preview-bar-success { background: #447653; }
+.agent-preview-bar-failed { background: #b84a3d; }
+.agent-preview-runs { display: grid; gap: 8px; }
+.agent-preview-run { border: 1px solid var(--line); border-radius: 8px; }
+.agent-preview-run summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; cursor: pointer; }
+.agent-preview-run summary::marker { content: ''; }
+.agent-preview-run summary::-webkit-details-marker { display: none; }
+.agent-preview-run summary strong::before { content: '▸ '; color: var(--muted); }
+.agent-preview-run[open] summary strong::before { content: '▾ '; }
+.agent-preview-run summary small { display: block; color: var(--muted); margin-top: 3px; }
+.agent-preview-status { color: #245b3d; background: #e3f3e6; padding: 3px 8px; border-radius: 5px; font-size: 12px; }
+.agent-preview-status[data-result="Failed"] { color: #813027; background: #fdf1ef; }
+.agent-preview-run-body { border-top: 1px solid var(--line); padding: 12px; }
+.agent-preview-run-body h3 { font-size: 14px; margin: 12px 0 8px; }
+.agent-preview-trace { margin: 0; padding-inline-start: 24px; display: grid; gap: 8px; }
+.agent-telemetry-preview :is(button, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+@media (max-width: 560px) {
+    .agent-preview-run summary { grid-template-columns: minmax(0, 1fr) auto; }
+    .agent-preview-run summary > span:last-child { grid-column: 2; }
+    .agent-preview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) {
+    .agent-preview-tabs .btn, .agent-preview-filters .studio-field select { min-height: 44px; }
+}

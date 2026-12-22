@@ -1,0 +1,39 @@
+@model string
+<div class="agent-preview-filters">
+    <div class="studio-field">
+        <label for="@(Model)-period">Period</label>
+        <select id="@(Model)-period" data-preview-filter="period">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+        </select>
+    </div>
+    <div class="studio-field">
+        <label for="@(Model)-project">Sample project</label>
+        <select id="@(Model)-project" data-preview-filter="project">
+            <option value="all">All sample projects</option>
+            <option value="Commerce API">Commerce API</option>
+            <option value="Customer Portal">Customer Portal</option>
+            <option value="Platform Modernization">Platform Modernization</option>
+        </select>
+    </div>
+    <div class="studio-field">
+        <label for="@(Model)-version">Sample version</label>
+        <select id="@(Model)-version" data-preview-filter="version">
+            <option value="all">All versions</option>
+            <option value="v2">v2</option>
+            <option value="v1">v1</option>
+        </select>
+    </div>
+    @if (Model == "executions")
+    {
+        <div class="studio-field">
+            <label for="@(Model)-status">Status</label>
+            <select id="@(Model)-status" data-preview-filter="status">
+                <option value="all">All statuses</option>
+                <option value="Succeeded">Succeeded</option>
+                <option value="Failed">Failed</option>
+            </select>
+        </div>
+    }
+</div>
+<p class="agent-preview-note">Illustrative metrics and runs only. No live telemetry, project data or execution records are connected.</p>

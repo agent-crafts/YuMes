@@ -1,0 +1,14 @@
+<section class="studio-profile-stack agent-telemetry-preview" data-agent-preview="executions" aria-labelledby="agent-executions-heading">
+    <section class="panel studio-profile-panel">
+        <div class="studio-profile-panel-heading">
+            <div class="studio-profile-heading-copy">
+                <h2 id="agent-executions-heading">Executions</h2>
+                <p>Browse example runs and inspect their model, tool and skill activity.</p>
+            </div>
+            <span class="studio-pill" data-status="Draft">Demo data</span>
+        </div>
+        @await Html.PartialAsync("_AgentUsageFilters", "executions")
+    </section>
+    <div data-preview-content aria-live="polite"><p>Loading demo executions…</p></div>
+    <noscript><p class="studio-notice studio-warning">Enable JavaScript to explore this demo.</p></noscript>
+</section>

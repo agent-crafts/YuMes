@@ -13,7 +13,7 @@
     var published = Model.Versions.SingleOrDefault(version => version.Status == AgentVersionStatus.Active);
     var draftCount = Model.Versions.Count(version => version.Status == AgentVersionStatus.Draft);
     var archivedCount = Model.Versions.Count(version => version.Status == AgentVersionStatus.Archived);
-    var tabs = new[] { "Overview", "Tools", "About" };
+    var tabs = new[] { "Overview", "Tools", "Usage", "Executions", "About" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
     var disabled = Model.Status == AgentStatus.Disabled;
     var assignedTools = ViewData["AgentTools"] as IReadOnlyList<YuMes.Application.Agents.Queries.AgentToolSummary> ?? [];
@@ -44,7 +44,7 @@
     @if (disabled) { <p class="studio-notice studio-warning">@(Model.ProjectId is null ? "Select a project to run this agent." : "This agent is disabled in the selected project.")</p> }
 
     <profile-layout data-profile-tabs>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab == "Overview" ? "overview" : tab == "Tools" ? "tools" : "directory", Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
         <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
@@ -147,6 +147,12 @@
                 }
             </section>
         </div>
+        <div data-profile-panel="usage" hidden="@(selected != "Usage")">
+            <partial name="_AgentUsagePreview" />
+        </div>
+        <div data-profile-panel="executions" hidden="@(selected != "Executions")">
+            <partial name="_AgentExecutionsPreview" />
+        </div>
         <div data-profile-panel="about" hidden="@(selected != "About")">
             <section class="panel studio-profile-panel" aria-labelledby="about-heading">
                 <h2 id="about-heading">About</h2>
@@ -169,5 +175,6 @@
     <script type="module" src="~/js/playground-rich-content.js" asp-append-version="true"></script>
     <script defer src="~/js/agent-playground.js" asp-append-version="true"></script>
     <script defer src="~/js/profile-tabs.js" asp-append-version="true"></script>
+    <script defer src="~/js/agent-usage-preview.js" asp-append-version="true"></script>
     <script defer src="~/js/agents.js" asp-append-version="true"></script>
 }
