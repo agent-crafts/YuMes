@@ -19,23 +19,20 @@ public sealed class GetConversationHandler(
 {
     public async ValueTask<GetConversationResult> Handle(GetConversationQuery query, CancellationToken token)
     {
-        var scope = await ConversationAccess.AuthorizeAsync(query.AgentId, context, projectAgents, token);
+        var authorized = await ConversationAccess.GetConversationAsync(
+            query.AgentId,
+            query.ConversationId,
+            context,
+            projectAgents,
+            conversations,
+            token);
 
-        if (scope is null)
+        if (authorized is null)
         {
             return new GetConversationResult(ConversationStatus.NotFound);
         }
 
-        // The repository only returns conversations owned by the authenticated user.
-        var conversation = await conversations.GetAsync(scope.UserId, query.ConversationId, token);
-
-        // The stored version must belong to this project's assignment of the requested agent.
-        if (conversation is null
-            || !scope.Assignment.Versions.Any(v => v.Id == conversation.ProjectAgentVersionId))
-        {
-            return new GetConversationResult(ConversationStatus.NotFound);
-        }
-
+        var (scope, conversation) = authorized;
         var messages = conversation.Messages
             .Select(m => new ConversationMessageDetail(m.Sequence, m.Role, m.Content, m.CreatedAtUtc))
             .ToList();

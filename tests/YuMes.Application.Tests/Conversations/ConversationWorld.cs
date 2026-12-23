@@ -50,7 +50,13 @@ internal sealed class ConversationWorld
         return projectId;
     }
 
-    public void SignIn(User user) => Context.UserId = user.Id;
+    public User? Caller { get; private set; }
+
+    public void SignIn(User user)
+    {
+        Caller = user;
+        Context.UserId = user.Id;
+    }
 
     public Agent AddAgent(bool initializeVersion = true) => AddAgent(ProjectId, null, initializeVersion);
 
@@ -75,6 +81,13 @@ internal sealed class ConversationWorld
         CancellationToken token = default) =>
         await new GetConversationHandler(new WorldConversations(this), new WorldProjectAgents(this), Context)
             .Handle(new GetConversationQuery(agentId, conversationId), token);
+
+    public async Task<GetConversationHistoryResult> History(
+        Guid agentId,
+        Guid conversationId,
+        CancellationToken token = default) =>
+        await new GetConversationHistoryHandler(new WorldConversations(this), new WorldProjectAgents(this), Context)
+            .Handle(new GetConversationHistoryQuery(agentId, conversationId), token);
 
     public async Task<ListConversationsResult> List(
         Guid agentId,

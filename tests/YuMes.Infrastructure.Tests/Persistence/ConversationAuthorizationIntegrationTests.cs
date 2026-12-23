@@ -4,6 +4,7 @@ using YuMes.Application.Conversations.Commands;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Queries;
 using YuMes.Domain.Entities;
+using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
 using YuMes.Infrastructure.Persistence;
@@ -61,6 +62,44 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         Assert.Equal(ConversationStatus.NotFound, (await Get(scope, otherContext, setup.AgentId, id, token)).Status);
         Assert.Empty((await List(scope, otherContext, setup.AgentId, token)).Items);
         Assert.Single((await List(scope, ownerContext, setup.AgentId, token)).Items);
+    }
+
+    [PostgresFact]
+    public async Task History_uses_the_most_recent_turns_and_keeps_all_stored_messages()
+    {
+        var setup = await SeedAsync();
+        var token = CancellationToken.None;
+        var context = new TestContext(setup.MemberId, setup.ProjectId);
+        Guid conversationId;
+
+        await using (var scope = database.Services.CreateAsyncScope())
+        {
+            var id = (await Create(scope, context, setup.AgentId, token)).ConversationId!.Value;
+            var conversations = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+            var conversation = (await conversations.GetTrackedAsync(setup.MemberId, id, token))!;
+
+            for (var turn = 1; turn <= 25; turn++)
+            {
+                conversation.AddMessage(ConversationMessageRole.User, $"question {turn}");
+                conversation.AddMessage(ConversationMessageRole.Assistant, $"answer {turn}");
+            }
+
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(token);
+            conversationId = id;
+        }
+
+        await using var readScope = database.Services.CreateAsyncScope();
+        var history = await new GetConversationHistoryHandler(
+            readScope.ServiceProvider.GetRequiredService<IConversationRepository>(),
+            readScope.ServiceProvider.GetRequiredService<IProjectAgentRepository>(),
+            context).Handle(new GetConversationHistoryQuery(setup.AgentId, conversationId), token);
+        var stored = await Get(readScope, context, setup.AgentId, conversationId, token);
+
+        Assert.Equal(ConversationStatus.Succeeded, history.Status);
+        Assert.Equal(20, history.History.Count);
+        Assert.Equal("question 6", history.History[0].User);
+        Assert.Equal("answer 25", history.History[^1].Assistant);
+        Assert.Equal(50, stored.Conversation!.Messages.Count);
     }
 
     private static ValueTask<CreateConversationResult> Create(

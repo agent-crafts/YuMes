@@ -37,14 +37,16 @@ public sealed class RunAgentPlaygroundHandler(
     {
         var (id, prompt, history, conversationVersion, selectedVersionId, _) = command;
 
-        if (string.IsNullOrWhiteSpace(prompt) || prompt.Length > 12000)
+        if (string.IsNullOrWhiteSpace(prompt) || prompt.Length > PlaygroundHistoryLimits.MaxPromptLength)
         {
             return new(PlaygroundResultStatus.InvalidInput);
         }
 
-        if (history.Count > 20 || history.Any(t => t is null || string.IsNullOrWhiteSpace(t.User)
-            || t.User.Length > 12000 || string.IsNullOrWhiteSpace(t.Assistant) || t.Assistant.Length > 64000)
-            || history.Sum(t => (long)t.User.Length + t.Assistant.Length) > 128000)
+        if (history.Count > PlaygroundHistoryLimits.MaxTurns || history.Any(t => t is null
+            || string.IsNullOrWhiteSpace(t.User) || t.User.Length > PlaygroundHistoryLimits.MaxUserLength
+            || string.IsNullOrWhiteSpace(t.Assistant)
+            || t.Assistant.Length > PlaygroundHistoryLimits.MaxAssistantLength)
+            || history.Sum(t => (long)t.User.Length + t.Assistant.Length) > PlaygroundHistoryLimits.MaxTotalLength)
         {
             return new(PlaygroundResultStatus.InvalidInput);
         }
