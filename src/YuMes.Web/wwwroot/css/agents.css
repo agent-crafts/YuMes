@@ -626,6 +626,24 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 /* Add Tool: segmented type selection and two-step MCP discovery. */
 :is(#add-tool-dialog, #mcp-discovered-tools, #agent-assign-tools) { --modal-width: 560px; width: min(calc(100% - 24px), var(--modal-width)); }
+#mcp-discovered-tools {
+    max-height: calc(100dvh - 30px);
+    overflow: hidden;
+}
+#mcp-discovered-tools > .studio-form {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 0;
+    max-height: calc(100dvh - 30px);
+    overflow: hidden;
+}
+#mcp-discovered-tools > .studio-form > :not(.tool-discovery-list) {
+    flex: 0 0 auto;
+}
+#mcp-discovered-tools .tool-discovery-list {
+    min-height: 0;
+}
 #agent-assign-tools { max-height: calc(100dvh - 24px); overflow: hidden; }
 #agent-assign-tools > .studio-form { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 24px); overflow: hidden; }
 #agent-assign-tools .studio-dialog-heading, #agent-assign-tools .studio-footer { flex: none; }
