@@ -6,7 +6,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentQuery(Guid AgentId, bool IncludeVersions = true) : IQuery<AgentDetails?>;
+public sealed record GetAgentQuery(Guid AgentId, bool IncludeVersions = true, bool CatalogOnly = false) : IQuery<AgentDetails?>;
 
 public sealed record AgentDetails(Guid Id, string Name, string? Description, AgentStatus Status,
     DateTimeOffset CreatedAtUtc, DateTimeOffset? UpdatedAtUtc, IReadOnlyList<AgentVersionDetails> Versions, Guid? ProjectId = null, string? ProjectName = null, Guid DisciplineId = default, string? DisciplineName = null,
@@ -56,7 +56,7 @@ public sealed class GetAgentHandler(IAgentRepository agents, IProjectAgentReposi
             ? await agents.GetByIdAsync(query.AgentId, token)
             : await agents.GetIdentityByIdAsync(query.AgentId, token);
         if (agent is null) return null;
-        var project = context.ProjectId is Guid projectId ? await projects.GetByIdAsync(projectId, token) : null;
+        var project = !query.CatalogOnly && context.ProjectId is Guid projectId ? await projects.GetByIdAsync(projectId, token) : null;
         var status = project is null ? AgentStatus.Disabled : await projectAgents.GetStatusAsync(project.Id, agent.Id, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
         var activeVersion = query.IncludeVersions ? null : await agents.GetActiveVersionSummaryAsync(agent.Id, token);

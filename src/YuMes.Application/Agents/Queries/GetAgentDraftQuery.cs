@@ -25,7 +25,7 @@ public sealed class GetAgentDraftHandler(ISender sender, IConfigService config)
 
         var agent = query.ProjectId is Guid projectId
             ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token)
-            : await sender.Send(new GetAgentQuery(query.AgentId), token);
+            : await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: true), token);
         if (agent is null) return new(AgentSelectionStatus.NotFound);
         var selectedId = query.VersionId ?? query.SourceVersionId;
         var version = selectedId.HasValue ? agent.Versions.SingleOrDefault(v => v.Id == selectedId) : null;

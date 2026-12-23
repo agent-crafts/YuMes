@@ -29,12 +29,15 @@ public sealed class AgentsController(ISender sender) : Controller
     private async Task<Project?> GetScopeAsync(CancellationToken token) =>
         await sender.Send(new GetProjectAgentScopeQuery(null, IsOwner), token);
 
+    private async Task<Project?> GetVersionProjectAsync(CancellationToken token) =>
+        IsOwner ? null : await GetScopeAsync(token);
+
     private async Task<AgentDetails?> GetVersionScopeAsync(Guid id, CancellationToken token)
     {
-        var project = await GetScopeAsync(token);
+        var project = await GetVersionProjectAsync(token);
         return project is not null
             ? await sender.Send(new GetProjectAgentVersionsQuery(project.Id, id), token)
-            : IsOwner ? await sender.Send(new GetAgentQuery(id), token) : null;
+            : IsOwner ? await sender.Send(new GetAgentQuery(id, CatalogOnly: true), token) : null;
     }
 
     [HttpGet]
@@ -277,7 +280,7 @@ public sealed class AgentsController(ISender sender) : Controller
     {
         if (!ModelState.IsValid) return BadRequest();
         if (!IsOwner && await GetScopeAsync(token) is null) return NotFound();
-        var result = await sender.Send(new GetAgentDraftQuery(id, versionId, sourceVersionId, ProjectId: (await GetScopeAsync(token))?.Id), token);
+        var result = await sender.Send(new GetAgentDraftQuery(id, versionId, sourceVersionId, ProjectId: (await GetVersionProjectAsync(token))?.Id), token);
         if (result.Status != AgentSelectionStatus.Found) return SelectionFailure(result.Status);
         ViewData["AgentId"] = id;
         ViewData["VersionId"] = versionId;
@@ -295,7 +298,7 @@ public sealed class AgentsController(ISender sender) : Controller
     public async Task<IActionResult> Draft([FromRoute] Guid id, [FromRoute] Guid? versionId, [FromForm] DraftForm form, [FromForm] Guid? sourceVersionId, [FromForm] Guid? projectId,
         CancellationToken token)
     {
-        var project = await GetScopeAsync(token);
+        var project = await GetVersionProjectAsync(token);
         if (project?.Id != projectId) return Conflict("The selected project changed. Reopen the editor.");
         if (project is null && !IsOwner) return NotFound();
         if (!ModelState.IsValid)
@@ -374,7 +377,7 @@ public sealed class AgentsController(ISender sender) : Controller
         if ((action is AgentConfirmationAction.Enable or AgentConfirmationAction.Disable) && await GetScopeAsync(token) is null)
             return NotFound();
         var result = await sender.Send(new GetAgentConfirmationQuery(id,
-            action == AgentConfirmationAction.Activate ? versionId : null, action == AgentConfirmationAction.Activate ? (await GetScopeAsync(token))?.Id : null), token);
+            action == AgentConfirmationAction.Activate ? versionId : null, action == AgentConfirmationAction.Activate ? (await GetVersionProjectAsync(token))?.Id : null), token);
         if (result.Status == AgentSelectionStatus.InvalidTransition) return Failure(AgentSaveResult.InvalidTransition);
         if (result.Status != AgentSelectionStatus.Found) return SelectionFailure(result.Status);
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";

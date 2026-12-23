@@ -18,7 +18,7 @@ public sealed class GetAgentConfirmationHandler(ISender sender)
     {
         var agent = query.ProjectId is Guid projectId
             ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token)
-            : await sender.Send(new GetAgentQuery(query.AgentId), token);
+            : await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: query.VersionId.HasValue), token);
         if (agent is null) return new(AgentSelectionStatus.NotFound);
         if (!query.VersionId.HasValue) return new(AgentSelectionStatus.Found, agent);
 
