@@ -9,7 +9,7 @@
 <shared-modal id="agent-assign-tools" aria-labelledby="agent-assign-tools-title">
     <form class="studio-form" asp-action="AssignTools" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" method="post" data-agent-save data-agent-tool-assign-form>
         <partial name="_ModalHeading" model='new ModalModel("agent-assign-tools-title", "Assign tools", "tools")' />
-        <p>Select workspace tools to assign to this agent.</p>
+        <p>Select catalog defaults for future project registrations.</p>
         <div class="tool-connected-summary">
             <strong>@Model.Name</strong>
             <span>@catalog.Tools.Count(t => t.Assigned) tools assigned</span>
@@ -44,10 +44,6 @@
                         <strong>@tool.DisplayName</strong>
                         <span class="tool-discovery-name">@(tool.Type == ToolType.Mcp ? "MCP Tool" : "Native Tool")@(tool.IntegrationName is null ? "" : $" · {tool.IntegrationName}")</span>
                         <span class="tool-discovery-description">@tool.Description</span>
-                        @if (Model.ProjectId.HasValue)
-                        {
-                            <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
-                        }
                         @if (option.Assigned) { <span class="tool-discovery-name">Already assigned</span> }
                     </span>
                     <input type="checkbox" name="toolIds" value="@tool.Id" checked="@option.Assigned" disabled="@option.Assigned" aria-label="Assign @tool.DisplayName" />

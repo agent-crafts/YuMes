@@ -142,6 +142,7 @@ public sealed class AgentsController(ISender sender) : Controller
         Guid toolId,
         [FromForm] Guid projectId,
         [FromForm] ProjectAgentToolAction operation,
+        [FromForm] string? confirmationName,
         CancellationToken token)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(operation))
@@ -157,7 +158,7 @@ public sealed class AgentsController(ISender sender) : Controller
         }
 
         var result = await sender.Send(
-            new ManageProjectAgentToolCommand(projectId, id, toolId, operation), token);
+            new ManageProjectAgentToolCommand(projectId, id, toolId, operation, confirmationName), token);
 
         if (result == ToolManagementResult.Forbidden)
         {

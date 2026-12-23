@@ -20,7 +20,8 @@ public sealed record ManageProjectAgentToolCommand(
     Guid ProjectId,
     Guid AgentId,
     Guid ToolId,
-    ProjectAgentToolAction Action) : ICommand<ToolManagementResult>;
+    ProjectAgentToolAction Action,
+    string? ConfirmationName = null) : ICommand<ToolManagementResult>;
 
 public sealed class ManageProjectAgentToolHandler(
     IApplicationContext context,
@@ -59,6 +60,21 @@ public sealed class ManageProjectAgentToolHandler(
                 }
 
                 var assignment = agent.Tools.SingleOrDefault(tool => tool.ToolId == command.ToolId);
+
+                if (command.Action != ProjectAgentToolAction.Assign)
+                {
+                    var confirmedTool = await tools.GetByIdAsync(command.ToolId, ct);
+
+                    if (confirmedTool is null)
+                    {
+                        return ToolManagementResult.NotFound;
+                    }
+
+                    if (!string.Equals(confirmedTool.DisplayName, command.ConfirmationName, StringComparison.Ordinal))
+                    {
+                        return ToolManagementResult.Invalid;
+                    }
+                }
 
                 if (command.Action == ProjectAgentToolAction.Remove)
                 {

@@ -92,7 +92,7 @@
             <section class="panel studio-profile-panel studio-roster" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
                     <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
-                        <p class="studio-profile-description">Tools assigned to this agent. Project availability and user permissions determine whether they can run.</p>
+                        <p class="studio-profile-description">Catalog defaults copied when an agent is first registered in a project. Existing project assignments are independent.</p>
                     </div>
                     <p class="studio-card-role">@assignedTools.Count assigned</p>
                     @if (User.IsInRole("Owner"))
@@ -121,11 +121,7 @@
                                         <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool@(string.IsNullOrWhiteSpace(tool.IntegrationName) ? "" : $" · {tool.IntegrationName}")</p>
                                     </div>
                                 </div>
-                                @if (false)
-                                {
-                                    <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
-                                }
-                                @if (User.IsInRole("Owner") || tool.CanManageStatus)
+                                @if (User.IsInRole("Owner"))
                                 {
                                     <div class="studio-card-footer">
                                         @if (User.IsInRole("Owner")) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span> }
