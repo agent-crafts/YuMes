@@ -255,7 +255,7 @@ public class ConversationAuthorizationTests
     }
 
     [Fact]
-    public async Task Cancellation_token_reaches_the_repositories()
+    public async Task Cancellation_token_is_passed_to_every_repository_call()
     {
         var world = new ConversationWorld();
         var member = world.AddMember();

@@ -88,7 +88,7 @@ public class ConversationUpgradeTests
     }
 
     [Fact]
-    public async Task Upgrade_is_refused_after_a_rollback_to_an_older_version_or_when_no_configured_version_is_active()
+    public async Task Upgrade_is_refused_after_a_rollback_to_an_older_version()
     {
         var (world, agent, id) = await StartAsync();
         var assignment = world.Assignment(agent);

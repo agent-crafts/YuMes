@@ -16,7 +16,9 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         var (_, version) = await CreateProjectAgentAsync();
         var id = await StartConversationAsync(owner, version);
 
-        // Row ids and insert order both run opposite to sequence order, so only an explicit ORDER BY can pass.
+        // Row ids and insert order both run opposite to sequence order. PostgreSQL may still satisfy the query from
+        // the (conversation_id, sequence) index, so this documents the contract rather than proving the ORDER BY;
+        // the explicit OrderBy in the repository is what guarantees it at any size.
         var user = ConversationMessageRole.User;
         var assistant = ConversationMessageRole.Assistant;
         await InsertMessageAsync(id, 3, user, "third", "00000000-0000-0000-0000-000000000001");
@@ -82,7 +84,7 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
     }
 
     [PostgresFact]
-    public async Task Project_agent_listing_is_owner_scoped_ordered_newest_first_and_paged()
+    public async Task Project_agent_listing_is_owner_scoped_ordered_by_latest_activity_and_paged()
     {
         var owner = await CreateUserAsync();
         var other = await CreateUserAsync();
@@ -144,7 +146,7 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
     }
 
     [PostgresFact]
-    public async Task Concurrent_appends_cannot_overwrite_or_corrupt_history()
+    public async Task Stale_writer_cannot_overwrite_history_appended_since_it_was_loaded()
     {
         var owner = await CreateUserAsync();
         var (_, version) = await CreateProjectAgentAsync();
