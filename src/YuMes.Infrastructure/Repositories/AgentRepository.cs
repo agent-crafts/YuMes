@@ -13,14 +13,14 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
             .Select(a => new ProjectAgentSummary(a.Id, a.Name, context.Disciplines.Where(d => d.Id == a.DisciplineId).Select(d => d.Name).FirstOrDefault() ?? "Unavailable",
                 context.ProjectAgents.Where(p => p.ProjectId == projectId && p.AgentId == a.Id)
                     .Select(p => (AgentStatus?)p.Status).FirstOrDefault() ?? AgentStatus.Disabled,
-                a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
+                context.ProjectAgents.Where(p => p.ProjectId == projectId && p.AgentId == a.Id).SelectMany(p => p.Versions).Where(v => v.Status == AgentVersionStatus.Active).Select(v => (int?)v.VersionNumber).FirstOrDefault(),
                 context.Tools.Count(t => t.Permissions.Any(p => p.AgentId == a.Id)
                     && context.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
                     && (t.Type == ToolType.Native || (t.Type == ToolType.Mcp
                         && context.Set<McpTool>().Any(m => m.ToolId == t.Id
                             && context.Set<McpServer>().Any(s => s.Id == m.McpServerId && s.IsActive)
                             && context.ProjectMcpServers.Any(i => i.ProjectId == projectId && i.McpServerId == m.McpServerId && i.IsEnabled))))),
-                a.Versions.Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault()))
+                context.ProjectAgents.Where(p => p.ProjectId == projectId && p.AgentId == a.Id).SelectMany(p => p.Versions).Where(v => v.Status == AgentVersionStatus.Active).Select(v => v.Model).FirstOrDefault()))
             .ToListAsync(token);
 
     public async Task<IReadOnlyList<AgentSummary>> ListAsync(CancellationToken token) =>
