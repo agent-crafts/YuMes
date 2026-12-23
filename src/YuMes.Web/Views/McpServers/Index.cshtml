@@ -15,7 +15,7 @@
     @if (User.IsInRole("Owner")) { @await Html.PartialAsync("_AddToolDialog", true) }
     <section class="studio-roster" aria-labelledby="server-list-heading">
         <div class="studio-group-heading">
-            <h2 id="server-list-heading">Workspace Integrations</h2>
+            <h2 id="server-list-heading">Integration Catalog</h2>
             <form class="studio-roster-controls" asp-action="Index" method="get" data-mcp-filter-form>
                 <span role="status">@Model.Count integrations</span>
                 <select name="enabled" class="studio-role-filter" aria-label="Filter integrations by project status" data-mcp-status-filter disabled="@(!projectId.HasValue)">
