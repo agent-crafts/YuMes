@@ -12,7 +12,7 @@ Organize learning topics under the nine disciplines aligned with [ROADMAP.md](..
 
 ## Chapter structure
 
-- Give each discipline topic a concise title and descriptive subtitle that communicates its learning scope. Keep folder names and stable lesson identifiers independent of display wording.
+- Give each discipline topic a concise title and descriptive subtitle that communicates its learning scope. Use descriptive, unnumbered topic folder names. Use sidebar.json as the topic sequence source; keep stable lesson identifiers and assessment history independent of folder names.
 
 - Explain the business problem and why the concept matters.
 - Provide the English term and precise definition, then explain internals, responsibilities, boundaries and execution flow.
@@ -23,27 +23,27 @@ Organize learning topics under the nine disciplines aligned with [ROADMAP.md](..
 
 ## GitHub Markdown formatting
 
-Use actual SVG callout cards embedded as Markdown images, not native GitHub alerts. Store cards in the corresponding day folder under images/callouts/. Use a solid pale background, rounded border, accent stripe, clear severity label, bold heading and readable wrapped body text. Use red for CAUTION/DANGER, amber for WARNING, purple for IMPORTANT, blue for NOTE and green for TIP. Include the full message in image alt text and SVG title/description for accessibility; keep the text editable in the SVG source. Use CAUTION for critical security or irreversible risks, WARNING for operational hazards, IMPORTANT for essential principles, NOTE for clarifications and TIP for best practices. Do not rely on custom HTML/CSS or renderer-specific alerts. Check wrapping and contrast when rendering; avoid overuse. Use consistent heading levels, fenced code with language identifiers, blank lines between logical code blocks, descriptive links and accessible SVG diagrams. Keep assets inside the corresponding zero-padded lesson folder. During the incremental discipline migration, use the existing outline paths: Days 01–02 live under `01-agent-foundation/` as `01-agentic-ai-fundamentals/` and `02-agentic-ai-architecture/`; Days 03–21 retain their `dayNN-topic/` folders. Keep day numbers and existing public lesson identifiers stable when relocating content.
+Use actual SVG callout cards embedded as Markdown images, not native GitHub alerts. Store cards in the corresponding topic folder under images/callouts/. Use a solid pale background, rounded border, accent stripe, clear severity label, bold heading and readable wrapped body text. Use red for CAUTION/DANGER, amber for WARNING, purple for IMPORTANT, blue for NOTE and green for TIP. Include the full message in image alt text and SVG title/description for accessibility; keep the text editable in the SVG source. Use CAUTION for critical security or irreversible risks, WARNING for operational hazards, IMPORTANT for essential principles, NOTE for clarifications and TIP for best practices. Do not rely on custom HTML/CSS or renderer-specific alerts. Check wrapping and contrast when rendering; avoid overuse. Use consistent heading levels, fenced code with language identifiers, blank lines between logical code blocks, descriptive links and accessible SVG diagrams. Keep assets inside the corresponding lesson folder. Preserve existing internal lesson identifiers and assessment records when source paths change; public titles and routes use topic names. Public titles and routes use topic names.
 
 ## Progress and verification
 
 Update outline.md after every completed lesson, practical lab, assessment or verified milestone. Track theory, implementation, verification and assessment independently. Do not mark planned content complete. Verify relative links, table of contents anchors and diagrams when possible; report unverified results. Consult official versioned documentation for technical claims. Keep credentials out of examples and repository files. Do not merge before successful CI and explicit owner authorization.
 
-## Daily practice chapters
+## Topic practice chapters
 
-Every day must contain Lab.md, separate from README.md theory. Include business problem, issue or case context, requirements, architecture decisions, implementation steps, relevant code and commands, acceptance criteria, failure scenarios, verification evidence and limitations. Link actual repository files and issues. Use the same SVG callout standard. Mark future labs as planned; never invent issue IDs, implementation or results. Keep the outline synchronized with practice status.
+Every authored topic must contain Lab.md, separate from README.md theory. Include business problem, issue or case context, requirements, architecture decisions, implementation steps, relevant code and commands, acceptance criteria, failure scenarios, verification evidence and limitations. Link actual repository files and issues. Use the same SVG callout standard. Mark future labs as planned; never invent issue IDs, implementation or results. Keep the outline synchronized with practice status.
 
 ### Story-first lab introductions
 
-Begin every Lab.md with Summary, Business story, and Purpose of the day, before technical requirements or code. Use short, plain English paragraphs. Introduce a person or team, a concrete problem, why it matters to the business, and the capability the learner will build or investigate. Explain the need before introducing framework terminology. Clearly label illustrative scenarios and distinguish planned work from actual project evidence. Avoid repeating the same wording across sections; keep introductions approachable and concise.
+Begin every Lab.md with Summary, Business story, and Purpose of the topic, before technical requirements or code. Use short, plain English paragraphs. Introduce a person or team, a concrete problem, why it matters to the business, and the capability the learner will build or investigate. Explain the need before introducing framework terminology. Clearly label illustrative scenarios and distinguish planned work from actual project evidence. Avoid repeating the same wording across sections; keep introductions approachable and concise.
 
 ### Story-driven theory chapters
 
-Every daily README.md and Lab.md must open with Summary, Business Story, and Purpose of the Day. Introduce the business need before terminology. Carry a concrete scenario through the chapter, using natural transitions that explain why the next section follows from the previous one. Teach the reader to reason rather than memorize: motivate each concept, define it precisely, explain how it works, show an example, discuss trade-offs and connect it to the next concept. Use short readable paragraphs, meaningful diagrams, selective SVG alerts and worked scenarios; avoid repetitive definitions, filler and abrupt topic changes. Preserve technical depth and verified evidence. Close with a natural link to the corresponding Lab.md. Planned chapters must remain explicitly marked as planned.
+Every topic README.md and Lab.md must open with Summary, Business Story, and Purpose of the topic. Introduce the business need before terminology. Carry a concrete scenario through the chapter, using natural transitions that explain why the next section follows from the previous one. Teach the reader to reason rather than memorize: motivate each concept, define it precisely, explain how it works, show an example, discuss trade-offs and connect it to the next concept. Use short readable paragraphs, meaningful diagrams, selective SVG alerts and worked scenarios; avoid repetitive definitions, filler and abrupt topic changes. Preserve technical depth and verified evidence. Close with a natural link to the corresponding Lab.md. Planned chapters must remain explicitly marked as planned.
 
-### Daily assessments
+### Topic assessments
 
-Each day must include assessment.md with original business scenarios and questions requiring architectural decisions, trade-offs, failure analysis and verification. Keep questions separate from theory and labs. Track Lab and Daily Assessment independently in outline.md using checkboxes without daily scores. Historical completion does not imply that newly authored questions have been answered.
+Each authored topic must include assessment.md with original business scenarios and questions requiring architectural decisions, trade-offs, failure analysis and verification. Keep questions separate from theory and labs. Track Lab and Assessment independently in outline.md using checkboxes without assessment scores. Historical completion does not imply that newly authored questions have been answered.
 
 ### Scenario-based assessment format
 
@@ -51,10 +51,10 @@ Use original English scenario questions with single-choice and multiple-select o
 
 Render every assessment option as a separate Markdown bullet with a bold letter (for example, `- **A.** Option text`). Never use consecutive plain-text lettered lines, which GitHub Markdown can collapse into one paragraph.
 
-Each daily assessment must contain at least ten distinct scenario-based questions. Include single-choice and multiple-select items, vary answer positions, and use separate Markdown bullets for options. Review distractors for plausibility and align provisional questions with the completed lesson before use.
+Each topic assessment must contain at least ten distinct scenario-based questions. Include single-choice and multiple-select items, vary answer positions, and use separate Markdown bullets for options. Review distractors for plausibility and align provisional questions with the completed lesson before use.
 
-Every daily assessment must end with a Correct Answers and Explanations section inside a GitHub Markdown details/summary block. Include question number, correct option letters, and rationale; verify keys against the final option ordering.
+Every topic assessment must end with a Correct Answers and Explanations section inside a GitHub Markdown details/summary block. Include question number, correct option letters, and rationale; verify keys against the final option ordering.
 
 ### Assessment quality gate
 
-Target intermediate-to-advanced application, analysis and architectural decisions. Give each question a realistic business situation, explicit constraints and a precise decision. Use plausible, distinct, parallel alternatives rather than obviously unsafe or unrelated choices. Explain why the keyed option meets all constraints and why each alternative does not. Independently review every item for ambiguity and answer-key correctness; map it to the lesson objectives. Treat unfinished-day assessments as provisional until reviewed.
+Target intermediate-to-advanced application, analysis and architectural decisions. Give each question a realistic business situation, explicit constraints and a precise decision. Use plausible, distinct, parallel alternatives rather than obviously unsafe or unrelated choices. Explain why the keyed option meets all constraints and why each alternative does not. Independently review every item for ambiguity and answer-key correctness; map it to the lesson objectives. Treat unfinished-topic assessments as provisional until reviewed.

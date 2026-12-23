@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "title": "Agent Definition & Instructions",
+  "groups": [
+    {
+      "id": "definition-fundamentals",
+      "title": "Agent definition fundamentals",
+      "concepts": [
+        {
+          "id": "agent-definition",
+          "title": "Agent definition",
+          "definition": "The description of an agent's intended job and behavior, expressed through the parts supported by a product.",
+          "example": "Atlas reviews proposed software changes, explains visible risks, and suggests next steps.",
+          "source": {
+            "file": "README.md",
+            "anchor": "a-name-does-not-describe-a-job"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "instructions",
+          "title": "Agent instructions",
+          "definition": "Guidance to the model about how to act while serving the agent's purpose.",
+          "example": "Atlas should cite available evidence and say when important information is missing.",
+          "source": {
+            "file": "README.md",
+            "anchor": "instructions-turn-a-purpose-into-guidance"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "instructions-authorization-boundary",
+          "title": "Instructions and authorization boundary",
+          "definition": "Instructions guide behavior but do not grant permission; runtime authorization determines whether an action is allowed.",
+          "example": "Telling Atlas to inspect a repository does not grant the current user repository access.",
+          "source": {
+            "file": "README.md",
+            "anchor": "instructions-do-not-grant-access"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "definition-parts",
+          "title": "Parts of an initial definition",
+          "definition": "Purpose, scope, instructions, constraints, and expected response help describe intended behavior.",
+          "example": "Atlas reviews changes, uses supplied evidence, identifies uncertainty, and reports findings with next steps.",
+          "source": {
+            "file": "README.md",
+            "anchor": "a-useful-first-definition-for-atlas"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "instruction-task-scope",
+          "title": "Task and scope guidance",
+          "definition": "Instructions identify the work the agent should do and keep the request within a useful scope.",
+          "example": "Ask Atlas to review the supplied change for likely correctness and operational risks.",
+          "source": {
+            "file": "README.md",
+            "anchor": "state-the-work"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "evidence-guidance",
+          "title": "Evidence guidance",
+          "definition": "Instructions can tell the agent which supplied information to use and ask it to connect findings to evidence.",
+          "example": "Atlas bases findings on the diff, file contents, and tool results provided for the review.",
+          "source": {
+            "file": "README.md",
+            "anchor": "point-to-the-available-evidence"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "missing-evidence-guidance",
+          "title": "Missing evidence guidance",
+          "definition": "Instructions can tell the agent to identify missing information and explain how it limits a conclusion.",
+          "example": "Atlas says test results were not provided instead of claiming tests passed.",
+          "source": {
+            "file": "README.md",
+            "anchor": "explain-what-to-do-when-evidence-is-missing"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "response-expectations",
+          "title": "Response expectations",
+          "definition": "Instructions can describe a useful response shape while leaving room for unusual cases.",
+          "example": "Atlas separates findings, evidence, impact, and recommended next steps.",
+          "source": {
+            "file": "README.md",
+            "anchor": "ask-for-a-response-people-can-use"
+          },
+          "status": "theory"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "agent-definition",
+      "to": "instructions",
+      "type": "includes-guidance"
+    },
+    {
+      "from": "instructions",
+      "to": "instructions-authorization-boundary",
+      "type": "does-not-grant-access"
+    },
+    {
+      "from": "agent-definition",
+      "to": "definition-parts",
+      "type": "described-through"
+    },
+    {
+      "from": "instructions",
+      "to": "instruction-task-scope",
+      "type": "clarifies-work"
+    },
+    {
+      "from": "instructions",
+      "to": "evidence-guidance",
+      "type": "sets-evidence-expectations"
+    },
+    {
+      "from": "instructions",
+      "to": "missing-evidence-guidance",
+      "type": "guides-uncertainty"
+    },
+    {
+      "from": "instructions",
+      "to": "response-expectations",
+      "type": "shapes-response"
+    }
+  ],
+  "visuals": [
+    {
+      "file": "images/definition-parts.svg",
+      "concepts": [
+        "agent-definition",
+        "definition-parts"
+      ],
+      "alt": "A simple diagram showing an agent definition through five parts: purpose, scope, instructions, constraints, and expected response."
+    },
+    {
+      "file": "images/callouts/01-important.svg",
+      "concepts": [
+        "instructions-authorization-boundary"
+      ],
+      "alt": "Important: Instructions guide model behavior. Runtime authorization controls whether an action is allowed."
+    },
+    {
+      "file": "images/instruction-guidance.svg",
+      "concepts": [
+        "instruction-task-scope",
+        "evidence-guidance",
+        "missing-evidence-guidance",
+        "response-expectations"
+      ],
+      "alt": "Four connected parts of useful agent instructions: the work, the evidence to use, what to do when evidence is missing, and the response people need."
+    }
+  ]
+}

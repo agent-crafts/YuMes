@@ -1,0 +1,65 @@
+@model YuMes.Application.Agents.Queries.AgentDetails
+@using YuMes.Domain.Enums
+@{
+    var activeVersion = Model.Versions.SingleOrDefault(version => version.Status == AgentVersionStatus.Active);
+    var historyVersions = Model.Versions.Where(version => version.Status != AgentVersionStatus.Active).ToArray();
+}
+<section class="studio-versions-content" aria-labelledby="agent-versions-heading">
+    <div class="panel studio-profile-panel studio-versions-card">
+        <div class="studio-profile-panel-heading">
+            <div class="studio-profile-heading-copy">
+                <h2 id="agent-versions-heading">Versions</h2>
+                <p class="studio-profile-description">Edit drafts, test them in Playground, and activate a version when it is ready.</p>
+            </div>
+            <a class="btn primary" asp-route="AgentDraftNew" asp-route-id="@Model.Id" data-agent-dialog-link>New draft</a>
+        </div>
+        @if (activeVersion is not null)
+        {
+            <div class="studio-current-version" data-status="Active">
+                <div class="studio-profile-panel-heading">
+                    <h3>Version @activeVersion.VersionNumber</h3>
+                    <span class="studio-pill" data-status="Active">Active</span>
+                </div>
+                <partial name="_VersionConfiguration" model="activeVersion" />
+                <div class="studio-version-actions">
+                    <a class="btn" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-sourceVersionId="@activeVersion.Id" data-agent-dialog-link>Copy to new draft</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Versions.Count == 0)
+    {
+        <div class="panel studio-empty"><strong>No versions yet</strong><p>Create a draft to define instructions and model settings.</p></div>
+    }
+    else if (historyVersions.Length > 0)
+    {
+        <div class="studio-history">
+            @foreach (var version in historyVersions)
+            {
+                <article class="panel studio-profile-panel studio-version-row" data-status="@version.Status">
+                    <div class="studio-profile-panel-heading">
+                        <h3>Version @version.VersionNumber</h3>
+                        <span class="studio-pill" data-status="@version.Status">@version.Status</span>
+                    </div>
+                    <partial name="_VersionConfiguration" model="version" />
+                    <div class="studio-version-actions">
+                        @if (version.Status == AgentVersionStatus.Draft)
+                        {
+                            <a class="btn" asp-route="AgentDraftEdit" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" data-agent-dialog-link>Edit draft</a>
+                            @if (Model.Status == AgentStatus.Active)
+                            {
+                                <button type="button" class="btn" data-playground-url="@Url.Action("TestDraft", new { id = Model.Id, versionId = version.Id })">Test draft</button>
+                            }
+                        }
+                        <a class="btn" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>
+                        @if (version.CanActivate)
+                        {
+                            <a class="btn primary" asp-action="Activate" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

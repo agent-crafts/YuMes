@@ -8,7 +8,7 @@
     "validate": "node scripts/prepare.mjs",
     "typecheck": "tsc --noEmit",
     "test:search": "node --test scripts/search-index.test.mjs",
-    "test:links": "node --test scripts/link-resolver.test.mjs scripts/handbook-days.test.mjs"
+    "test:links": "node --test scripts/link-resolver.test.mjs scripts/handbook-topics.test.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.8.1",

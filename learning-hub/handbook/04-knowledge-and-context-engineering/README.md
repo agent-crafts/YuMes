@@ -4,6 +4,6 @@ Aligned with [M04 in the product roadmap](../../../ROADMAP.md). Learning progres
 
 ## Existing topics
 
-- Planned: knowledge sources, retrieval, RAG, grounding and context engineering. Related existing material: [Memory and Context](../day07-memory-and-context/README.md).
+- Planned: knowledge sources, retrieval, RAG, grounding and context engineering. Related existing material: Memory and Context.
 
 [Handbook](../README.md) · [Progress tracker](../outline.md)

@@ -4,6 +4,6 @@ Aligned with [M02 in the product roadmap](../../../ROADMAP.md). Learning progres
 
 ## Existing topics
 
-- [Observability And Tracing](../day12-observability-and-tracing/README.md) — Not started
+- Observability And Tracing — Not started
 
 [Handbook](../README.md) · [Progress tracker](../outline.md)

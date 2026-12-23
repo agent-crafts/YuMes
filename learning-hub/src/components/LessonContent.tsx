@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import days from '../../.generated/days.json';
+import topics from '../../.generated/topics.json';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -26,6 +26,7 @@ export default function LessonContent({slug,sourcePath,tab,onNavigate,anchor}:{a
  if(error)return <p role="alert">This lesson content is not available. Please refresh the page to retry.</p>;
  if(body===null)return <p role="status">Loading lesson…</p>;
  return <article className="lesson-document"><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw,rehypeSlug,[rehypeSanitize,schema],rehypeHighlight,lessonAlerts]} components={{
+ table:({node,children,...props})=><div className="lesson-table-scroll"><table {...props}>{children}</table></div>,
  pre:({node,children,...props})=>{
   const code=node?.children.find(child=>child.type==='element'&&child.tagName==='code');
   if(code?.type==='element'&&Array.isArray(code.properties.className)&&code.properties.className.includes('language-mermaid')){
@@ -35,6 +36,6 @@ export default function LessonContent({slug,sourcePath,tab,onNavigate,anchor}:{a
   return <CodeBlock {...props}>{children}</CodeBlock>;
  },
  img:({node,src,...props})=><img {...props} src={src&& !/^(https?:|\/|data:)/i.test(src)?base+sourcePath+'/'+src:src}/>,
- a:({node,href,children,...props})=>{const match=href?.match(/^(?:\.\/)?(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i);if(match){const target=match[1].toLowerCase()==='readme.md'?'learn':match[1].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?day='+slug+'&tab='+target+(match[2]?'&anchor='+encodeURIComponent(match[2]):'')} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onNavigate(target,match[2])}}}>{children}</a>}if(href?.startsWith('#'))return <a {...props} href={href} onClick={e=>{e.preventDefault();onNavigate(tab,decodeURIComponent(href.slice(1)));document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView()}}>{children}</a>;const sourceBase='https://github.com/agent-crafts/YuMes-FDE/blob/main/learning-hub/handbook/';const resolved=href&&!/^(https?:|mailto:|\/)/i.test(href)?new URL(href,sourceBase+sourcePath+'/').href:href;const cross=resolved?.startsWith(sourceBase)?resolved.slice(sourceBase.length).match(/^(.+)\/(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i):null;const targetDay=cross&&days.find(d=>d.sourcePath===cross[1]);if(cross&&targetDay){const target=cross[2].toLowerCase()==='readme.md'?'learn':cross[2].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?day='+encodeURIComponent(targetDay.slug)+'&tab='+target+(cross[3]?'&anchor='+encodeURIComponent(decodeURIComponent(cross[3])):'')}>{children}</a>}return <a {...props} href={resolved}>{children}</a>}
+ a:({node,href,children,...props})=>{const match=href?.match(/^(?:\.\/)?(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i);if(match){const target=match[1].toLowerCase()==='readme.md'?'learn':match[1].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?topic='+slug+'&tab='+target+(match[2]?'&anchor='+encodeURIComponent(match[2]):'')} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onNavigate(target,match[2])}}}>{children}</a>}if(href?.startsWith('#'))return <a {...props} href={href} onClick={e=>{e.preventDefault();onNavigate(tab,decodeURIComponent(href.slice(1)));document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView()}}>{children}</a>;const sourceBase='https://github.com/agent-crafts/YuMes-FDE/blob/main/learning-hub/handbook/';const resolved=href&&!/^(https?:|mailto:|\/)/i.test(href)?new URL(href,sourceBase+sourcePath+'/').href:href;const cross=resolved?.startsWith(sourceBase)?resolved.slice(sourceBase.length).match(/^(.+)\/(README\.md|Lab\.md|assessment\.md)(?:#(.*))?$/i):null;const targetDay=cross&&topics.find(d=>d.sourcePath===cross[1]);if(cross&&targetDay){const target=cross[2].toLowerCase()==='readme.md'?'learn':cross[2].toLowerCase()==='lab.md'?'lab':'assessment';return <a {...props} href={base+'?topic='+encodeURIComponent(targetDay.slug)+'&tab='+target+(cross[3]?'&anchor='+encodeURIComponent(decodeURIComponent(cross[3])):'')}>{children}</a>}return <a {...props} href={resolved}>{children}</a>}
  }}>{body}</Markdown></article>
 }

@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 1,
+  "title": "Agent Identity",
+  "groups": [
+    {
+      "id": "identity-fundamentals",
+      "title": "Agent identity fundamentals",
+      "concepts": [
+        {
+          "id": "independent-entity",
+          "title": "Agent as an independent entity",
+          "definition": "A managed agent can be distinguished independently of its model.",
+          "example": "Atlas and a security reviewer share a model.",
+          "source": {
+            "file": "README.md",
+            "anchor": "agent-as-an-independent-entity"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "identity",
+          "title": "Agent identity",
+          "definition": "A stable logical reference to a managed agent.",
+          "example": "Rename Atlas without changing its identifier.",
+          "source": {
+            "file": "README.md",
+            "anchor": "agent-identity"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "definition",
+          "title": "Identity versus definition",
+          "definition": "Identity distinguishes an agent; definition describes behavior.",
+          "example": "Change the model without replacing Atlas.",
+          "source": {
+            "file": "README.md",
+            "anchor": "identity-versus-definition"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "runtime-instance",
+          "title": "Logical identity versus runtime instance",
+          "definition": "A managed identity can outlive execution-time instances.",
+          "example": "Separate concurrent runs of Atlas.",
+          "source": {
+            "file": "README.md",
+            "anchor": "logical-identity-versus-runtime-instance"
+          },
+          "status": "theory"
+        }
+      ]
+    },
+    {
+      "id": "configuration-boundaries",
+      "title": "Identity and configuration boundaries",
+      "concepts": [
+        {
+          "id": "identity-version",
+          "title": "Identity versus version",
+          "definition": "A version identifies a particular definition revision within a stable agent identity.",
+          "example": "Atlas stays A-001 when version 2 replaces version 1 as the active version.",
+          "source": {
+            "file": "README.md",
+            "anchor": "identity-versus-version"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "metadata-configuration",
+          "title": "Metadata versus behavioral configuration",
+          "definition": "Descriptive properties support catalog management; behavioral settings shape intended execution.",
+          "example": "Rename Atlas independently of editing draft instructions.",
+          "source": {
+            "file": "README.md",
+            "anchor": "metadata-versus-behavioral-configuration"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "identity-persistence",
+          "title": "Identity persistence and stability",
+          "definition": "Retain a managed agent reference across ordinary edits and runtime lifetimes.",
+          "example": "A project assignment references A-001 even after Atlas is renamed.",
+          "source": {
+            "file": "README.md",
+            "anchor": "identity-persistence-and-stability"
+          },
+          "status": "theory"
+        }
+      ]
+    },
+    {
+      "id": "ownership-scope-trust",
+      "title": "Ownership, scope and trust",
+      "concepts": [
+        {
+          "id": "agent-ownership",
+          "title": "Agent ownership",
+          "definition": "Accountability for managing an agent and its approved use.",
+          "example": "A team uses Atlas without gaining permission to edit its instructions.",
+          "source": {
+            "file": "README.md",
+            "anchor": "agent-ownership"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "agent-scope",
+          "title": "Agent scope",
+          "definition": "Boundaries within which an agent is available or permitted to operate.",
+          "example": "A-001 is enabled in Project A and disabled in Project B.",
+          "source": {
+            "file": "README.md",
+            "anchor": "agent-scope"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "identity-trust",
+          "title": "Identity versus trust",
+          "definition": "An agent identifier identifies the catalog entity; current authorization determines whether a particular request is permitted.",
+          "example": "Atlas cannot read another customer's repository merely because it has a repository tool.",
+          "source": {
+            "file": "README.md",
+            "anchor": "identity-versus-trust"
+          },
+          "status": "theory"
+        }
+      ]
+    },
+    {
+      "id": "identity-modeling",
+      "title": "Identity modeling and anti-patterns",
+      "concepts": [
+        {
+          "id": "identifier-selection",
+          "title": "Choosing an agent identifier",
+          "definition": "Choose an identifier that is unique in its intended scope and remains stable across ordinary changes.",
+          "example": "A generated agent ID stays unchanged even when the unique catalog name changes.",
+          "source": {
+            "file": "README.md",
+            "anchor": "choosing-an-agent-identifier"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "identity-relationships",
+          "title": "Modeling identity relationships",
+          "definition": "Separate entities and their relationships according to their identities and lifetimes; enforce the required invariants.",
+          "example": "Atlas has multiple version records and independent project assignments.",
+          "source": {
+            "file": "README.md",
+            "anchor": "modeling-identity-relationships"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "identity-antipatterns",
+          "title": "Identity anti-patterns",
+          "definition": "Recurring design mistakes that conflate agent identity with mutable properties, revisions, or execution references.",
+          "example": "Using the model as the agent ID merges agents with the same configuration.",
+          "source": {
+            "file": "README.md",
+            "anchor": "identity-anti-patterns"
+          },
+          "status": "theory"
+        }
+      ]
+    },
+    {
+      "id": "architecture-verification",
+      "title": "YuMes architecture",
+      "concepts": [
+        {
+          "id": "catalog-runtime-boundary",
+          "title": "From catalog identity to execution",
+          "definition": "The product resolves managed agent identity, version and access before handing execution configuration to its reusable SDK.",
+          "example": "Playground resolves Atlas and its active version before building AgentRunRequest.",
+          "source": {
+            "file": "README.md",
+            "anchor": "from-catalog-identity-to-execution"
+          },
+          "status": "theory"
+        },
+        {
+          "id": "execution-traceability",
+          "title": "Execution traceability",
+          "definition": "Connect an execution attempt to its relevant identities, configuration and outcome; distinguish available references from durable correlation.",
+          "example": "The handler returns a version ID while the SDK creates a separate run ID for logging.",
+          "source": {
+            "file": "README.md",
+            "anchor": "execution-traceability"
+          },
+          "status": "theory"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "independent-entity",
+      "to": "identity",
+      "type": "defines"
+    },
+    {
+      "from": "identity",
+      "to": "definition",
+      "type": "distinguishes"
+    },
+    {
+      "from": "identity",
+      "to": "runtime-instance",
+      "type": "realized by"
+    },
+    {
+      "from": "definition",
+      "to": "identity-version",
+      "type": "tracked by"
+    },
+    {
+      "from": "identity-version",
+      "to": "metadata-configuration",
+      "type": "distinguishes"
+    },
+    {
+      "from": "identity",
+      "to": "identity-persistence",
+      "type": "preserved by"
+    },
+    {
+      "from": "metadata-configuration",
+      "to": "identity-persistence",
+      "type": "supports"
+    },
+    {
+      "from": "identity",
+      "to": "agent-ownership",
+      "type": "distinct from"
+    },
+    {
+      "from": "identity",
+      "to": "agent-scope",
+      "type": "available within"
+    },
+    {
+      "from": "agent-ownership",
+      "to": "agent-scope",
+      "type": "governance of"
+    },
+    {
+      "from": "agent-scope",
+      "to": "identity-trust",
+      "type": "checked by"
+    },
+    {
+      "from": "runtime-instance",
+      "to": "identity-trust",
+      "type": "subject to"
+    },
+    {
+      "from": "identity-persistence",
+      "to": "identifier-selection",
+      "type": "supported by"
+    },
+    {
+      "from": "identifier-selection",
+      "to": "identity-relationships",
+      "type": "referenced by"
+    },
+    {
+      "from": "identity-version",
+      "to": "identity-relationships",
+      "type": "modeled by"
+    },
+    {
+      "from": "agent-scope",
+      "to": "identity-relationships",
+      "type": "modeled by"
+    },
+    {
+      "from": "identity-relationships",
+      "to": "identity-antipatterns",
+      "type": "helps avoid"
+    },
+    {
+      "from": "identity-relationships",
+      "to": "catalog-runtime-boundary",
+      "type": "realized in"
+    },
+    {
+      "from": "runtime-instance",
+      "to": "catalog-runtime-boundary",
+      "type": "created through"
+    },
+    {
+      "from": "catalog-runtime-boundary",
+      "to": "execution-traceability",
+      "type": "requires evidence of"
+    },
+    {
+      "from": "identity-version",
+      "to": "execution-traceability",
+      "type": "helps identify"
+    }
+  ],
+  "visuals": [
+    {
+      "file": "images/shared-model.svg",
+      "concepts": [
+        "independent-entity"
+      ],
+      "alt": "Shared model and independent agents"
+    },
+    {
+      "file": "images/identity-definition.svg",
+      "concepts": [
+        "identity",
+        "definition"
+      ],
+      "alt": "Persistent identity and evolving definitions"
+    },
+    {
+      "file": "images/runtime-instances.svg",
+      "concepts": [
+        "runtime-instance"
+      ],
+      "alt": "Logical identity and runtime instances"
+    },
+    {
+      "file": "images/version-history.svg",
+      "concepts": [
+        "identity-version"
+      ],
+      "alt": "Stable agent identity with two agent versions and their associated reviews"
+    },
+    {
+      "file": "images/persistent-identity.svg",
+      "concepts": [
+        "identity-persistence",
+        "metadata-configuration"
+      ],
+      "alt": "Project assignment remains tied to A-001 after a rename"
+    },
+    {
+      "file": "images/project-scope.svg",
+      "concepts": [
+        "agent-scope"
+      ],
+      "alt": "One agent identity with independent project availability"
+    },
+    {
+      "file": "images/agent-trust-boundary.svg",
+      "concepts": [
+        "identity-trust",
+        "agent-scope"
+      ],
+      "alt": "Host checks project and caller access before starting execution and action and resource authorization before tool invocation"
+    },
+    {
+      "file": "images/identity-data-model.svg",
+      "concepts": [
+        "identity-relationships"
+      ],
+      "alt": "Agent, AgentVersion, ProjectAgent and Project relationships"
+    },
+    {
+      "file": "images/catalog-to-runtime.svg",
+      "concepts": [
+        "catalog-runtime-boundary",
+        "execution-traceability"
+      ],
+      "alt": "Product catalog and authorization boundary followed by SDK execution"
+    }
+  ]
+}

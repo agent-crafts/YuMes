@@ -2,9 +2,9 @@ import TheoryContents from './TheoryContents';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import React, {useEffect, useState} from 'react';
 import sections from '../../.generated/sidebar.json';
-import days from '../../.generated/days.json';
+import topics from '../../.generated/topics.json';
 
-type Day=typeof days[number];
+type Topic=typeof topics[number];
 const disciplineIcons: Record<string,string> = {
  '01':'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',
  '02':'M2 12h4l3-8 5 16 3-8h5',
@@ -19,22 +19,22 @@ const disciplineIcons: Record<string,string> = {
 function DisciplineIcon({id}:{id:string}){
  return <svg className="discipline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={disciplineIcons[id.slice(0,2)]??disciplineIcons['01']}/></svg>;
 }
-export default function LearningSidebar({day,onSelect,onHome,theory,onBack,onAnchor}:{theory:boolean;onBack:()=>void;onAnchor:(anchor:string)=>void;day:Day|null;onHome:()=>void;onSelect:(day:Day)=>void}){
+export default function LearningSidebar({topic,onSelect,onHome,theory,onBack,onAnchor}:{theory:boolean;onBack:()=>void;onAnchor:(anchor:string)=>void;topic:Topic|null;onHome:()=>void;onSelect:(topic:Topic)=>void}){
  const base=useBaseUrl('/');
- const activeSection=sections.find(section=>section.days.some(number=>number===day?.number))?.id??sections[0]?.id;
+ const activeSection=sections.find(section=>(section.topics??[]).some(item=>item.slug===topic?.slug))?.id??sections[0]?.id;
  const [expanded,setExpanded]=useState<string[]>(()=>activeSection?[activeSection]:[]);
- useEffect(()=>{if(activeSection)setExpanded(current=>current.includes(activeSection)?current:[...current,activeSection]);},[activeSection,day?.number,theory]);
+ useEffect(()=>{if(activeSection)setExpanded(current=>current.includes(activeSection)?current:[...current,activeSection]);},[activeSection,topic?.slug,theory]);
  const toggle=(id:string)=>setExpanded(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id]);
- return <nav aria-label="Learning path" className="days"><a className="brand" href={base} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onHome()}}}><span className="brand-mark"><img src={base+"img/favicon.svg"} width="36" height="36" alt="" /></span><div><strong>YuMes</strong><small>Learning Hub</small></div></a><div className="sidebar-scroll">{theory&&day?<TheoryContents key={day.slug} slug={day.slug} onBack={onBack} onAnchor={onAnchor}/>:sections.map(section=>{
+ return <nav aria-label="Learning path" className="learning-path"><a className="brand" href={base} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onHome()}}}><span className="brand-mark"><img src={base+"img/favicon.svg"} width="36" height="36" alt="" /></span><div><strong>YuMes</strong><small>Learning Hub</small></div></a><div className="sidebar-scroll">{theory&&topic?<TheoryContents key={topic.slug} slug={topic.slug} onBack={onBack} onAnchor={onAnchor}/>:sections.map(section=>{
  const open=expanded.includes(section.id);
  const headingId='sidebar-'+section.id;
  const itemsId=headingId+'-items';
  return <section className="sidebar-section curriculum-section" key={section.id} aria-labelledby={headingId}>
  <h3 className="discipline-heading" id={headingId}><button type="button" className="discipline-toggle" aria-expanded={open} aria-controls={itemsId} onClick={()=>toggle(section.id)}><DisciplineIcon id={section.id}/><span>{section.title}</span><svg className="discipline-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={open?'m6 9 6 6 6-6':'m9 6 6 6-6 6'}/></svg></button></h3>
- <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{section.days.length===0&&<small className="coming-soon">Coming soon</small>}{section.topics.filter(topic=>topic.day!=null).map(topic=>{
- const d=days.find(d=>d.number===topic.day);
+ <div className="sidebar-items curriculum-items" id={itemsId} hidden={!open}>{(section.topics??[]).every(topic=>topic.slug===null)&&<small className="coming-soon">Coming soon</small>}{(section.topics??[]).filter(item=>item.slug!=null).map(item=>{
+ const d=topics.find(d=>d.slug===item.slug);
  const status=d?.status.trim().toLowerCase()??'planned';
- return <button type="button" className="curriculum-topic" key={topic.id} disabled={!d} aria-label={topic.title+', '+status} title={status} aria-current={d&&d.number===day?.number?'page':undefined} onClick={()=>{if(d)onSelect(d)}}><div><strong>{topic.title}</strong></div></button>;
+ return <button type="button" className="curriculum-topic" key={item.slug} disabled={!d} aria-label={item.title+', '+status} title={status} aria-current={d&&d.slug===topic?.slug?'page':undefined} onClick={()=>{if(d)onSelect(d)}}><div><strong>{item.title}</strong></div></button>;
  })}</div></section>;
  })}</div></nav>;
 }

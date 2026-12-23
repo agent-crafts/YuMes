@@ -14,9 +14,10 @@
         opener?.focus();
     });
 
-    document.querySelectorAll('[data-playground-url]').forEach(button => {
-        button.addEventListener('click', async () => {
-            if (dialog.open || current || loading) return;
+    document.addEventListener('click', async event => {
+        const button = event.target.closest('[data-playground-url]');
+        if (!button) return;
+        if (dialog.open || current || loading) return;
 
             opener = button;
             const controller = new AbortController();
@@ -49,7 +50,6 @@
             } finally {
                 loading = null;
             }
-        });
     });
 
     function initialize() {

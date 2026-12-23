@@ -40,6 +40,40 @@ public class RunAgentPlaygroundTests
     }
 
     [Fact]
+    public async Task Owner_can_test_an_explicit_draft_without_activating_it()
+    {
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
+        var active = agent.AddDraft("Active instructions", "active-model", 0.2m);
+        agent.Activate(active);
+        var draft = agent.AddDraft("Draft instructions", "draft-model", 0.4m);
+        var runtime = new CapturingRuntime();
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), []), new TestContext(), new ProjectAgents(agent.Id));
+
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, AllowDraft: true), default);
+
+        Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
+        Assert.Equal(draft.Id, result.ActiveVersionId);
+        Assert.Equal(AgentVersionStatus.Draft, draft.Status);
+        Assert.Equal(AgentVersionStatus.Active, active.Status);
+    }
+
+    [Fact]
+    public async Task Draft_cannot_run_without_explicit_owner_authorization()
+    {
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
+        var draft = agent.AddDraft("Draft instructions", "draft-model", 0.2m);
+        var runtime = new CapturingRuntime();
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), []), new TestContext(), new ProjectAgents(agent.Id));
+
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id), default);
+
+        Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
+        Assert.Null(runtime.Request);
+    }
+
+    [Fact]
     public async Task Disabled_agent_cannot_run()
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());

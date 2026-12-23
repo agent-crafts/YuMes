@@ -48,7 +48,7 @@ public sealed class AgentsController(ISender sender) : Controller
     public async Task<IActionResult> Profile(Guid id, CancellationToken token)
     {
         if (!IsOwner && await GetScopeAsync(token) is null) return NotFound();
-        var agent = await sender.Send(new GetAgentQuery(id), token);
+        var agent = await sender.Send(new GetAgentQuery(id, IncludeVersions: false), token);
         if (agent is null) return NotFound();
         ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, agent.ProjectId), token);
         if (IsOwner) ViewData["AgentToolAssignmentCatalog"] = await sender.Send(new GetAgentToolAssignmentCatalogQuery(id, agent.ProjectId), token);
@@ -101,9 +101,25 @@ public sealed class AgentsController(ISender sender) : Controller
         return agent is null ? NotFound() : PartialView("_AgentPlayground", agent);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    [HttpGet("{id:guid}/versions/{versionId:guid}/playground")]
+    public async Task<IActionResult> TestDraft(Guid id, Guid versionId, CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (await GetScopeAsync(token) is null) return NotFound();
+        var agent = await sender.Send(new GetAgentQuery(id), token);
+        if (agent is null) return NotFound();
+        var version = agent.Versions.SingleOrDefault(item => item.Id == versionId);
+        if (version is null) return NotFound();
+        if (version.Status != AgentVersionStatus.Draft) return Conflict();
+        ViewData["PlaygroundVersionId"] = version.Id;
+        return PartialView("_AgentPlayground", agent);
+    }
+
     [HttpPost("{id:guid}/playground")]
     public async Task<IActionResult> RunPlayground([FromRoute] Guid id, [FromForm] string? prompt,
         [FromForm] List<AgentConversationTurn> history, [FromForm] Guid? conversationVersion, [FromForm] Guid? projectId,
+        [FromForm] Guid? selectedVersionId,
         CancellationToken token)
     {
         Response.Headers.CacheControl = "no-store";
@@ -118,14 +134,15 @@ public sealed class AgentsController(ISender sender) : Controller
 
         try
         {
-            var result = await sender.Send(new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion), timeout.Token);
+            if (selectedVersionId.HasValue && !IsOwner) return Forbid();
+            var result = await sender.Send(new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, IsOwner), timeout.Token);
 
             return result.Status switch
             {
                 PlaygroundResultStatus.Completed => Json(new { output = result.Output, html = RenderPlaygroundMarkdown(result.Output ?? string.Empty), activeVersionId = result.ActiveVersionId }),
                 PlaygroundResultStatus.NotFound => NotFound(new { error = "Agent not found." }),
-                PlaygroundResultStatus.Unavailable => Conflict(new { error = "The agent must be enabled in the selected project and have a configured active version." }),
-                PlaygroundResultStatus.VersionChanged => Conflict(new { error = "The active version changed. Start a new chat." }),
+                PlaygroundResultStatus.Unavailable => Conflict(new { error = "The agent must be enabled in the selected project and have a configured active version or selected draft." }),
+                PlaygroundResultStatus.VersionChanged => Conflict(new { error = "The selected version changed. Start a new chat." }),
                 _ => BadRequest(new { error = "Invalid prompt or conversation history. Start a new chat if the history limit was reached." })
             };
         }
@@ -233,11 +250,20 @@ public sealed class AgentsController(ISender sender) : Controller
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
+    [HttpGet("{id:guid}/versions/panel")]
+    public async Task<IActionResult> VersionsPanel(Guid id, CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var agent = await sender.Send(new GetAgentQuery(id), token);
+        return agent is null ? NotFound() : PartialView("_AgentVersions", agent);
+    }
+
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}/versions")]
     public async Task<IActionResult> Versions(Guid id, CancellationToken token)
     {
         var agent = await sender.Send(new GetAgentQuery(id), token);
-        return agent is null ? NotFound() : View(agent);
+        return agent is null ? NotFound() : RedirectToAction(nameof(Profile), new { id, tab = "versions" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -256,7 +282,7 @@ public sealed class AgentsController(ISender sender) : Controller
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
         if (Request.Headers["X-YuMes-Agent-Dialog"] == "1") return PartialView("_DraftForm", form);
-        return View(form);
+        return await ShowProfileWithDraftAsync(result.Agent!, form, token);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -273,13 +299,22 @@ public sealed class AgentsController(ISender sender) : Controller
             ViewData["AgentId"] = id;
             ViewData["VersionId"] = versionId;
             SetDraftSource(draft.Source);
-            ViewData["OpenDraftForm"] = form;
-            return View("Versions", draft.Agent);
+            return await ShowProfileWithDraftAsync(draft.Agent!, form, token);
         }
         var result = versionId is Guid version
             ? await sender.Send(new UpdateAgentDraftCommand(id, version, form.Instructions, form.Model, form.Temperature!.Value), token)
             : await sender.Send(new AddAgentDraftCommand(id, form.Instructions, form.Model, form.Temperature!.Value), token);
         return VersionResult(result, id, "Draft saved.");
+    }
+
+    private async Task<IActionResult> ShowProfileWithDraftAsync(AgentDetails agent, DraftForm form, CancellationToken token)
+    {
+        ViewData["SelectedProfileTab"] = "Versions";
+        ViewData["OpenDraftForm"] = form;
+        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(agent.Id, agent.ProjectId), token);
+        if (IsOwner)
+            ViewData["AgentToolAssignmentCatalog"] = await sender.Send(new GetAgentToolAssignmentCatalogQuery(agent.Id, agent.ProjectId), token);
+        return View("Profile", agent);
     }
 
     private void SetDraftSource(AgentVersionDetails? source)
@@ -365,7 +400,7 @@ public sealed class AgentsController(ISender sender) : Controller
     {
         if (result != AgentSaveResult.Saved) return Failure(result);
         TempData["AgentNotice"] = notice;
-        return RedirectToAction(nameof(Versions), new { id });
+        return RedirectToAction(nameof(Profile), new { id, tab = "versions" });
     }
 
     private IActionResult SelectionFailure(AgentSelectionStatus status) => status switch

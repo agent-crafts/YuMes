@@ -3,117 +3,90 @@
     {
       "id": "01-agent-foundation",
       "title": "Agent Foundation",
-      "days": [
-        "01",
-        "02",
-        "04",
-        "05",
-        "06"
-      ],
       "topics": [
         {
-          "id": "foundation-1",
           "title": "Agentic AI Fundamentals",
           "subtitle": "Core Concepts, Autonomy & Agentic Intelligence",
-          "day": "01"
+          "slug": "agentic-ai-fundamentals"
         },
         {
-          "id": "foundation-2",
           "title": "Agentic AI Architecture",
           "subtitle": "Architectural Principles, Components & Design Patterns",
-          "day": "02"
+          "slug": "agentic-ai-architecture"
         },
         {
-          "id": "foundation-3",
-          "title": "Agent Anatomy",
-          "subtitle": "Identity, Instructions, Models, Context & Capabilities",
-          "day": null
+          "title": "Agent Identity",
+          "subtitle": "Stable Identity, Definitions & Runtime Boundaries",
+          "slug": "agent-identity"
         },
         {
-          "id": "foundation-4",
+          "title": "Agent Definition & Instructions",
+          "subtitle": "Purpose, Scope, Instructions & Constraints",
+          "slug": "agent-definition-and-instructions"
+        },
+        {
           "title": "Agent Lifecycle & Versioning",
           "subtitle": "Configuration, Publishing, Activation & Reproducibility",
-          "day": null
+          "slug": null
         },
         {
-          "id": "foundation-5",
           "title": "Agent Runtime",
           "subtitle": "Execution Pipeline, Middleware & Runtime Contracts",
-          "day": null
+          "slug": null
         },
         {
-          "id": "foundation-6",
           "title": "Tool Calling & Environment",
           "subtitle": "Function Calling, Native Tools & Model Context Protocol",
-          "day": "04"
+          "slug": "tool-calling-and-environment"
         },
         {
-          "id": "foundation-7",
           "title": "Structured Output & Validation",
           "subtitle": "Response Contracts, Schemas & Output Validation",
-          "day": "05"
+          "slug": "structured-output-and-validation"
         },
         {
-          "id": "foundation-8",
           "title": "Agent Security & Guardrails",
           "subtitle": "Authorization, Isolation & Execution Boundaries",
-          "day": "06"
+          "slug": "guardrails-and-security"
         },
         {
-          "id": "foundation-9",
           "title": "Agent Testing & Reliability",
           "subtitle": "Testing Strategies, Failure Handling & Resilient Execution",
-          "day": null
+          "slug": null
         }
       ]
     },
     {
       "id": "02-execution-and-observability",
-      "title": "Execution & Observability",
-      "days": [],
-      "topics": []
+      "title": "Execution & Observability"
     },
     {
       "id": "03-conversations-and-sessions",
-      "title": "Conversations & Sessions",
-      "days": [],
-      "topics": []
+      "title": "Conversations & Sessions"
     },
     {
       "id": "04-knowledge-and-context-engineering",
-      "title": "Knowledge & Context Engineering",
-      "days": [],
-      "topics": []
+      "title": "Knowledge & Context Engineering"
     },
     {
       "id": "05-skills-and-memory",
-      "title": "Skills & Memory",
-      "days": [],
-      "topics": []
+      "title": "Skills & Memory"
     },
     {
       "id": "06-trust-and-evaluation",
-      "title": "Trust & Evaluation",
-      "days": [],
-      "topics": []
+      "title": "Trust & Evaluation"
     },
     {
       "id": "07-multi-agent-collaboration",
-      "title": "Multi-Agent Collaboration",
-      "days": [],
-      "topics": []
+      "title": "Multi-Agent Collaboration"
     },
     {
       "id": "08-missions-and-workflows",
-      "title": "Missions & Workflows",
-      "days": [],
-      "topics": []
+      "title": "Missions & Workflows"
     },
     {
       "id": "09-forward-deployed-engineering",
-      "title": "Forward Deployed Engineering",
-      "days": [],
-      "topics": []
+      "title": "Forward Deployed Engineering"
     }
   ]
 }

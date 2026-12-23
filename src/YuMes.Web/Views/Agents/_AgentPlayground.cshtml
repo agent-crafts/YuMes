@@ -1,7 +1,11 @@
 @model YuMes.Application.Agents.Queries.AgentDetails
 @using YuMes.Domain.Enums
 @{
-    var version = Model.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
+    var requestedVersionId = ViewData["PlaygroundVersionId"] as Guid?;
+    var version = requestedVersionId is Guid id
+        ? Model.Versions.SingleOrDefault(v => v.Id == id && v.Status == AgentVersionStatus.Draft)
+        : Model.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
+    var isDraftPreview = requestedVersionId.HasValue && version is not null;
     var available = Model.Status == AgentStatus.Active && version is not null
         && version.HasConfiguredModel && !string.IsNullOrWhiteSpace(version.Instructions);
 }
@@ -10,7 +14,7 @@
         <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
         <div class="playground-identity">
             <h2 id="playground-title">@Model.Name</h2>
-            <p>@(Model.DisciplineName ?? "Unavailable") · @(version is null ? "No active version" : $"v{version.VersionNumber}")</p>
+            <p>@(Model.DisciplineName ?? "Unavailable") · @(version is null ? "No active version" : $"v{version.VersionNumber}")@(isDraftPreview ? " · Draft · Not active" : "")</p>
         </div>
         <button type="button" class="btn studio-icon-button" data-playground-new title="New chat" aria-label="New chat">＋</button>
         <button type="button" class="btn studio-icon-button" data-playground-expand title="Expand" aria-label="Expand" aria-pressed="false">⛶</button>
@@ -18,7 +22,7 @@
     </header>
     @if (!available)
     {
-        <p class="studio-notice studio-warning">Enable the agent in the selected project and configure an active version before testing.</p>
+        <p class="studio-notice studio-warning">Enable the agent in the selected project and configure this version before testing.</p>
     }
     else
     {
@@ -26,12 +30,13 @@
             <div class="playground-welcome">
                 <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                 <h2>How can @Model.Name help you?</h2>
-                <p>Test your agent's instructions and capabilities.</p>
+                <p>@(isDraftPreview ? "Test this saved draft without activating it." : "Test your agent's active instructions and capabilities.")</p>
             </div>
         </div>
         <footer class="playground-footer">
             <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer">
                 <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                @if (isDraftPreview) { <input type="hidden" name="selectedVersionId" value="@version!.Id" /> }
                 <textarea id="playground-prompt" name="prompt" rows="1" maxlength="12000" required aria-label="Message" placeholder="Message @Model.Name..."></textarea>
                 <div class="playground-composer-actions">
                     <span>@version?.Model</span>
