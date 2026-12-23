@@ -53,6 +53,15 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
         return await context.Agents.CountAsync(a => distinctIds.Contains(a.Id), token) == distinctIds.Length;
     }
 
+    public Task<Agent?> GetIdentityByIdAsync(Guid id, CancellationToken token = default) =>
+        context.Agents.SingleOrDefaultAsync(a => a.Id == id, token);
+
+    public Task<AgentVersionSummary?> GetActiveVersionSummaryAsync(Guid agentId, CancellationToken token = default) =>
+        context.AgentVersions.AsNoTracking()
+            .Where(version => version.AgentId == agentId && version.Status == AgentVersionStatus.Active)
+            .Select(version => new AgentVersionSummary(version.VersionNumber, version.Instructions, version.Model, version.Temperature, version.ActivatedAtUtc))
+            .SingleOrDefaultAsync(token);
+
     public override Task<Agent?> GetByIdAsync(Guid id, CancellationToken token = default) =>
         context.Agents.Include(a => a.Versions).SingleOrDefaultAsync(a => a.Id == id, token);
 

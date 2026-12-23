@@ -10,11 +10,11 @@
 @{
     ViewData["Title"] = "Agent profile";
     ViewData["ShowAgentsBreadcrumb"] = true;
-    var published = Model.Versions.SingleOrDefault(version => version.Status == AgentVersionStatus.Active);
-    var draftCount = Model.Versions.Count(version => version.Status == AgentVersionStatus.Draft);
-    var archivedCount = Model.Versions.Count(version => version.Status == AgentVersionStatus.Archived);
-    var tabs = new[] { "Overview", "Tools", "Usage", "Executions", "About" };
-    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
+    var tabs = User.IsInRole("Owner")
+        ? new[] { "Overview", "Tools", "Usage", "Executions", "Versions", "About" }
+        : new[] { "Overview", "Tools", "Usage", "Executions", "About" };
+    var selectedTab = ViewData["SelectedProfileTab"] as string ?? Context.Request.Query["tab"].ToString();
+    var selected = tabs.FirstOrDefault(tab => string.Equals(tab, selectedTab, StringComparison.OrdinalIgnoreCase)) ?? "Overview";
     var disabled = Model.Status == AgentStatus.Disabled;
     var assignedTools = ViewData["AgentTools"] as IReadOnlyList<YuMes.Application.Agents.Queries.AgentToolSummary> ?? [];
 }
@@ -40,34 +40,44 @@
     {
         <div class="panel studio-profile-fallback" data-agent-profile-fallback><partial name="_ProfileForm" model="profile" /></div>
     }
+    @if (ViewData["OpenDraftForm"] is DraftForm draft)
+    {
+        <div class="panel studio-profile-fallback" data-agent-profile-fallback><partial name="_DraftForm" model="draft" /></div>
+    }
 
     @if (disabled) { <p class="studio-notice studio-warning">@(Model.ProjectId is null ? "Select a project to run this agent." : "This agent is disabled in the selected project.")</p> }
 
     <profile-layout data-profile-tabs>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Versions" => "versions", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, Url.Action("Profile", new { id = Model.Id, tab = tab.ToLowerInvariant() })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
         <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
                 <div class="studio-profile-panel-heading">
                     <h2 id="configuration-heading">Agent Configuration</h2>
-                    @if (published is not null) { <span class="studio-pill" data-status="Active">Version @published.VersionNumber</span> }
                 </div>
-                @if (published is null)
+                @if (Model.ActiveVersion is { } activeVersion)
                 {
-                    <p>No published version yet. @(draftCount == 0 ? "Create a draft from Version history to define instructions and model settings." : "Review and activate a draft to publish the first version.")</p>
+                    <dl class="studio-metadata studio-published-stats">
+                        <div><dt>Version</dt><dd>Version @activeVersion.VersionNumber</dd></div>
+                        <div><dt>Model</dt><dd><code>@activeVersion.Model</code></dd></div>
+                        <div><dt>Temperature</dt><dd>@activeVersion.Temperature</dd></div>
+                    </dl>
+                    <details class="studio-instructions">
+                        <summary>Instructions</summary>
+                        <pre>@activeVersion.Instructions</pre>
+                    </details>
                 }
                 else
                 {
-                    <partial name="_VersionConfiguration" model="published" />
+                    <p>No active version is configured.</p>
                 }
-                <div class="studio-profile-history">
-                    <span>@draftCount @(draftCount == 1 ? "draft" : "drafts") · @archivedCount archived</span>
-                    @if (User.IsInRole("Owner")) { <a class="studio-link" asp-action="Versions" asp-route-id="@Model.Id">Version history →</a> }
-                </div>
             </section>
 
             <partial name="_AgentManagementCards" model="Model" />
 
+        </div>
+        <div data-profile-panel="versions" data-profile-lazy-url="@Url.Action("VersionsPanel", new { id = Model.Id })" hidden="@(selected != "Versions")">
+            <p class="panel studio-empty" role="status">Open the Versions tab to load version history.</p>
         </div>
         <div data-profile-panel="tools" hidden="@(selected != "Tools")">
             <section class="panel studio-profile-panel studio-roster" aria-labelledby="agent-tools-heading">

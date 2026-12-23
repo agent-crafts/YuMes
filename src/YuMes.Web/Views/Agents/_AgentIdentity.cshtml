@@ -4,6 +4,6 @@
     <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
     <div>
         <h1 id="agent-heading">@Model.Name</h1>
-        <div class="studio-profile-labels"><span>@(Model.DisciplineName ?? "Unavailable")</span><span class="studio-pill" data-status="@Model.Status">@(Model.ProjectId is null ? "No project selected" : Model.Status == AgentStatus.Disabled ? "Disabled in project" : "Enabled in project")</span></div>
+        <div class="studio-profile-labels"><span>@(Model.DisciplineName ?? "Unavailable")</span><span class="studio-pill" data-status="@Model.Status">@(Model.ProjectId is null ? "No project selected" : Model.Status == AgentStatus.Disabled ? "Disabled" : "Enabled")</span></div>
     </div>
 </div>

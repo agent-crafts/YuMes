@@ -112,7 +112,9 @@
 }
 .studio-profile-dialog { width: min(calc(100% - 24px), var(--modal-width)); max-height: calc(100% - 24px); padding: 0; overflow-wrap: anywhere; }
 .studio-profile-dialog:has(> .studio-draft-form) { width: min(calc(100% - 24px), 900px); }
-.studio-draft-form .studio-fields { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.studio-draft-form { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 30px); overflow: hidden; }
+.studio-draft-form > .studio-dialog-heading, .studio-draft-form > .studio-footer { flex: 0 0 auto; }
+.studio-draft-form .studio-fields { flex: 1 1 auto; min-height: 0; overflow: hidden; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 
 .studio-dialog-heading h2 { margin: 0; font-size: 18px; }
 .studio-profile-fallback { margin-block-end: 16px; }
@@ -144,8 +146,13 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .btn.studio-danger { border-color: #96352c; background: #96352c; color: #fff; }
 .btn.studio-danger:hover { border-color: #77271f; background: #77271f; }
 
-.studio-history { display: grid; gap: var(--studio-card-gap); }
-.studio-version[data-status="Active"] { border-inline-start: 4px solid var(--green); }
+.studio-versions-content { display: grid; gap: 8px; }
+.studio-history { display: grid; gap: var(--studio-card-gap); margin-block-start: 0; }
+.studio-versions-card { margin-block-end: 0; }
+.studio-current-version { margin-block-start: 16px; padding-block-start: 14px; border-top: 1px solid var(--line); }
+.studio-current-version h3, .studio-version-row h3 { margin: 0; }
+.studio-version-row { min-width: 0; }
+.studio-empty { padding-block-start: 12px; }
 .studio-metadata { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0; justify-content: space-between;}
 .studio-metadata dt { color: var(--muted); font-size: 12px; }
 .studio-metadata dd { margin: 2px 0 0; font-weight: 600; }
@@ -154,6 +161,18 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .studio-instructions summary:focus-visible { outline: 3px solid #dfab36; outline-offset: 2px; }
 .studio-instructions pre { margin: 10px 0 2px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studio-version-actions { justify-content: flex-end; margin-block-start: 12px; }
+
+.studio-instruction-editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: calc(100% - 4px); overflow: hidden; }
+.studio-instruction-heading h3 { margin: 0; font-size: 16px; }
+.studio-instruction-heading p { margin: 2px 0 0; color: var(--muted); }
+.studio-instruction-tabs-list { display: flex; gap: 8px; margin-block-start: 8px; border-bottom: 1px solid var(--line); }
+.studio-instruction-tab { min-height: 32px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.studio-instruction-tab[aria-selected="true"] { border-block-end-color: var(--green); color: var(--green); font-weight: 650; }
+.studio-instruction-tab:focus-visible { outline: 3px solid #dfab36; outline-offset: 2px; }
+.studio-instruction-panel { flex: 1 1 auto; min-height: 0; margin-block-start: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.studio-instruction-panel[hidden] { display: none; }
+.studio-instruction-panel textarea { box-sizing: border-box; width: 100%; min-height: 240px; padding: 8px 10px; border: 1px solid #b9c7bc; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; resize: vertical; }
+.studio-instruction-preview { box-sizing: border-box; min-height: 240px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: #f8faf6; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .studio-profile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .studio-profile-identity > div { min-width: 0; }
@@ -881,3 +900,60 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 
 /* Agent identity forms: one full-width field group per row. */
 .studio-agent-profile-form .studio-fields { grid-template-columns: minmax(0, 1fr); }
+
+/* Structured instructions in the draft editor */
+.studio-instruction-sections { border-top: 0; }
+.studio-instruction-section { border-bottom: 1px solid var(--line); }
+.studio-instruction-section:last-child { border-bottom: 0; }
+.studio-instruction-section > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 46px;
+    padding: 4px 2px;
+    padding-inline-end: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+.studio-instruction-section > summary::-webkit-details-marker { display: none; }
+.studio-instruction-section > summary::after {
+    content: '';
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    margin-inline-start: 10px;
+    border-inline-end: 1.5px solid var(--muted);
+    border-block-end: 1.5px solid var(--muted);
+    transform: rotate(-45deg);
+}
+.studio-instruction-section[open] > summary::after { transform: rotate(45deg); }
+.studio-instruction-section-heading { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; }
+.studio-instruction-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--muted); }
+.studio-instruction-section-copy { display: grid; gap: 2px; min-width: 0; }
+.studio-instruction-section-copy strong { font-size: 12px; }
+.studio-instruction-section-copy > span { color: var(--muted); font-size: 12px; }
+.studio-instruction-section-status { flex: none; color: var(--muted); font-size: 12px; }
+.studio-instruction-section[open] > summary { padding-block-end: 4px; }
+.studio-instruction-section > textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 72px;
+    margin: 0 0 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    resize: vertical;
+}
+.studio-instruction-section > textarea:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.studio-instruction-error { display: block; margin-block-start: 8px; color: #9b3028; font-size: 13px; }
+.studio-instruction-error[hidden] { display: none; }
+.studio-instruction-section > summary:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+@media (max-width: 520px) {
+    .studio-instruction-section > summary { align-items: flex-start; }
+    .studio-instruction-section-status { padding-block-start: 2px; }
+}

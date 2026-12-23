@@ -20,7 +20,7 @@
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <partial name="_DraftFields" model="Model" />
     <modal-footer>
-        <a class="btn" asp-action="Versions" asp-route-id="@id" data-close-agent-dialog>Cancel</a>
+        <a class="btn" asp-action="Profile" asp-route-id="@id" asp-route-tab="versions" data-close-agent-dialog>Cancel</a>
         <partial name="_ActionButton" model='(ActionButtonModel.Save() with { Label = "Save draft" })' />
     </modal-footer>
 </form>

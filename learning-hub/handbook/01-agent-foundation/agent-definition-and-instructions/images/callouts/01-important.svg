@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 144" role="img" aria-labelledby="title desc">
+<title id="title">Important: instructions do not grant access</title>
+<desc id="desc">Instructions guide model behavior. Runtime authorization controls whether an action is allowed.</desc>
+<rect x="2" y="2" width="756" height="140" rx="14" fill="#f6f0ff" stroke="#9b72d0" stroke-width="2"/>
+<rect x="2" y="2" width="10" height="140" rx="5" fill="#7b4db2"/>
+<text x="34" y="38" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#643b94">IMPORTANT</text>
+<text x="34" y="72" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#241b31">Instructions guide behavior; they do not grant access.</text>
+<text x="34" y="103" font-family="Arial,sans-serif" font-size="16" fill="#40364d">Runtime authorization decides whether an action is allowed.</text>
+</svg>

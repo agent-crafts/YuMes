@@ -10,7 +10,7 @@ using YuMes.Domain.Services;
 namespace YuMes.Application.Agents.Commands;
 
 public sealed record RunAgentPlaygroundCommand(Guid AgentId, string? Prompt, IReadOnlyList<AgentConversationTurn> History,
-    Guid? ConversationVersion) : ICommand<PlaygroundResult>;
+    Guid? ConversationVersion, Guid? SelectedVersionId = null, bool AllowDraft = false) : ICommand<PlaygroundResult>;
 
 public sealed record PlaygroundResult(PlaygroundResultStatus Status, string? Output = null, Guid? ActiveVersionId = null);
 
@@ -19,7 +19,7 @@ public sealed class RunAgentPlaygroundHandler(IAgentRepository agents, IAgentRun
 {
     public async ValueTask<PlaygroundResult> Handle(RunAgentPlaygroundCommand command, CancellationToken token)
     {
-        var (id, prompt, history, conversationVersion) = command;
+        var (id, prompt, history, conversationVersion, selectedVersionId, allowDraft) = command;
         if (string.IsNullOrWhiteSpace(prompt) || prompt.Length > 12000)
             return new(PlaygroundResultStatus.InvalidInput);
 
@@ -32,7 +32,9 @@ public sealed class RunAgentPlaygroundHandler(IAgentRepository agents, IAgentRun
         if (agent is null)
             return new(PlaygroundResultStatus.NotFound);
 
-        var version = agent.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
+        var version = selectedVersionId is Guid requestedVersion
+            ? agent.Versions.SingleOrDefault(v => v.Id == requestedVersion && v.Status == AgentVersionStatus.Draft && allowDraft)
+            : agent.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
 
         if (context.ProjectId is not Guid projectId || context.UserId is not Guid userId
             || !await projectAgents.IsEnabledForUserAsync(projectId, agent.Id, userId, token)

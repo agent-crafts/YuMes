@@ -4,10 +4,10 @@ Aligned with [M09 in the product roadmap](../../../ROADMAP.md). Learning progres
 
 ## Existing topics
 
-- [Agentic SDLC](../day03-agentic-sdlc/README.md) — Complete
-- [Team Workflow Integration](../day16-team-workflow-integration/README.md) — Not started
-- [Integrated YuMes Capstone](../day19-integrated-yumes-capstone/README.md) — Not started
-- [Exam Review And Practice](../day20-exam-review-and-practice/README.md) — Not started
-- [Final Assessment And Retrospective](../day21-final-assessment-and-retrospective/README.md) — Not started
+- Agentic SDLC — Complete
+- Team Workflow Integration — Not started
+- Integrated YuMes Capstone — Not started
+- Exam Review And Practice — Not started
+- Final Assessment And Retrospective — Not started
 
 [Handbook](../README.md) · [Progress tracker](../outline.md)

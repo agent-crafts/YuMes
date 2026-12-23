@@ -4,10 +4,10 @@ Aligned with [M06 in the product roadmap](../../../ROADMAP.md). Learning progres
 
 ## Existing topics
 
-- [Evaluation Fundamentals](../day09-evaluation-fundamentals/README.md) — Not started
-- [Error Analysis](../day10-error-analysis/README.md) — Not started
-- [Agent Tuning](../day11-agent-tuning/README.md) — Not started
-- [Guardrails And Security](../day17-guardrails-and-security/README.md) — Not started
-- [Human Oversight And Accountability](../day18-human-oversight-and-accountability/README.md) — Not started
+- Evaluation Fundamentals — Not started
+- Error Analysis — Not started
+- Agent Tuning — Not started
+- Guardrails And Security — Not started
+- Human Oversight And Accountability — Not started
 
 [Handbook](../README.md) · [Progress tracker](../outline.md)

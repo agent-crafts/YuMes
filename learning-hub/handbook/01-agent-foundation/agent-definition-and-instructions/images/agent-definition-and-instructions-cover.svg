@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+<title id="title">From agent definition to clear instructions</title>
+<desc id="desc">A diagram follows Atlas from an agent definition through clear instructions to a useful review response. A separate note explains that runtime authorization controls access.</desc>
+<rect width="1200" height="520" rx="24" fill="#f4f7fb"/>
+<rect x="48" y="36" width="168" height="30" rx="15" fill="#e5ecff"/>
+<text x="132" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#3454a4">AGENT FOUNDATION</text>
+<text x="48" y="104" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#172033">From agent definition to clear instructions</text>
+<text x="48" y="132" font-family="Arial,sans-serif" font-size="17" fill="#45556f">Describe the intended behavior, then guide the model through the work.</text>
+
+<rect x="48" y="164" width="250" height="230" rx="18" fill="#ffffff" stroke="#a9b8ce" stroke-width="2"/>
+<text x="74" y="202" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#172033">Agent definition</text>
+<text x="74" y="229" font-family="Arial,sans-serif" font-size="14" fill="#52627a">What behavior should people expect?</text>
+<rect x="74" y="250" width="198" height="28" rx="8" fill="#f0f4fa"/>
+<text x="86" y="269" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#26354c">Purpose</text>
+<rect x="74" y="286" width="198" height="28" rx="8" fill="#f0f4fa"/>
+<text x="86" y="305" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#26354c">Scope</text>
+<rect x="74" y="322" width="198" height="28" rx="8" fill="#f0f4fa"/>
+<text x="86" y="341" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#26354c">Constraints and response</text>
+<text x="74" y="375" font-family="Arial,sans-serif" font-size="13" fill="#52627a">The definition describes the job.</text>
+
+<path d="M310 278h28m-9-9 9 9-9 9" fill="none" stroke="#667b9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+<rect x="352" y="164" width="492" height="230" rx="18" fill="#ffffff" stroke="#5978cf" stroke-width="2"/>
+<text x="380" y="202" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#172033">Instructions Atlas can follow</text>
+<text x="380" y="229" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Build one clear instruction from four useful parts.</text>
+<circle cx="394" cy="261" r="5" fill="#5978cf"/>
+<text x="418" y="266" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#26354c">State the work</text>
+<text x="560" y="266" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Review the supplied change.</text>
+<circle cx="394" cy="296" r="5" fill="#5978cf"/>
+<text x="418" y="301" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#26354c">Name the evidence</text>
+<text x="560" y="301" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Use the diff and supplied results.</text>
+<circle cx="394" cy="331" r="5" fill="#5978cf"/>
+<text x="418" y="336" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#26354c">Handle missing facts</text>
+<text x="560" y="336" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Name gaps instead of guessing.</text>
+<circle cx="394" cy="366" r="5" fill="#5978cf"/>
+<text x="418" y="371" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#26354c">Shape the response</text>
+<text x="560" y="371" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Give evidence and next steps.</text>
+
+<path d="M856 278h28m-9-9 9 9-9 9" fill="none" stroke="#667b9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+<rect x="898" y="164" width="254" height="230" rx="18" fill="#ffffff" stroke="#a9b8ce" stroke-width="2"/>
+<circle cx="1025" cy="218" r="28" fill="#e7f4ee"/>
+<path d="M1011 218h28m-14-14v28" stroke="#247455" stroke-width="3" stroke-linecap="round"/>
+<text x="1025" y="270" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#172033">Atlas’s response</text>
+<text x="1025" y="300" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Findings with evidence</text>
+<text x="1025" y="324" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Clear uncertainty</text>
+<text x="1025" y="348" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#52627a">Useful next steps</text>
+
+<rect x="48" y="424" width="1104" height="60" rx="14" fill="#e9edf5"/>
+<circle cx="78" cy="454" r="13" fill="#d7e0f0"/>
+<path d="M72 454h12m-6-6v12" stroke="#405575" stroke-width="2" stroke-linecap="round"/>
+<text x="104" y="450" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#26354c">Important boundary</text>
+<text x="104" y="471" font-family="Arial,sans-serif" font-size="14" fill="#45556f">Instructions guide model behavior. Tools and runtime authorization determine what Atlas can access.</text>
+</svg>

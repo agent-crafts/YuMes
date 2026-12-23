@@ -10,8 +10,8 @@ Milestones describe intended outcomes and provide a basis for reviewing progress
 
 | ID | Milestone | Planning status |
 | --- | --- | --- |
-| M01 | Agent Foundation | Existing foundation |
-| M02 | Execution & Observability | Recommended next; scope pending approval |
+| M01 | Agent Foundation | Active; target v0.1.0 |
+| M02 | Execution & Observability | Next after M01; scope pending approval |
 | M03 | Conversations & Sessions | Proposed |
 | M04 | Knowledge & Context Engineering | Proposed |
 | M05 | Skills & Memory | Proposed |
@@ -34,7 +34,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 02 | Instructions | Purpose, behavior and constraints | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 03 | Model Configuration | Model selection and generation settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 04 | Tools | Native tools, MCP tools and capability assignments | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 05 | Versioning | Version creation, publication, activation and reproducibility | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 05 | Versioning | Version creation, publication, activation and reproducibility of instructions and model settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 06 | Context | User, project and conversation context | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 07 | Runtime | Model interaction, tool calling and response handling | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 08 | Middleware | Execution interception and extensibility | ![Implemented](https://img.shields.io/badge/Implemented-green) |
@@ -43,8 +43,14 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 14 | Structured Output | Typed response contracts, schema handling and output validation; SDK support exists, product integration requires validation | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Partial](https://img.shields.io/badge/Partial-orange) |
 
-**Completion criteria:** Authorized users can define, configure, version, test and reliably execute agents within project and tool permission boundaries. Lifecycle rules and execution safeguards are enforced, essential gaps are resolved, and existing behavior is preserved. Any non-blocking improvements are tracked separately.
+Versioning covers agent instructions and model settings. Tool assignments remain agent-scoped and are outside this component's versioning acceptance.
+
+**Completion criteria:** Authorized users can define, configure, version, test and reliably execute specialized agents within authorized boundaries. All essential component gaps are resolved, and usability, security and reliability are validated.
+
+**Target release:** `v0.1.0`
 
 ### M02 — Execution & Observability
 

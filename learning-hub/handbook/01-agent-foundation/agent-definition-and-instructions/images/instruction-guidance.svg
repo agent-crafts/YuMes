@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 210" role="img" aria-labelledby="title desc">
+<title id="title">Parts of clear agent instructions</title>
+<desc id="desc">Four connected cards show the work, evidence to use, guidance for missing evidence, and a useful response.</desc>
+<rect width="920" height="210" rx="18" fill="#f5f7fb"/>
+<text x="460" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="700" fill="#172033">Help the agent understand what useful work looks like</text>
+<g font-family="Arial,sans-serif" text-anchor="middle">
+<g><rect x="24" y="68" width="194" height="112" rx="12" fill="#fff" stroke="#96a8c3"/><text x="121" y="108" font-size="17" font-weight="700" fill="#172033">The work</text><text x="121" y="136" font-size="14" fill="#45556f">What should Atlas review?</text><text x="121" y="158" font-size="13" fill="#45556f">State a useful scope</text></g>
+<g><rect x="248" y="68" width="194" height="112" rx="12" fill="#fff" stroke="#456bd1" stroke-width="2"/><text x="345" y="108" font-size="17" font-weight="700" fill="#172033">The evidence</text><text x="345" y="136" font-size="14" fill="#45556f">What information can it use?</text><text x="345" y="158" font-size="13" fill="#45556f">Ask for evidence in findings</text></g>
+<g><rect x="472" y="68" width="194" height="112" rx="12" fill="#fff" stroke="#96a8c3"/><text x="569" y="108" font-size="17" font-weight="700" fill="#172033">Missing information</text><text x="569" y="136" font-size="14" fill="#45556f">What is unknown?</text><text x="569" y="158" font-size="13" fill="#45556f">Name the uncertainty</text></g>
+<g><rect x="696" y="68" width="200" height="112" rx="12" fill="#fff" stroke="#96a8c3"/><text x="796" y="108" font-size="17" font-weight="700" fill="#172033">The response</text><text x="796" y="136" font-size="14" fill="#45556f">What helps the team act?</text><text x="796" y="158" font-size="13" fill="#45556f">Give useful next steps</text></g>
+</g></svg>

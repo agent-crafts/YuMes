@@ -15,25 +15,25 @@ export function sections(markdown){
  }
  return result.map(s=>({...s,body:s.body.trim().replace(/\s+/g,' ')})).filter(s=>s.title||s.body);
 }
-export function buildSearchIndex({days,source,lessonTarget,output}){
+export function buildSearchIndex({topics,source,lessonTarget,output}){
  const docs=[];
  const add=d=>docs.push({...d,id:String(docs.length)});
- for(const day of days){
-  const common={day:day.number,slug:day.slug,status:day.status};
-  add({...common,type:'Chapter',tab:'explore',title:day.title,body:day.title,anchor:''});
+ for(const topic of topics){
+  const common={slug:topic.slug,status:topic.status};
+  add({...common,type:'Chapter',tab:'explore',title:topic.title,body:topic.title,anchor:''});
   for(const tab of ['theory','lab']){
-   const file=join(lessonTarget,day.slug,tab+'.md');
+   const file=join(lessonTarget,topic.slug,tab+'.md');
    if(!existsSync(file))continue;
-   for(const s of sections(readFileSync(file,'utf8')))add({...common,...s,title:s.title||day.title,type:tab==='theory'?'Learn':'Lab',tab:tab==='theory'?'learn':tab});
+   for(const s of sections(readFileSync(file,'utf8')))add({...common,...s,title:s.title||topic.title,type:tab==='theory'?'Learn':'Lab',tab:tab==='theory'?'learn':tab});
   }
-  for(const group of day.map?.groups??[])for(const concept of group.concepts){
+  for(const group of topic.map?.groups??[])for(const concept of group.concepts){
    const tab=concept.source.file==='Lab.md'?'lab':'learn';
    add({...common,type:'Explore',title:concept.title,body:[concept.definition,concept.example,group.title].filter(Boolean).join(' '),tab,anchor:concept.source.anchor??''});
   }
  }
  for(const file of ['glossary.md','references.md']){
   const path=join(source,file);if(!existsSync(path))continue;
-  for(const s of sections(readFileSync(path,'utf8')))add({...s,title:s.title||file.replace('.md',''),type:'Resource',day:'',slug:'',status:'',tab:'learn',resource:file});
+  for(const s of sections(readFileSync(path,'utf8')))add({...s,title:s.title||file.replace('.md',''),type:'Resource',slug:'',status:'',tab:'learn',resource:file});
  }
  writeFileSync(output,JSON.stringify(docs));console.log('Indexed '+docs.length+' search records (assessments excluded)');
 }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 190" role="img" aria-labelledby="title desc">
+<title id="title">Parts of an agent definition</title>
+<desc id="desc">Five connected cards show purpose, scope, instructions, constraints, and expected response as parts of an agent definition.</desc>
+<rect width="900" height="190" rx="18" fill="#f5f7fb"/>
+<text x="450" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#172033">An agent definition describes intended behavior</text>
+<g font-family="Arial,sans-serif" text-anchor="middle">
+<g><rect x="20" y="58" width="158" height="94" rx="12" fill="#fff" stroke="#96a8c3"/><text x="99" y="98" font-size="17" font-weight="700" fill="#172033">Purpose</text><text x="99" y="125" font-size="13" fill="#45556f">Why it exists</text></g>
+<g><rect x="198" y="58" width="158" height="94" rx="12" fill="#fff" stroke="#96a8c3"/><text x="277" y="98" font-size="17" font-weight="700" fill="#172033">Scope</text><text x="277" y="125" font-size="13" fill="#45556f">What work fits</text></g>
+<g><rect x="376" y="58" width="158" height="94" rx="12" fill="#fff" stroke="#456bd1" stroke-width="2"/><text x="455" y="98" font-size="17" font-weight="700" fill="#172033">Instructions</text><text x="455" y="125" font-size="13" fill="#45556f">How to behave</text></g>
+<g><rect x="554" y="58" width="158" height="94" rx="12" fill="#fff" stroke="#96a8c3"/><text x="633" y="98" font-size="17" font-weight="700" fill="#172033">Constraints</text><text x="633" y="125" font-size="13" fill="#45556f">What to avoid</text></g>
+<g><rect x="732" y="58" width="148" height="94" rx="12" fill="#fff" stroke="#96a8c3"/><text x="806" y="98" font-size="17" font-weight="700" fill="#172033">Response</text><text x="806" y="125" font-size="13" fill="#45556f">What to return</text></g>
+</g></svg>
