@@ -21,6 +21,7 @@ public sealed class SetProjectAgentStatusHandler(
     IProjectRepository projects,
     IAgentRepository agents,
     IProjectAgentRepository projectAgents,
+    IToolRepository tools,
     IUnitOfWork work)
     : ICommandHandler<SetProjectAgentStatusCommand, AgentSaveResult>
 {
@@ -71,7 +72,18 @@ public sealed class SetProjectAgentStatusHandler(
                 {
                     if (assignment.Versions.Count == 0)
                     {
+                        var defaults = (await tools.ListAsync(ct))
+                            .Where(tool => tool.IsActive && tool.IsAllowed(agent.Id))
+                            .Select(tool => tool.Id)
+                            .Distinct()
+                            .ToArray();
+
                         assignment.InitializeVersion(source!);
+
+                        foreach (var toolId in defaults)
+                        {
+                            assignment.AssignTool(toolId);
+                        }
                     }
 
                     assignment.Enable();
