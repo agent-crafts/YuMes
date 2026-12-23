@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using YuMes.Domain.Entities;
+
+namespace YuMes.Infrastructure.Persistence.Configurations;
+
+internal sealed class ConversationConfiguration : BaseEntityConfiguration<Conversation>
+{
+    public override void Configure(EntityTypeBuilder<Conversation> builder)
+    {
+        base.Configure(builder);
+        builder.ToTable("conversations");
+        builder.HasKey(c => c.Id).HasName("pk_conversations");
+
+        // Ownership and version association are immutable getter-only properties, so they are mapped explicitly.
+        builder.Property(c => c.OwnerUserId).HasColumnName("owner_user_id").IsRequired();
+        builder.Property(c => c.ProjectAgentVersionId).HasColumnName("project_agent_version_id").IsRequired();
+
+        builder.HasIndex(c => new { c.OwnerUserId, c.CreatedAtUtc })
+            .HasDatabaseName("ix_conversations_owner_created_at_utc");
+        builder.HasIndex(c => c.ProjectAgentVersionId)
+            .HasDatabaseName("ix_conversations_project_agent_version_id");
+
+        // History is never removed by cascading from a user or a project agent version.
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(c => c.OwnerUserId)
+            .HasConstraintName("fk_conversations_owner_user_id")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ProjectAgentVersion>()
+            .WithMany()
+            .HasForeignKey(c => c.ProjectAgentVersionId)
+            .HasConstraintName("fk_conversations_project_agent_version_id")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(c => c.Messages)
+            .WithOne()
+            .HasForeignKey(m => m.ConversationId)
+            .HasConstraintName("fk_conversation_messages_conversation_id")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(c => c.Messages).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
