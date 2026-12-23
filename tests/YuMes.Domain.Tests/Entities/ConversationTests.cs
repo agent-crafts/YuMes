@@ -73,17 +73,37 @@ public class ConversationTests
     }
 
     [Fact]
-    public void Message_content_rejects_null_characters_and_excess_length()
+    public void Message_content_rejects_null_characters()
     {
         var conversation = NewConversation();
 
         Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.User, "bad\0text"));
-        Assert.Throws<ArgumentException>(() =>
-            conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.ContentLimit + 1)));
+        Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.Assistant, "bad\0text"));
         Assert.Empty(conversation.Messages);
+    }
 
-        var maximum = conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.ContentLimit));
-        Assert.Equal(ConversationMessage.ContentLimit, maximum.Content.Length);
+    [Fact]
+    public void User_content_accepts_the_limit_and_rejects_one_character_more()
+    {
+        var conversation = NewConversation();
+
+        var accepted = conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.UserContentLimit));
+        Assert.Equal(ConversationMessage.UserContentLimit, accepted.Content.Length);
+        Assert.Throws<ArgumentException>(() =>
+            conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.UserContentLimit + 1)));
+        Assert.Single(conversation.Messages);
+    }
+
+    [Fact]
+    public void Assistant_content_accepts_the_limit_and_rejects_one_character_more()
+    {
+        var conversation = NewConversation();
+
+        var accepted = conversation.AddMessage(ConversationMessageRole.Assistant, new string('x', ConversationMessage.AssistantContentLimit));
+        Assert.Equal(ConversationMessage.AssistantContentLimit, accepted.Content.Length);
+        Assert.Throws<ArgumentException>(() =>
+            conversation.AddMessage(ConversationMessageRole.Assistant, new string('x', ConversationMessage.AssistantContentLimit + 1)));
+        Assert.Single(conversation.Messages);
     }
 
     [Fact]

@@ -5,7 +5,9 @@ namespace YuMes.Domain.Entities;
 /// <summary>An immutable entry in a conversation's ordered history.</summary>
 public sealed class ConversationMessage : Base
 {
-    public const int ContentLimit = 12000;
+    // Match the Playground history limits so stored turns can be replayed without truncation.
+    public const int UserContentLimit = 12000;
+    public const int AssistantContentLimit = 64000;
 
     // EF binds this constructor when materializing stored messages.
     private ConversationMessage(Guid conversationId, int sequence, ConversationMessageRole role, string content)
@@ -24,12 +26,20 @@ public sealed class ConversationMessage : Base
             throw new ArgumentOutOfRangeException(nameof(role), "Use a defined message role.");
         }
 
+        var limit = ContentLimitFor(role);
         return new(
             conversationId,
             sequence,
             role,
-            Agent.ValidateText(content, ContentLimit, nameof(content)));
+            Agent.ValidateText(content, limit, nameof(content)));
     }
+
+    private static int ContentLimitFor(ConversationMessageRole role) => role switch
+    {
+        ConversationMessageRole.User => UserContentLimit,
+        ConversationMessageRole.Assistant => AssistantContentLimit,
+        _ => throw new ArgumentOutOfRangeException(nameof(role), "Use a defined message role."),
+    };
 
     public Guid ConversationId { get; }
     public int Sequence { get; }
