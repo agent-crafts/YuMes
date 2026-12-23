@@ -24,12 +24,19 @@ public sealed class SetProjectAgentStatusHandler(ProjectMcpAccess access, IAgent
             if (!string.Equals(agent.Name, command.ConfirmationName, StringComparison.Ordinal))
                 return AgentSaveResult.ConfirmationMismatch;
             var assignment = await projectAgents.GetTrackedAsync(command.ProjectId, agent.Id, ct);
+            var source = agent.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
+            if (command.Status == AgentStatus.Active && (assignment is null || assignment.Versions.Count == 0) && source is null)
+                return AgentSaveResult.InvalidTransition;
             if (assignment is null)
             {
                 assignment = ProjectAgent.Create(command.ProjectId, agent.Id);
                 projectAgents.Add(assignment);
             }
-            if (command.Status == AgentStatus.Active) assignment.Enable();
+            if (command.Status == AgentStatus.Active)
+            {
+                if (assignment.Versions.Count == 0) assignment.InitializeVersion(source!);
+                assignment.Enable();
+            }
             else assignment.Disable();
             return AgentSaveResult.Saved;
         }, AgentSaveResult.Saved, _ => AgentSaveResult.Conflict, token);
