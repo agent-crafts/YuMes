@@ -60,5 +60,18 @@ internal sealed class ProjectAgentRepository(YuMesDbContext context) : IProjectA
         return true;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListToolAssignmentsAsync(
+        Guid projectId,
+        CancellationToken token)
+    {
+        var assignments = await context.ProjectAgents.AsNoTracking()
+            .Where(agent => agent.ProjectId == projectId)
+            .SelectMany(agent => agent.Tools.Select(tool => new { agent.AgentId, tool.ToolId }))
+            .ToListAsync(token);
+
+        return assignments.GroupBy(assignment => assignment.ToolId)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<Guid>)group.Select(item => item.AgentId).ToArray());
+    }
+
     public void Add(ProjectAgent agent) => context.ProjectAgents.Add(agent);
 }

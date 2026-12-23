@@ -25,9 +25,7 @@ public sealed class GetToolProfileHandler(
     ISender sender,
     IToolRepository tools,
     IAgentRepository agents,
-    IProjectToolRepository projectTools,
     IMcpToolRepository remoteTools,
-    IProjectMcpServerRepository integrations,
     IMcpServerRepository servers,
     IProjectAgentRepository projectAgents)
     : IQueryHandler<GetToolProfileQuery, ToolProfilePage?>
@@ -48,10 +46,7 @@ public sealed class GetToolProfileHandler(
             return null;
         }
 
-        var statuses = project is not null
-            ? await projectTools.ListStatusesAsync(project.Id, token)
-            : new Dictionary<Guid, ToolStatus>();
-        var canManageStatus = project is not null;
+        const bool canManageStatus = false;
         Guid? integrationId = null;
         string? integrationName = null;
 
@@ -59,24 +54,14 @@ public sealed class GetToolProfileHandler(
         {
             var remote = await remoteTools.GetByToolIdAsync(tool.Id, token);
 
-            if (remote is null)
-            {
-                canManageStatus = false;
-            }
-            else
+            if (remote is not null)
             {
                 integrationId = remote.McpServerId;
                 integrationName = (await servers.GetByIdAsync(remote.McpServerId, token))?.Name;
-
-                if (project is not null)
-                {
-                    canManageStatus = statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled) == ToolStatus.Active ||
-                        (await integrations.GetAsync(project.Id, remote.McpServerId, token))?.IsEnabled == true;
-                }
             }
         }
 
-        var summary = ToolSummary.From(tool, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
+        var summary = ToolSummary.From(tool, tool.IsActive ? ToolStatus.Active : ToolStatus.Disabled,
             includeSchema: true, includeAssignments: query.IsOwner);
         IReadOnlyList<AgentSummary> profileAgents;
         IReadOnlyDictionary<Guid, int>? agentToolCounts = null;
@@ -94,7 +79,8 @@ public sealed class GetToolProfileHandler(
         else
         {
             var registered = await projectAgents.ListStatusesAsync(project!.Id, token);
-            var assignedIds = tool.Permissions.Select(p => p.AgentId).ToHashSet();
+            var assignments = await projectAgents.ListToolAssignmentsAsync(project.Id, token);
+            var assignedIds = (assignments.GetValueOrDefault(tool.Id) ?? []).ToHashSet();
             var scoped = (await agents.ListForProjectAsync(project.Id, token))
                 .Where(agent => registered.ContainsKey(agent.Id) && assignedIds.Contains(agent.Id))
                 .ToArray();

@@ -1,5 +1,4 @@
 using Mediator;
-using YuMes.Application.ProjectTools.Commands;
 
 namespace YuMes.Application.Tools.Commands;
 
@@ -17,8 +16,6 @@ public sealed class ManageScopedToolHandler(ISender sender) : ICommandHandler<Ma
             return await sender.Send(new ManageToolCommand(command.ToolId, command.Action, command.ConfirmationName), token);
         }
 
-        if (command.ProjectId is not Guid projectId) return ToolManagementResult.Invalid;
-        return await sender.Send(new SetProjectToolStatusCommand(projectId, command.ToolId, command.Action,
-            command.ConfirmationName, command.IsOwner, command.McpServerId), token);
+        return ToolManagementResult.Invalid;
     }
 }

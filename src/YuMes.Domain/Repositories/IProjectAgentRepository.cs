@@ -11,5 +11,6 @@ public interface IProjectAgentRepository
     Task<bool> IsEnabledForUserAsync(Guid projectId, Guid agentId, Guid userId, CancellationToken token);
     Task<bool> ArchiveActiveVersionAsync(ProjectAgentVersion? previous, CancellationToken token) =>
         throw new NotSupportedException();
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListToolAssignmentsAsync(Guid projectId, CancellationToken token);
     void Add(ProjectAgent agent);
 }
