@@ -21,7 +21,7 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         var token = CancellationToken.None;
 
         await using var scope = database.Services.CreateAsyncScope();
-        var context = new TestContext(setup.MemberId, setup.ProjectId);
+        var context = new TestApplicationContext(setup.MemberId, setup.ProjectId);
         var created = await Create(scope, context, setup.AgentId, token);
         Assert.Equal(ConversationStatus.Succeeded, created.Status);
         var id = created.ConversationId!.Value;
@@ -55,8 +55,8 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         var otherMember = await AddMemberAsync(setup.ProjectId);
 
         await using var scope = database.Services.CreateAsyncScope();
-        var ownerContext = new TestContext(setup.MemberId, setup.ProjectId);
-        var otherContext = new TestContext(otherMember, setup.ProjectId);
+        var ownerContext = new TestApplicationContext(setup.MemberId, setup.ProjectId);
+        var otherContext = new TestApplicationContext(otherMember, setup.ProjectId);
         var id = (await Create(scope, ownerContext, setup.AgentId, token)).ConversationId!.Value;
 
         Assert.Equal(ConversationStatus.NotFound, (await Get(scope, otherContext, setup.AgentId, id, token)).Status);
@@ -69,7 +69,7 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
     {
         var setup = await SeedAsync();
         var token = CancellationToken.None;
-        var context = new TestContext(setup.MemberId, setup.ProjectId);
+        var context = new TestApplicationContext(setup.MemberId, setup.ProjectId);
         Guid conversationId;
 
         await using (var scope = database.Services.CreateAsyncScope())
@@ -134,44 +134,11 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
             scope.ServiceProvider.GetRequiredService<IProjectAgentRepository>(),
             context).Handle(new ListConversationsQuery(agentId), token);
 
-    private async Task<Seed> SeedAsync()
-    {
-        await using var scope = database.Services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-        var member = User.CreateMember($"subject-{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.test");
-        var discipline = Discipline.Create($"Discipline {Guid.NewGuid():N}");
-        var project = Project.Create($"Project {Guid.NewGuid():N}");
-        context.AddRange(member, discipline, project);
-        await context.SaveChangesAsync();
+    private Task<ConversationSeed> SeedAsync() => ConversationSeeding.SeedAsync(database);
 
-        var agent = Agent.Create($"Agent {Guid.NewGuid():N}", null, discipline.Id);
-        var source = agent.AddDraft("Base instructions", "model", 0.2m);
-        agent.Activate(source);
-        context.Agents.Add(agent);
-        context.ProjectMembers.Add(ProjectMember.Create(project.Id, member.Id));
-        await context.SaveChangesAsync();
+    private Task<Guid> AddMemberAsync(Guid projectId) => ConversationSeeding.AddMemberAsync(database, projectId);
 
-        var projectAgent = ProjectAgent.Create(project.Id, agent.Id);
-        projectAgent.InitializeVersion(source);
-        projectAgent.Enable();
-        context.ProjectAgents.Add(projectAgent);
-        await context.SaveChangesAsync();
-        return new Seed(member.Id, project.Id, agent.Id, projectAgent.Id);
-    }
-
-    private async Task<Guid> AddMemberAsync(Guid projectId)
-    {
-        await using var scope = database.Services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
-        var user = User.CreateMember($"subject-{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.test");
-        context.Users.Add(user);
-        await context.SaveChangesAsync();
-        context.ProjectMembers.Add(ProjectMember.Create(projectId, user.Id));
-        await context.SaveChangesAsync();
-        return user.Id;
-    }
-
-    private async Task RevokeMembershipAsync(Seed setup)
+    private async Task RevokeMembershipAsync(ConversationSeed setup)
     {
         await using var scope = database.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
@@ -180,7 +147,7 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
             .ExecuteDeleteAsync();
     }
 
-    private async Task RestoreMembershipAndDisableAgentAsync(Seed setup)
+    private async Task RestoreMembershipAndDisableAgentAsync(ConversationSeed setup)
     {
         await using var scope = database.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
@@ -188,13 +155,5 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         var projectAgent = await context.ProjectAgents.SingleAsync(p => p.Id == setup.ProjectAgentId);
         projectAgent.Disable();
         await context.SaveChangesAsync();
-    }
-
-    private sealed record Seed(Guid MemberId, Guid ProjectId, Guid AgentId, Guid ProjectAgentId);
-
-    private sealed class TestContext(Guid userId, Guid projectId) : IApplicationContext
-    {
-        public Guid? UserId { get; } = userId;
-        public Guid? ProjectId { get; } = projectId;
     }
 }

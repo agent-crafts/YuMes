@@ -16,6 +16,13 @@ internal sealed class ConversationConfiguration : BaseEntityConfiguration<Conver
         builder.Property(c => c.OwnerUserId).HasColumnName("owner_user_id").IsRequired();
         builder.Property(c => c.ProjectAgentVersionId).HasColumnName("project_agent_version_id").IsRequired();
 
+        // Turn claim used to stop two requests running the model for the same conversation at once.
+        // It is persistence-only state, so it is mapped as shadow properties rather than domain members.
+        builder.Property<Guid?>(ConversationRepositoryColumns.ActiveTurnId).HasColumnName("active_turn_id");
+        builder.Property<DateTimeOffset?>(ConversationRepositoryColumns.ActiveTurnExpiresAtUtc)
+            .HasColumnName("active_turn_expires_at_utc")
+            .HasColumnType("timestamp with time zone");
+
         builder.HasIndex(c => new { c.OwnerUserId, c.CreatedAtUtc })
             .HasDatabaseName("ix_conversations_owner_created_at_utc");
         builder.HasIndex(c => c.ProjectAgentVersionId)

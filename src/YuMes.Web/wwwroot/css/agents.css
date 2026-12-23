@@ -261,6 +261,7 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .playground-identity { flex: 1; min-width: 0; }
 .playground-identity h2 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
 .playground-identity p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.playground-conversation-select { flex: 0 1 220px; min-width: 0; }
 .playground-header .btn { border-color: transparent; background: transparent; font-size: 22px; }
 .studio-playground .studio-playground-messages { flex: 1; min-height: 0; max-height: none; padding: 24px max(20px, calc((100% - 740px) / 2)); gap: 28px; }
 .playground-welcome { margin: auto; text-align: center; color: var(--muted); }

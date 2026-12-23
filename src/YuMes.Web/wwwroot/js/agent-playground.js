@@ -74,6 +74,13 @@
         const history = [];
         let conversationVersion = null;
 
+        // Published agents keep their conversations on the server; drafts stay temporary and client-side.
+        const persistent = form.dataset.persistent === 'true';
+        const conversationsUrl = form.dataset.conversationsUrl;
+        const picker = document.getElementById('playground-conversation-select');
+        const idleStatus = persistent ? 'Playground · Saved conversation' : 'Playground · Temporary conversation';
+        let conversationId = null;
+
         function append(role, value) {
             const bubble = document.createElement('div');
             bubble.className = 'studio-playground-message studio-playground-' + role;
@@ -92,10 +99,51 @@
             return bubble;
         }
 
+        function finishAssistant(bubble, output, html) {
+            bubble.classList.remove('playground-pending');
+            bubble.removeAttribute('aria-busy');
+            const responseBody = bubble.querySelector('.playground-message-body');
+            responseBody.removeAttribute('role');
+            responseBody.removeAttribute('aria-label');
+            responseBody.textContent = output;
+            if (typeof html === 'string') {
+                const body = bubble.querySelector('.playground-message-body');
+                body.classList.add('playground-markdown');
+                body.innerHTML = html;
+                window.YuMesRichContent?.render(body);
+            }
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'btn';
+            copy.className = 'playground-copy';
+            const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+            copy.innerHTML = copyIcon;
+            copy.title = 'Copy response';
+            copy.setAttribute('aria-label', 'Copy response');
+            copy.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(output);
+                    copy.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+                    copy.title = 'Copied';
+                    copy.setAttribute('aria-label', 'Copied');
+                    setTimeout(() => {
+                        copy.innerHTML = copyIcon;
+                        copy.title = 'Copy response';
+                        copy.setAttribute('aria-label', 'Copy response');
+                    }, 1500);
+                }
+                catch { status.textContent = 'Unable to copy response.'; }
+            });
+            bubble.append(copy);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
         reset.addEventListener('click', () => {
             if (current) return;
             history.length = 0;
             conversationVersion = null;
+            conversationId = null;
+            if (picker) picker.value = '';
             messages.replaceChildren(welcome.cloneNode(true));
             prompt.value = '';
             resizePrompt();
@@ -123,6 +171,73 @@
         resizeObserver.observe(prompt);
         dialog.addEventListener('close', () => resizeObserver.disconnect(), { once: true });
         resizePrompt();
+        async function createConversation(signal) {
+            const response = await fetch(conversationsUrl, {
+                method: 'POST', body: new FormData(form), signal,
+                headers: { Accept: 'application/json' }, credentials: 'same-origin'
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.conversationId)
+                throw new Error(result.error || 'Unable to start the conversation.');
+            return result.conversationId;
+        }
+
+        async function refreshConversations(selectedId) {
+            if (!persistent || !picker) return;
+            try {
+                const response = await fetch(conversationsUrl, {
+                    credentials: 'same-origin', headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) return;
+                const items = await response.json();
+                picker.replaceChildren(new Option('New conversation', ''));
+                items.forEach(item => {
+                    const turns = Math.floor(item.messageCount / 2);
+                    const label = new Date(item.createdAtUtc).toLocaleString() + ' · ' + turns + (turns === 1 ? ' turn' : ' turns');
+                    picker.append(new Option(label, item.id));
+                });
+                picker.value = selectedId && items.some(item => item.id === selectedId) ? selectedId : '';
+                picker.disabled = !!current;
+            } catch { /* The list is a convenience; sending still works without it. */ }
+        }
+
+        async function openConversation(id) {
+            const response = await fetch(conversationsUrl + '/' + id, {
+                credentials: 'same-origin', headers: { Accept: 'application/json' }
+            });
+            const detail = await response.json().catch(() => ({}));
+            if (!response.ok || !Array.isArray(detail.messages)) throw new Error('Unable to open the conversation.');
+            messages.replaceChildren();
+            detail.messages.forEach(message => {
+                const bubble = append(message.role, message.content);
+                if (message.role === 'assistant') finishAssistant(bubble, message.content, message.html);
+            });
+            if (!detail.messages.length) messages.replaceChildren(welcome.cloneNode(true));
+            conversationId = detail.id;
+        }
+
+        if (persistent && picker) {
+            picker.addEventListener('change', async () => {
+                if (current) return;
+                const id = picker.value;
+                if (!id) {
+                    reset.click();
+                    return;
+                }
+                picker.disabled = true;
+                try {
+                    await openConversation(id);
+                    status.textContent = idleStatus;
+                } catch (error) {
+                    status.textContent = error.message;
+                    picker.value = conversationId || '';
+                } finally {
+                    picker.disabled = false;
+                }
+            });
+            refreshConversations(null);
+        }
+
         stop.addEventListener('click', () => current?.abort());
         prompt.addEventListener('keydown', event => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -134,7 +249,7 @@
         form.addEventListener('submit', async event => {
             event.preventDefault();
             if (current || !prompt.value.trim()) return;
-            if (history.length >= 20) {
+            if (!persistent && history.length >= 20) {
                 status.textContent = 'Conversation limit reached. Start a new chat.';
                 return;
             }
@@ -142,15 +257,20 @@
             const input = prompt.value.trim();
             const data = new FormData(form);
             data.set('prompt', input);
-            if (conversationVersion) data.set('conversationVersion', conversationVersion);
-            history.forEach((turn, i) => {
-                data.set('history[' + i + '].User', turn.user);
-                data.set('history[' + i + '].Assistant', turn.assistant);
-            });
+
+            // Persistent conversations send only the prompt: the server supplies the stored history.
+            if (!persistent) {
+                if (conversationVersion) data.set('conversationVersion', conversationVersion);
+                history.forEach((turn, i) => {
+                    data.set('history[' + i + '].User', turn.user);
+                    data.set('history[' + i + '].Assistant', turn.assistant);
+                });
+            }
 
             const controller = new AbortController();
             current = controller;
             send.disabled = reset.disabled = true;
+            if (picker) picker.disabled = true;
             stop.disabled = false;
             stop.hidden = false;
             send.hidden = true;
@@ -172,7 +292,14 @@
             }
 
             try {
-                const response = await fetch(form.action, {
+                let url = form.action;
+
+                if (persistent) {
+                    if (!conversationId) conversationId = await createConversation(controller.signal);
+                    url = conversationsUrl + '/' + conversationId + '/turns';
+                }
+
+                const response = await fetch(url, {
                     method: 'POST', body: data, signal: controller.signal,
                     headers: { Accept: 'application/json' }, credentials: 'same-origin'
                 });
@@ -180,46 +307,15 @@
                 if (!response.ok || typeof result.output !== 'string' || !result.activeVersionId)
                     throw new Error(result.error || 'Execution failed. Reload or sign in again if needed.');
 
-                history.push({ user: input, assistant: result.output });
-                conversationVersion = result.activeVersionId;
-                const bubble = pending;
-                bubble.classList.remove('playground-pending');
-                bubble.removeAttribute('aria-busy');
-                const responseBody = bubble.querySelector('.playground-message-body');
-                responseBody.removeAttribute('role');
-                responseBody.removeAttribute('aria-label');
-                responseBody.textContent = result.output;
-                if (typeof result.html === 'string') {
-                    const body = bubble.querySelector('.playground-message-body');
-                    body.classList.add('playground-markdown');
-                    body.innerHTML = result.html;
-                    window.YuMesRichContent?.render(body);
+                if (!persistent) {
+                    history.push({ user: input, assistant: result.output });
+                    conversationVersion = result.activeVersionId;
                 }
-                const copy = document.createElement('button');
-                copy.type = 'button';
-                copy.className = 'btn';
-                copy.className = 'playground-copy';
-                const copyIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
-                copy.innerHTML = copyIcon;
-                copy.title = 'Copy response';
-                copy.setAttribute('aria-label', 'Copy response');
-                copy.addEventListener('click', async () => {
-                    try {
-                        await navigator.clipboard.writeText(result.output);
-                        copy.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
-                        copy.title = 'Copied';
-                        copy.setAttribute('aria-label', 'Copied');
-                        setTimeout(() => {
-                            copy.innerHTML = copyIcon;
-                            copy.title = 'Copy response';
-                            copy.setAttribute('aria-label', 'Copy response');
-                        }, 1500);
-                    }
-                    catch { status.textContent = 'Unable to copy response.'; }
-                });
-                bubble.append(copy);
+
+                finishAssistant(pending, result.output, result.html);
                 messages.scrollTop = messages.scrollHeight;
-                status.textContent = 'Playground · Temporary conversation';
+                status.textContent = idleStatus;
+                if (persistent) refreshConversations(conversationId);
             } catch (error) {
                 pending.classList.remove('playground-pending');
                 pending.removeAttribute('aria-busy');
@@ -233,10 +329,12 @@
 
                 if (!prompt.value) prompt.value = input;
                 resizePrompt();
-                status.textContent = 'Playground · Temporary conversation';
+                status.textContent = idleStatus;
+                if (persistent && conversationId) refreshConversations(conversationId);
             } finally {
                 current = null;
                 send.disabled = reset.disabled = false;
+                if (picker) picker.disabled = false;
                 stop.disabled = true;
                 stop.hidden = true;
                 send.hidden = false;

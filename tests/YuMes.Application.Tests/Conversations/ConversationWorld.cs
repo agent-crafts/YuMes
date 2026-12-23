@@ -1,4 +1,7 @@
+using YuMes.Agentic.Core;
 using YuMes.Application.Conversations.Commands;
+using YuMes.Application.Tests.Agents;
+using YuMes.Application.Tools;
 using YuMes.Application.Conversations.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -18,13 +21,20 @@ internal sealed class ConversationWorld
     private readonly HashSet<(Guid ProjectId, Guid UserId)> members = [];
     private readonly List<ProjectAgent> assignments = [];
 
+    private readonly Project project = Project.Create($"Project {Guid.NewGuid():N}");
+    private readonly Dictionary<Guid, Agent> catalog = [];
+
     public ConversationWorld()
     {
-        ProjectId = Guid.NewGuid();
+        ProjectId = project.Id;
         Context = new WorldContext { ProjectId = ProjectId };
     }
 
     public Guid ProjectId { get; }
+    public ScriptedRuntime Runtime { get; } = new();
+    public Dictionary<Guid, Guid> ActiveTurns { get; } = [];
+    public bool FailNextSave { get; set; }
+    public bool LoseClaimBeforePersist { get; set; }
     public WorldContext Context { get; }
     public List<Conversation> Stored { get; } = [];
     public int Commits { get; private set; }
@@ -74,6 +84,39 @@ internal sealed class ConversationWorld
             new WorldProjectAgents(this),
             new WorldUnitOfWork(this),
             Context).Handle(new CreateConversationCommand(agentId), token);
+
+    public async Task<RunConversationTurnResult> RunTurn(
+        Guid agentId,
+        Guid conversationId,
+        string? prompt,
+        CancellationToken token = default) =>
+        await new RunConversationTurnHandler(
+            new WorldConversations(this),
+            new WorldProjectAgents(this),
+            TestProxy<YuMes.Domain.Repositories.IAgentRepository>.Create((method, args) =>
+                method.Name == "GetByIdAsync"
+                    ? Task.FromResult<Agent?>(catalog.GetValueOrDefault((Guid)args![0]!))
+                    : throw new NotSupportedException(method.Name)),
+            TestProxy<IUserRepository>.Create((method, args) =>
+                method.Name == "GetByIdAsync"
+                    ? Task.FromResult<User?>(users.GetValueOrDefault((Guid)args![0]!))
+                    : throw new NotSupportedException(method.Name)),
+            TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
+            {
+                "GetByIdAsync" => Task.FromResult<Project?>(project),
+                "IsAssignedAsync" => Task.FromResult(members.Contains(((Guid)args![0]!, (Guid)args![1]!))),
+                "IsManagerAsync" => Task.FromResult(false),
+                _ => throw new NotSupportedException(method.Name)
+            }),
+            new AuthorizedToolProvider(
+                TestProxy<IToolRepository>.Create((method, args) =>
+                    method.Name == "ListAuthorizedAsync"
+                        ? Task.FromResult<IReadOnlyList<AuthorizedTool>>([])
+                        : throw new NotSupportedException(method.Name)),
+                []),
+            Runtime,
+            new WorldUnitOfWork(this),
+            Context).Handle(new RunConversationTurnCommand(agentId, conversationId, prompt), token);
 
     public async Task<GetConversationResult> Get(
         Guid agentId,
@@ -127,6 +170,7 @@ internal sealed class ConversationWorld
 
         assignment.Enable();
         assignments.Add(assignment);
+        catalog[agent.Id] = agent;
         return agent;
     }
 
@@ -170,6 +214,44 @@ internal sealed class ConversationWorld
     private sealed class WorldConversations(ConversationWorld world) : IConversationRepository
     {
         public void Add(Conversation conversation) => world.Stored.Add(conversation);
+
+        public Task<ConversationTurnClaim> TryBeginTurnAsync(
+            Guid ownerUserId,
+            Guid conversationId,
+            TimeSpan lease,
+            CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+
+            if (!world.Stored.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId))
+            {
+                return Task.FromResult(new ConversationTurnClaim(ConversationTurnClaimStatus.NotFound));
+            }
+
+            if (world.ActiveTurns.ContainsKey(conversationId))
+            {
+                return Task.FromResult(new ConversationTurnClaim(ConversationTurnClaimStatus.Busy));
+            }
+
+            var turnId = Guid.NewGuid();
+            world.ActiveTurns[conversationId] = turnId;
+            return Task.FromResult(new ConversationTurnClaim(ConversationTurnClaimStatus.Claimed, turnId));
+        }
+
+        public Task<bool> IsTurnHeldAsync(Guid conversationId, Guid turnId, CancellationToken token) =>
+            Task.FromResult(!world.LoseClaimBeforePersist
+                && world.ActiveTurns.TryGetValue(conversationId, out var held)
+                && held == turnId);
+
+        public Task EndTurnAsync(Guid conversationId, Guid turnId, CancellationToken token)
+        {
+            if (world.ActiveTurns.TryGetValue(conversationId, out var held) && held == turnId)
+            {
+                world.ActiveTurns.Remove(conversationId);
+            }
+
+            return Task.CompletedTask;
+        }
 
         public Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
             GetTrackedAsync(ownerUserId, conversationId, token);
@@ -229,6 +311,12 @@ internal sealed class ConversationWorld
     {
         public Task<int> SaveChangesAsync(CancellationToken token = default)
         {
+            if (world.FailNextSave)
+            {
+                world.FailNextSave = false;
+                throw new SaveConflictException();
+            }
+
             world.Commits++;
             return Task.FromResult(1);
         }
@@ -240,7 +328,17 @@ internal sealed class ConversationWorld
             CancellationToken token = default)
         {
             var staged = world.Stored.Count;
-            var result = await operation(token);
+            TResult result;
+
+            try
+            {
+                result = await operation(token);
+            }
+            catch (SaveConflictException)
+            {
+                world.Stored.RemoveRange(staged, world.Stored.Count - staged);
+                return onFailure(PersistenceFailure.Conflict);
+            }
 
             if (!succeeded(result))
             {
@@ -250,4 +348,25 @@ internal sealed class ConversationWorld
             return result;
         }
     }
+
+    internal sealed class SaveConflictException : Exception;
+}
+
+/// <summary>Runtime double whose behavior each test scripts.</summary>
+internal sealed class ScriptedRuntime : IAgentRunner
+{
+    public List<AgentRunRequest> Requests { get; } = [];
+    public Func<AgentRunRequest, CancellationToken, Task<string>> OnRun { get; set; } =
+        (_, _) => Task.FromResult("assistant reply");
+
+    public async Task<AgentRunResponse> RunAsync(AgentRunRequest request, CancellationToken cancellationToken = default)
+    {
+        Requests.Add(request);
+        return new AgentRunResponse(await OnRun(request, cancellationToken));
+    }
+
+    public Task<AgentRunResponse<T>> RunAsync<T>(
+        AgentRunRequest request,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }

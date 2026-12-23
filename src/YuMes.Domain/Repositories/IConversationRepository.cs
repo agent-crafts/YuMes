@@ -36,4 +36,24 @@ public interface IConversationRepository
         CancellationToken token);
 
     void Add(Conversation conversation);
+
+    /// <summary>
+    /// Claims the exclusive right to run one turn of the owner's conversation, without holding a transaction.
+    /// The claim expires after the lease so a crashed request cannot block the conversation forever.
+    /// </summary>
+    Task<ConversationTurnClaim> TryBeginTurnAsync(
+        Guid ownerUserId,
+        Guid conversationId,
+        TimeSpan lease,
+        CancellationToken token);
+
+    /// <summary>Returns true while the claim identified by the turn id is still held and unexpired.</summary>
+    Task<bool> IsTurnHeldAsync(Guid conversationId, Guid turnId, CancellationToken token);
+
+    /// <summary>Releases the claim if it is still the one identified by the turn id.</summary>
+    Task EndTurnAsync(Guid conversationId, Guid turnId, CancellationToken token);
 }
+
+public enum ConversationTurnClaimStatus { Claimed, Busy, NotFound }
+
+public readonly record struct ConversationTurnClaim(ConversationTurnClaimStatus Status, Guid TurnId = default);

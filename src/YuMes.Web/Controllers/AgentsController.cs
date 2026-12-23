@@ -8,6 +8,9 @@ using YuMes.Agentic.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuMes.Application.Agents.Commands;
+using YuMes.Application.Conversations.Commands;
+using YuMes.Application.Conversations.Enums;
+using YuMes.Application.Conversations.Queries;
 using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
@@ -322,30 +325,166 @@ public sealed class AgentsController(ISender sender) : Controller
         }
         catch (Exception exception) when (!token.IsCancellationRequested)
         {
-            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<AgentsController>>();
-            var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            var reference = HttpContext.TraceIdentifier;
-            var stage = exception.Data["YuMes.ExecutionStage"] as string ?? "Application";
-            var error = stage switch
-            {
-                "ToolResolution" => "Tool resolution failed. Check tool availability and MCP connectivity.",
-                "ModelSetup" => "Model setup failed. Check model configuration.",
-                "AgentExecution" => "Agent execution failed. Check model access and tool execution logs.",
-                "ToolCleanup" => "Tool session cleanup failed.",
-                _ => "Execution failed. Check application logs."
-            };
-            // Full exception details are restricted to development logs, never the HTTP response.
-            if (environment.IsDevelopment())
-            {
-                logger.LogError(exception, "Playground failed at {Stage} for agent {AgentId}. Reference: {Reference}", stage, id, reference);
-            }
-            else
-            {
-                    logger.LogError("Playground failed at {Stage} for agent {AgentId}. Exception type: {ExceptionType}. Reference: {Reference}",
-                    stage, id, exception.GetType().FullName, reference);
-            }
-            return StatusCode(502, new { error = $"{error} Reference: {reference}", stage, reference });
+            return PlaygroundFailure(exception, id);
         }
+    }
+
+    private IActionResult PlaygroundFailure(Exception exception, Guid agentId)
+    {
+        var logger = HttpContext.RequestServices.GetRequiredService<ILogger<AgentsController>>();
+        var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+        var reference = HttpContext.TraceIdentifier;
+        var stage = exception.Data["YuMes.ExecutionStage"] as string ?? "Application";
+        var error = stage switch
+        {
+            "ToolResolution" => "Tool resolution failed. Check tool availability and MCP connectivity.",
+            "ModelSetup" => "Model setup failed. Check model configuration.",
+            "AgentExecution" => "Agent execution failed. Check model access and tool execution logs.",
+            "ToolCleanup" => "Tool session cleanup failed.",
+            _ => "Execution failed. Check application logs."
+        };
+        // Full exception details are restricted to development logs, never the HTTP response.
+        if (environment.IsDevelopment())
+        {
+            logger.LogError(exception, "Playground failed at {Stage} for agent {AgentId}. Reference: {Reference}", stage, agentId, reference);
+        }
+        else
+        {
+            logger.LogError("Playground failed at {Stage} for agent {AgentId}. Exception type: {ExceptionType}. Reference: {Reference}",
+                stage, agentId, exception.GetType().FullName, reference);
+        }
+        return StatusCode(502, new { error = $"{error} Reference: {reference}", stage, reference });
+    }
+
+    [HttpGet("{id:guid}/playground/conversations")]
+    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var result = await sender.Send(new ListConversationsQuery(id, 0, ListConversationsQuery.MaxPageSize), token);
+
+        return result.Status == ConversationStatus.Succeeded
+            ? Json(result.Items.Select(item => new
+            {
+                id = item.Id,
+                versionId = item.ProjectAgentVersionId,
+                messageCount = item.MessageCount,
+                createdAtUtc = item.CreatedAtUtc
+            }))
+            : NotFound(new { error = "Conversations are not available." });
+    }
+
+    [HttpPost("{id:guid}/playground/conversations")]
+    public async Task<IActionResult> StartPlaygroundConversation(
+        Guid id,
+        [FromForm] Guid? projectId,
+        CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (!await IsCurrentProjectAsync(projectId, token))
+        {
+            return Conflict(new { error = ProjectChangedMessage });
+        }
+
+        var result = await sender.Send(new CreateConversationCommand(id), token);
+
+        return result.Status switch
+        {
+            ConversationStatus.Succeeded => Json(new
+            {
+                conversationId = result.ConversationId,
+                versionId = result.ProjectAgentVersionId
+            }),
+            ConversationStatus.NotFound => NotFound(new { error = "Agent not found." }),
+            _ => Conflict(new { error = "The agent must be enabled in the selected project and have a configured active version." })
+        };
+    }
+
+    [HttpGet("{id:guid}/playground/conversations/{conversationId:guid}")]
+    public async Task<IActionResult> GetPlaygroundConversation(Guid id, Guid conversationId, CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var result = await sender.Send(new GetConversationQuery(id, conversationId), token);
+
+        if (result.Conversation is null)
+        {
+            return NotFound(new { error = "Conversation not found." });
+        }
+
+        return Json(new
+        {
+            id = result.Conversation.Id,
+            versionId = result.Conversation.ProjectAgentVersionId,
+            messages = result.Conversation.Messages.Select(message => new
+            {
+                role = message.Role.ToString().ToLowerInvariant(),
+                content = message.Content,
+                html = message.Role == ConversationMessageRole.Assistant
+                    ? RenderPlaygroundMarkdown(message.Content)
+                    : null
+            })
+        });
+    }
+
+    [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/turns")]
+    public async Task<IActionResult> RunPlaygroundConversationTurn(
+        Guid id,
+        Guid conversationId,
+        [FromForm] string? prompt,
+        [FromForm] Guid? projectId,
+        CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new { error = "Invalid request." });
+        }
+
+        if (!await IsCurrentProjectAsync(projectId, token))
+        {
+            return Conflict(new { error = ProjectChangedMessage });
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+
+        try
+        {
+            var result = await sender.Send(new RunConversationTurnCommand(id, conversationId, prompt), timeout.Token);
+
+            return result.Status switch
+            {
+                ConversationStatus.Succeeded => Json(new
+                {
+                    output = result.Output,
+                    html = RenderPlaygroundMarkdown(result.Output ?? string.Empty),
+                    activeVersionId = result.ProjectAgentVersionId
+                }),
+                ConversationStatus.NotFound => NotFound(new { error = "Conversation not found." }),
+                ConversationStatus.Busy => Conflict(new { error = "A response is still being generated for this conversation. Wait for it to finish." }),
+                ConversationStatus.Conflict => Conflict(new { error = "The conversation changed while the response was generated. Nothing was saved. Reload it and try again." }),
+                ConversationStatus.Unavailable => Conflict(new { error = "The agent version for this conversation is not available." }),
+                ConversationStatus.InvalidResponse => StatusCode(502, new { error = "The agent returned no usable response. Nothing was saved." }),
+                _ => BadRequest(new { error = "Invalid prompt." })
+            };
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return StatusCode(504, new { error = "Execution timed out. Nothing was saved." });
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            return PlaygroundFailure(exception, id);
+        }
+    }
+
+    private const string ProjectChangedMessage = "The selected project changed. Reopen Playground and start a new chat.";
+
+    private async Task<bool> IsCurrentProjectAsync(Guid? projectId, CancellationToken token)
+    {
+        var project = await GetScopeAsync(token);
+        return project is not null && project.Id == projectId;
     }
 
     private static string RenderPlaygroundMarkdown(string markdown)

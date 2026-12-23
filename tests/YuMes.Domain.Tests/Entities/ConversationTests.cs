@@ -106,6 +106,36 @@ public class ConversationTests
         Assert.Single(conversation.Messages);
     }
 
+    [Theory]
+    [InlineData(ConversationMessageRole.User, "  hello  ", true, "hello")]
+    [InlineData(ConversationMessageRole.User, "", false, null)]
+    [InlineData(ConversationMessageRole.User, "bad\0text", false, null)]
+    [InlineData(ConversationMessageRole.Assistant, "reply", true, "reply")]
+    [InlineData((ConversationMessageRole)99, "hello", false, null)]
+    public void Content_can_be_validated_without_throwing(
+        ConversationMessageRole role,
+        string content,
+        bool valid,
+        string? expected)
+    {
+        var result = ConversationMessage.TryNormalizeContent(role, content, out var normalized);
+
+        Assert.Equal(valid, result);
+        Assert.Equal(expected, normalized);
+    }
+
+    [Fact]
+    public void Content_validation_uses_the_role_specific_limits()
+    {
+        var overUser = new string('x', ConversationMessage.UserContentLimit + 1);
+        var overAssistant = new string('x', ConversationMessage.AssistantContentLimit + 1);
+
+        Assert.False(ConversationMessage.TryNormalizeContent(ConversationMessageRole.User, overUser, out _));
+        Assert.True(ConversationMessage.TryNormalizeContent(ConversationMessageRole.Assistant, overUser, out _));
+        Assert.False(ConversationMessage.TryNormalizeContent(ConversationMessageRole.Assistant, overAssistant, out _));
+        Assert.False(ConversationMessage.TryNormalizeContent(ConversationMessageRole.User, null, out _));
+    }
+
     [Fact]
     public void Message_role_must_be_defined()
     {

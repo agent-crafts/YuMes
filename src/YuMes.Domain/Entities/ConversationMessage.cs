@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using YuMes.Domain.Enums;
 
 namespace YuMes.Domain.Entities;
@@ -32,6 +33,30 @@ public sealed class ConversationMessage : Base
             sequence,
             role,
             Agent.ValidateText(content, limit, nameof(content)));
+    }
+
+    /// <summary>Applies the stored-message content rules without throwing, so callers can validate before acting.</summary>
+    public static bool TryNormalizeContent(
+        ConversationMessageRole role,
+        string? content,
+        [NotNullWhen(true)] out string? normalized)
+    {
+        normalized = null;
+
+        if (!Enum.IsDefined(role) || content is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            normalized = Agent.ValidateText(content, ContentLimitFor(role), nameof(content));
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static int ContentLimitFor(ConversationMessageRole role) => role switch

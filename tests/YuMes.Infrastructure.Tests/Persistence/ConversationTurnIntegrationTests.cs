@@ -1,0 +1,299 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using YuMes.Agentic.Core;
+using YuMes.Application.Conversations.Commands;
+using YuMes.Application.Conversations.Enums;
+using YuMes.Application.Tools;
+using YuMes.Domain.Entities;
+using YuMes.Domain.Enums;
+using YuMes.Domain.Repositories;
+using YuMes.Domain.Services;
+using YuMes.Infrastructure.Persistence;
+
+namespace YuMes.Infrastructure.Tests.Persistence;
+
+/// <summary>Runs persistent conversation turns through the real repositories, unit of work and PostgreSQL.</summary>
+public class ConversationTurnIntegrationTests(PostgresFixture database) : IClassFixture<PostgresFixture>
+{
+    [PostgresFact]
+    public async Task Turns_are_stored_atomically_and_later_turns_receive_the_stored_history()
+    {
+        var (setup, id) = await StartAsync();
+        var runtime = new ScriptedRuntime();
+        var replies = new Queue<string>(["first answer", "second answer"]);
+        runtime.OnRun = (_, _) => Task.FromResult(replies.Dequeue());
+
+        var first = await RunTurnAsync(setup, id, "first question", runtime);
+        var second = await RunTurnAsync(setup, id, "second question", runtime);
+
+        Assert.Equal(ConversationStatus.Succeeded, first.Status);
+        Assert.Equal(ConversationStatus.Succeeded, second.Status);
+        var history = Assert.Single(runtime.Requests[1].History!);
+        Assert.Equal(new AgentConversationTurn("first question", "first answer"), history);
+        var messages = await ReadMessagesAsync(id);
+        Assert.Equal(
+            new[] { "first question", "first answer", "second question", "second answer" },
+            messages.Select(m => m.Content));
+        Assert.Equal(new[] { 1, 2, 3, 4 }, messages.Select(m => m.Sequence));
+        Assert.False(await HasActiveTurnAsync(id));
+    }
+
+    [PostgresFact]
+    public async Task Concurrent_requests_run_the_model_once_and_the_second_is_busy()
+    {
+        var (setup, id) = await StartAsync();
+        var entered = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var runtime = new ScriptedRuntime
+        {
+            OnRun = async (_, _) =>
+            {
+                entered.SetResult();
+                await release.Task;
+                return "the only answer";
+            }
+        };
+
+        var firstRun = RunTurnAsync(setup, id, "first request", runtime);
+        await entered.Task;
+        var second = await RunTurnAsync(setup, id, "second request", runtime);
+        release.SetResult();
+        var first = await firstRun;
+
+        Assert.Equal(ConversationStatus.Busy, second.Status);
+        Assert.Equal(ConversationStatus.Succeeded, first.Status);
+        Assert.Single(runtime.Requests);
+        var messages = await ReadMessagesAsync(id);
+        Assert.Equal(new[] { "first request", "the only answer" }, messages.Select(m => m.Content));
+        Assert.False(await HasActiveTurnAsync(id));
+    }
+
+    [PostgresFact]
+    public async Task Runtime_failure_and_cancellation_store_nothing_and_release_the_claim()
+    {
+        var (setup, id) = await StartAsync();
+        var failing = new ScriptedRuntime
+        {
+            OnRun = (_, _) => throw new InvalidOperationException("model unavailable")
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunTurnAsync(setup, id, "question", failing));
+
+        using var source = new CancellationTokenSource();
+        var cancelling = new ScriptedRuntime
+        {
+            OnRun = async (_, token) =>
+            {
+                await source.CancelAsync();
+                token.ThrowIfCancellationRequested();
+                return "never returned";
+            }
+        };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => RunTurnAsync(setup, id, "question", cancelling, source.Token));
+
+        Assert.Empty(await ReadMessagesAsync(id));
+        Assert.False(await HasActiveTurnAsync(id));
+
+        var retry = await RunTurnAsync(setup, id, "question", new ScriptedRuntime());
+        Assert.Equal(ConversationStatus.Succeeded, retry.Status);
+        Assert.Equal(2, (await ReadMessagesAsync(id)).Count);
+    }
+
+    [PostgresFact]
+    public async Task A_conversation_changed_by_another_writer_during_the_run_is_a_conflict_and_nothing_is_stored()
+    {
+        var (setup, id) = await StartAsync();
+        var runtime = new ScriptedRuntime
+        {
+            OnRun = async (_, _) =>
+            {
+                // Another writer touches the conversation row without going through the claim.
+                await database.ExecuteAsync($"UPDATE conversations SET updated_at_utc = now() WHERE id = '{id}'");
+                return "answer";
+            }
+        };
+
+        var result = await RunTurnAsync(setup, id, "question", runtime);
+
+        Assert.Equal(ConversationStatus.Conflict, result.Status);
+        Assert.Single(runtime.Requests);
+        Assert.Empty(await ReadMessagesAsync(id));
+        Assert.False(await HasActiveTurnAsync(id));
+    }
+
+    [PostgresFact]
+    public async Task A_claim_lost_during_the_run_prevents_persistence()
+    {
+        var (setup, id) = await StartAsync();
+        var runtime = new ScriptedRuntime
+        {
+            OnRun = async (_, _) =>
+            {
+                await database.ExecuteAsync($"UPDATE conversations SET active_turn_id = NULL WHERE id = '{id}'");
+                return "answer";
+            }
+        };
+
+        var result = await RunTurnAsync(setup, id, "question", runtime);
+
+        Assert.Equal(ConversationStatus.Conflict, result.Status);
+        Assert.Empty(await ReadMessagesAsync(id));
+    }
+
+    [PostgresFact]
+    public async Task Expired_claims_can_be_taken_over_while_live_claims_cannot()
+    {
+        var (setup, id) = await StartAsync();
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+        var token = CancellationToken.None;
+
+        var first = await repository.TryBeginTurnAsync(setup.MemberId, id, TimeSpan.FromMilliseconds(200), token);
+        var whileLive = await repository.TryBeginTurnAsync(setup.MemberId, id, TimeSpan.FromMinutes(1), token);
+        await Task.Delay(400);
+        var afterExpiry = await repository.TryBeginTurnAsync(setup.MemberId, id, TimeSpan.FromMinutes(1), token);
+
+        Assert.Equal(ConversationTurnClaimStatus.Claimed, first.Status);
+        Assert.Equal(ConversationTurnClaimStatus.Busy, whileLive.Status);
+        Assert.Equal(ConversationTurnClaimStatus.Claimed, afterExpiry.Status);
+        Assert.False(await repository.IsTurnHeldAsync(id, first.TurnId, token));
+        Assert.True(await repository.IsTurnHeldAsync(id, afterExpiry.TurnId, token));
+
+        await repository.EndTurnAsync(id, first.TurnId, token);
+        Assert.True(await repository.IsTurnHeldAsync(id, afterExpiry.TurnId, token));
+        await repository.EndTurnAsync(id, afterExpiry.TurnId, token);
+        Assert.False(await HasActiveTurnAsync(id));
+    }
+
+    [PostgresFact]
+    public async Task Claims_are_scoped_to_the_owner_and_do_not_reveal_other_conversations()
+    {
+        var (setup, id) = await StartAsync();
+        var other = await ConversationSeeding.AddMemberAsync(database, setup.ProjectId);
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        var foreign = await repository.TryBeginTurnAsync(other, id, TimeSpan.FromMinutes(1), CancellationToken.None);
+        var missing = await repository.TryBeginTurnAsync(
+            setup.MemberId,
+            Guid.NewGuid(),
+            TimeSpan.FromMinutes(1),
+            CancellationToken.None);
+
+        Assert.Equal(ConversationTurnClaimStatus.NotFound, foreign.Status);
+        Assert.Equal(ConversationTurnClaimStatus.NotFound, missing.Status);
+        Assert.False(await HasActiveTurnAsync(id));
+    }
+
+    [PostgresFact]
+    public async Task Turns_run_on_the_pinned_version_after_a_newer_one_is_published()
+    {
+        var (setup, id) = await StartAsync();
+        await ConversationSeeding.PublishNewerVersionAsync(database, setup.ProjectAgentId, "newer-model");
+        var runtime = new ScriptedRuntime();
+
+        var result = await RunTurnAsync(setup, id, "question", runtime);
+
+        Assert.Equal(ConversationStatus.Succeeded, result.Status);
+        Assert.Equal("model", Assert.Single(runtime.Requests).Agent.Model);
+    }
+
+    [PostgresFact]
+    public async Task Revoked_membership_during_the_run_prevents_persistence()
+    {
+        var (setup, id) = await StartAsync();
+        var runtime = new ScriptedRuntime
+        {
+            OnRun = async (_, _) =>
+            {
+                await database.ExecuteAsync(
+                    $"DELETE FROM project_members WHERE project_id = '{setup.ProjectId}' "
+                    + $"AND user_id = '{setup.MemberId}'");
+                return "answer";
+            }
+        };
+
+        var result = await RunTurnAsync(setup, id, "question", runtime);
+
+        Assert.Equal(ConversationStatus.NotFound, result.Status);
+        Assert.Empty(await ReadMessagesAsync(id));
+        Assert.False(await HasActiveTurnAsync(id));
+    }
+
+    private async Task<(ConversationSeed Setup, Guid Id)> StartAsync()
+    {
+        var setup = await ConversationSeeding.SeedAsync(database);
+        await using var scope = database.Services.CreateAsyncScope();
+        var created = await new CreateConversationHandler(
+            scope.ServiceProvider.GetRequiredService<IConversationRepository>(),
+            scope.ServiceProvider.GetRequiredService<IProjectAgentRepository>(),
+            scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
+            new TestApplicationContext(setup.MemberId, setup.ProjectId))
+            .Handle(new CreateConversationCommand(setup.AgentId), CancellationToken.None);
+
+        return (setup, created.ConversationId!.Value);
+    }
+
+    private async Task<RunConversationTurnResult> RunTurnAsync(
+        ConversationSeed setup,
+        Guid conversationId,
+        string prompt,
+        ScriptedRuntime runtime,
+        CancellationToken token = default)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var handler = new RunConversationTurnHandler(
+            services.GetRequiredService<IConversationRepository>(),
+            services.GetRequiredService<IProjectAgentRepository>(),
+            services.GetRequiredService<IAgentRepository>(),
+            services.GetRequiredService<IUserRepository>(),
+            services.GetRequiredService<IProjectRepository>(),
+            new AuthorizedToolProvider(services.GetRequiredService<IToolRepository>(), []),
+            runtime,
+            services.GetRequiredService<IUnitOfWork>(),
+            new TestApplicationContext(setup.MemberId, setup.ProjectId));
+
+        return await handler.Handle(new RunConversationTurnCommand(setup.AgentId, conversationId, prompt), token);
+    }
+
+    private async Task<IReadOnlyList<ConversationMessage>> ReadMessagesAsync(Guid conversationId)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+        return await context.ConversationMessages
+            .AsNoTracking()
+            .Where(m => m.ConversationId == conversationId)
+            .OrderBy(m => m.Sequence)
+            .ToListAsync();
+    }
+
+    private async Task<bool> HasActiveTurnAsync(Guid conversationId)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+        return await context.Conversations
+            .AsNoTracking()
+            .AnyAsync(c => c.Id == conversationId && EF.Property<Guid?>(c, "ActiveTurnId") != null);
+    }
+
+    private sealed class ScriptedRuntime : IAgentRunner
+    {
+        public List<AgentRunRequest> Requests { get; } = [];
+        public Func<AgentRunRequest, CancellationToken, Task<string>> OnRun { get; set; } =
+            (_, _) => Task.FromResult("assistant reply");
+
+        public async Task<AgentRunResponse> RunAsync(
+            AgentRunRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            return new AgentRunResponse(await OnRun(request, cancellationToken));
+        }
+
+        public Task<AgentRunResponse<T>> RunAsync<T>(
+            AgentRunRequest request,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+}
