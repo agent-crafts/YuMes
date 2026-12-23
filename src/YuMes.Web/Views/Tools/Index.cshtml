@@ -54,6 +54,7 @@
                                 <p class="studio-card-role">@(tool.Type == YuMes.Domain.Enums.ToolType.Mcp ? "MCP" : "Native") Tool@(selected is null ? "" : $" · {selected.Name}")</p>
                             </div>
                         </div>
+                        <span class="studio-pill" data-status="@tool.Status">@(tool.Status == YuMes.Domain.Enums.ToolStatus.Active ? "Active" : "Inactive")</span>
                         <div class="studio-card-footer">
                             @if (owner || project is not null) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentCount</span> }
                         </div>

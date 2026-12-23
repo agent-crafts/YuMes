@@ -99,6 +99,7 @@
                                     <p class="studio-card-role">@tool.RemoteName</p>
                                 </div>
                             </div>
+                            <span class="studio-pill" data-status="@(detail.IsActive ? "Active" : "Disabled")">@(detail.IsActive ? "Active" : "Inactive")</span>
                             <div class="studio-card-footer">
                                 <div class="mcp-card-badges">
                                     <span class="studio-model-badge" title="Agents assigned to this tool in the workspace catalog">Agents: @detail.Permissions.Select(p => p.AgentId).Distinct().Count()</span>
