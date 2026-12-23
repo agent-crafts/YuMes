@@ -38,7 +38,8 @@ public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools,
                 integrationId = remote.McpServerId;
                 integrationName = (await servers.GetByIdAsync(remote.McpServerId, token))?.Name;
                 if (project is not null)
-                    canManageStatus = (await integrations.GetAsync(project.Id, remote.McpServerId, token))?.IsEnabled == true;
+                    canManageStatus = statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled) == ToolStatus.Active ||
+                        (await integrations.GetAsync(project.Id, remote.McpServerId, token))?.IsEnabled == true;
             }
         }
         var agentToolCounts = query.IsOwner && project is not null
