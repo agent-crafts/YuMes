@@ -1,0 +1,240 @@
+using YuMes.Application.Conversations.Commands;
+using YuMes.Application.Conversations.Queries;
+using YuMes.Domain.Entities;
+using YuMes.Domain.Enums;
+using YuMes.Domain.Queries;
+using YuMes.Domain.Repositories;
+using YuMes.Domain.Services;
+
+namespace YuMes.Application.Tests.Conversations;
+
+/// <summary>
+/// In-memory project, membership, agent and conversation state. Authorization is evaluated from this live state on
+/// every call, like the real repositories, so tests can revoke access after a conversation exists.
+/// </summary>
+internal sealed class ConversationWorld
+{
+    private readonly Dictionary<Guid, User> users = [];
+    private readonly HashSet<(Guid ProjectId, Guid UserId)> members = [];
+    private readonly List<ProjectAgent> assignments = [];
+
+    public ConversationWorld()
+    {
+        ProjectId = Guid.NewGuid();
+        Context = new WorldContext { ProjectId = ProjectId };
+    }
+
+    public Guid ProjectId { get; }
+    public WorldContext Context { get; }
+    public List<Conversation> Stored { get; } = [];
+    public int Commits { get; private set; }
+    public List<CancellationToken> ObservedTokens { get; } = [];
+
+    public User AddUser() => Register(User.CreateMember(NewSubject(), NewEmail()));
+
+    public User AddOwner() => Register(User.CreateOwner(NewSubject(), NewEmail()));
+
+    public User AddMember()
+    {
+        var user = AddUser();
+        members.Add((ProjectId, user.Id));
+        return user;
+    }
+
+    public void RemoveMember(User user) => members.Remove((ProjectId, user.Id));
+
+    public Guid AddProject(User member)
+    {
+        var projectId = Guid.NewGuid();
+        members.Add((projectId, member.Id));
+        return projectId;
+    }
+
+    public void SignIn(User user) => Context.UserId = user.Id;
+
+    public Agent AddAgent(bool initializeVersion = true) => AddAgent(ProjectId, null, initializeVersion);
+
+    public Agent AddAgent(Guid projectId, Agent existing) => AddAgent(projectId, existing, true);
+
+    public ProjectAgent Assignment(Agent agent) =>
+        assignments.Single(a => a.ProjectId == ProjectId && a.AgentId == agent.Id);
+
+    public ProjectAgentVersion ActiveVersion(Agent agent) =>
+        Assignment(agent).Versions.Single(v => v.Status == AgentVersionStatus.Active);
+
+    public async Task<CreateConversationResult> Create(Guid agentId, CancellationToken token = default) =>
+        await new CreateConversationHandler(
+            new WorldConversations(this),
+            new WorldProjectAgents(this),
+            new WorldUnitOfWork(this),
+            Context).Handle(new CreateConversationCommand(agentId), token);
+
+    public async Task<GetConversationResult> Get(
+        Guid agentId,
+        Guid conversationId,
+        CancellationToken token = default) =>
+        await new GetConversationHandler(new WorldConversations(this), new WorldProjectAgents(this), Context)
+            .Handle(new GetConversationQuery(agentId, conversationId), token);
+
+    public async Task<ListConversationsResult> List(
+        Guid agentId,
+        int skip = 0,
+        int take = 20,
+        CancellationToken token = default) =>
+        await new ListConversationsHandler(new WorldConversations(this), new WorldProjectAgents(this), Context)
+            .Handle(new ListConversationsQuery(agentId, skip, take), token);
+
+    private static string NewSubject() => $"subject-{Guid.NewGuid():N}";
+
+    private static string NewEmail() => $"{Guid.NewGuid():N}@example.test";
+
+    private User Register(User user)
+    {
+        users[user.Id] = user;
+        return user;
+    }
+
+    private Agent AddAgent(Guid projectId, Agent? existing, bool initializeVersion)
+    {
+        var agent = existing ?? Agent.Create($"Agent {Guid.NewGuid():N}", null, Guid.NewGuid());
+        var source = agent.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
+
+        if (source is null)
+        {
+            source = agent.AddDraft("Base instructions", "model", 0.2m);
+            agent.Activate(source);
+        }
+
+        var assignment = ProjectAgent.Create(projectId, agent.Id);
+
+        if (initializeVersion)
+        {
+            assignment.InitializeVersion(source);
+        }
+
+        assignment.Enable();
+        assignments.Add(assignment);
+        return agent;
+    }
+
+    internal sealed class WorldContext : IApplicationContext
+    {
+        public Guid? UserId { get; set; }
+        public Guid? ProjectId { get; set; }
+    }
+
+    private sealed class WorldProjectAgents(ConversationWorld world) : IProjectAgentRepository
+    {
+        public Task<bool> IsEnabledForUserAsync(Guid projectId, Guid agentId, Guid userId, CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+            var assignment = world.assignments.SingleOrDefault(a => a.ProjectId == projectId && a.AgentId == agentId);
+            var allowed = assignment is { Status: AgentStatus.Active }
+                && world.users.TryGetValue(userId, out var user)
+                && user.IsActive
+                && (user.Role == UserRole.Owner || world.members.Contains((projectId, userId)));
+            return Task.FromResult(allowed);
+        }
+
+        public Task<ProjectAgent?> GetTrackedAsync(Guid projectId, Guid agentId, CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+            return Task.FromResult(
+                world.assignments.SingleOrDefault(a => a.ProjectId == projectId && a.AgentId == agentId));
+        }
+
+        public Task<IReadOnlyDictionary<Guid, AgentStatus>> ListStatusesAsync(
+            Guid projectId,
+            CancellationToken token) =>
+            throw new NotSupportedException();
+
+        public Task<AgentStatus> GetStatusAsync(Guid projectId, Guid agentId, CancellationToken token) =>
+            throw new NotSupportedException();
+
+        public void Add(ProjectAgent agent) => throw new NotSupportedException();
+    }
+
+    private sealed class WorldConversations(ConversationWorld world) : IConversationRepository
+    {
+        public void Add(Conversation conversation) => world.Stored.Add(conversation);
+
+        public Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
+            GetTrackedAsync(ownerUserId, conversationId, token);
+
+        public Task<Conversation?> GetTrackedAsync(Guid ownerUserId, Guid conversationId, CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+            return Task.FromResult(
+                world.Stored.SingleOrDefault(c => c.Id == conversationId && c.OwnerUserId == ownerUserId));
+        }
+
+        public Task<IReadOnlyList<ConversationSummary>> ListByOwnerAsync(
+            Guid ownerUserId,
+            int skip,
+            int take,
+            CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<ConversationSummary>>(
+                Summaries(world.Stored.Where(c => c.OwnerUserId == ownerUserId), skip, take));
+
+        public Task<IReadOnlyList<ConversationSummary>> ListByProjectAgentAsync(
+            Guid ownerUserId,
+            Guid projectAgentId,
+            int skip,
+            int take,
+            CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+            var versionIds = world.assignments
+                .Where(a => a.Id == projectAgentId)
+                .SelectMany(a => a.Versions)
+                .Select(v => v.Id)
+                .ToHashSet();
+            var matching = world.Stored
+                .Where(c => c.OwnerUserId == ownerUserId && versionIds.Contains(c.ProjectAgentVersionId));
+
+            return Task.FromResult<IReadOnlyList<ConversationSummary>>(Summaries(matching, skip, take));
+        }
+
+        private static List<ConversationSummary> Summaries(
+            IEnumerable<Conversation> conversations,
+            int skip,
+            int take) =>
+            conversations
+                .OrderByDescending(c => c.CreatedAtUtc)
+                .Skip(skip)
+                .Take(take)
+                .Select(c => new ConversationSummary(
+                    c.Id,
+                    c.ProjectAgentVersionId,
+                    c.Messages.Count,
+                    c.CreatedAtUtc,
+                    c.UpdatedAtUtc))
+                .ToList();
+    }
+
+    private sealed class WorldUnitOfWork(ConversationWorld world) : IUnitOfWork
+    {
+        public Task<int> SaveChangesAsync(CancellationToken token = default)
+        {
+            world.Commits++;
+            return Task.FromResult(1);
+        }
+
+        public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+            Func<CancellationToken, Task<TResult>> operation,
+            Func<TResult, bool> succeeded,
+            Func<PersistenceFailure, TResult> onFailure,
+            CancellationToken token = default)
+        {
+            var staged = world.Stored.Count;
+            var result = await operation(token);
+
+            if (!succeeded(result))
+            {
+                world.Stored.RemoveRange(staged, world.Stored.Count - staged);
+            }
+
+            return result;
+        }
+    }
+}
