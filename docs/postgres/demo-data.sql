@@ -46,6 +46,16 @@ FROM (VALUES
 ) data(n, name, description)
 ON CONFLICT DO NOTHING;
 
+-- Seed the membership corresponding to each demo project's assigned manager.
+INSERT INTO project_members (id, project_id, user_id, role, created_at_utc)
+SELECT md5('yumes-workspace-project-member-' || p.id::text || '-' || p.project_manager_id::text)::uuid,
+       p.id, p.project_manager_id, 2, now()
+FROM projects p
+JOIN users u ON u.id = p.project_manager_id AND u.is_active
+WHERE p.id IN (SELECT md5('yumes-workspace-project-' || n)::uuid FROM generate_series(1,6) n)
+  AND u.id IN (SELECT md5('yumes-workspace-user-' || n)::uuid FROM unnest(ARRAY[1,6,11]) n)
+ON CONFLICT DO NOTHING;
+
 -- Project integrations: authenticated servers remain disabled until credentials are configured.
 INSERT INTO project_mcp_servers (id, project_id, mcp_server_id, is_enabled, settings, created_at_utc)
 SELECT md5('yumes-demo-project-mcp-' || mapping.n || '-' || mapping.server)::uuid,

@@ -93,8 +93,8 @@ internal sealed class ProjectRepository(YuMesDbContext context) : GenericReposit
         {
             if (project.ProjectManagerId is Guid previous)
             {
-                var former = await context.ProjectMembers.SingleAsync(m => m.ProjectId == projectId && m.UserId == previous, token);
-                former.SetRole(UserRole.User);
+                var former = await context.ProjectMembers.SingleOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == previous, token);
+                former?.SetRole(UserRole.User);
             }
             project.AssignProjectManager(userId);
         }
