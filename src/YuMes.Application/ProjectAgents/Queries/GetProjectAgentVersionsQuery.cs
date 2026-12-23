@@ -9,16 +9,30 @@ namespace YuMes.Application.ProjectAgents.Queries;
 
 public sealed record GetProjectAgentVersionsQuery(Guid ProjectId, Guid AgentId) : IQuery<AgentDetails?>;
 
-public sealed class GetProjectAgentVersionsHandler(IProjectAgentRepository assignments, IAgentRepository agents,
-    IUserRepository users, IProjectRepository projects, IApplicationContext context, IDisciplineRepository disciplines)
+public sealed class GetProjectAgentVersionsHandler(
+    IProjectAgentRepository assignments,
+    IAgentRepository agents,
+    IUserRepository users,
+    IProjectRepository projects,
+    IApplicationContext context,
+    IDisciplineRepository disciplines)
     : IQueryHandler<GetProjectAgentVersionsQuery, AgentDetails?>
 {
     public async ValueTask<AgentDetails?> Handle(GetProjectAgentVersionsQuery query, CancellationToken token)
     {
-        if (!await ProjectVersionAccess.CanManageAsync(query.ProjectId, context, users, projects, token)) return null;
+        if (!await ProjectVersionAccess.CanManageAsync(query.ProjectId, context, users, projects, token))
+        {
+            return null;
+        }
+
         var agent = await agents.GetIdentityByIdAsync(query.AgentId, token);
         var project = await projects.GetByIdAsync(query.ProjectId, token);
-        if (agent is null || project is null) return null;
+
+        if (agent is null || project is null)
+        {
+            return null;
+        }
+
         var assignment = await assignments.GetTrackedAsync(query.ProjectId, query.AgentId, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
         var versions = assignment?.Versions.OrderByDescending(v => v.VersionNumber)
