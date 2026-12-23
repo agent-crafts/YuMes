@@ -21,7 +21,6 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IAgentRepository, AgentRepository>();
         services.AddScoped<IToolRepository, ToolRepository>();
-        services.AddScoped<IProjectToolRepository, ProjectToolRepository>();
         services.AddScoped<IProjectAgentRepository, ProjectAgentRepository>();
         services.AddScoped<IMcpServerRepository, McpServerRepository>();
         services.AddScoped<IMcpToolRepository, McpToolRepository>();

@@ -31,8 +31,7 @@ public sealed class GetIntegrationProfileHandler(ISender sender, IApplicationCon
         var sync = McpToolSyncAvailability.Evaluate(server, project?.Id, application.ProjectId, integration, query.IsOwner);
         if (!query.IsOwner && project is null) return new(server, null, null, null, null, null, sync);
         var catalog = await sender.Send(new ListMcpServerToolsQuery(server.Id), token);
-        var statuses = project is null ? new Dictionary<Guid, ToolStatus>()
-            : await sender.Send(new ListProjectToolStatusesQuery(project.Id, query.IsOwner), token);
+        var statuses = catalog.ToDictionary(row => row.Detail.Id, row => row.Detail.IsActive ? ToolStatus.Active : ToolStatus.Disabled);
         return new(server, project, integration, catalog.Select(row => row.RemoteTool).ToArray(),
             catalog.Select(row => row.Detail).ToArray(), statuses, sync);
     }
