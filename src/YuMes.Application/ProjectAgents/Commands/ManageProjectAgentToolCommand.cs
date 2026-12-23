@@ -29,6 +29,7 @@ public sealed class ManageProjectAgentToolHandler(
     IProjectAgentRepository projectAgents,
     IToolRepository tools,
     IMcpToolRepository remoteTools,
+    IMcpServerRepository servers,
     IProjectMcpServerRepository integrations,
     IUnitOfWork work)
     : ICommandHandler<ManageProjectAgentToolCommand, ToolManagementResult>
@@ -109,6 +110,13 @@ public sealed class ManageProjectAgentToolHandler(
                     if (remote is null)
                     {
                         return ToolManagementResult.NotFound;
+                    }
+
+                    var server = await servers.GetByIdAsync(remote.McpServerId, ct);
+
+                    if (server is null || !server.IsActive)
+                    {
+                        return ToolManagementResult.Invalid;
                     }
 
                     var integration = await integrations.GetAsync(command.ProjectId, remote.McpServerId, ct);

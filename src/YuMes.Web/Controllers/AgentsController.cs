@@ -176,6 +176,11 @@ public sealed class AgentsController(ISender sender) : Controller
     [HttpPost("{id:guid}/tools/assign")]
     public async Task<IActionResult> AssignTools(Guid id, [FromForm] Guid[] toolIds, CancellationToken token)
     {
+        if (IsProjectProfile)
+        {
+            return BadRequest("Catalog assignments must be managed from the catalog profile.");
+        }
+
         if (!ModelState.IsValid)
         {
             return BadRequest();
@@ -206,6 +211,11 @@ public sealed class AgentsController(ISender sender) : Controller
         [FromForm] string? confirmationName,
         CancellationToken token)
     {
+        if (IsProjectProfile)
+        {
+            return BadRequest("Catalog assignments must be managed from the catalog profile.");
+        }
+
         if (!ModelState.IsValid)
         {
             return BadRequest();
