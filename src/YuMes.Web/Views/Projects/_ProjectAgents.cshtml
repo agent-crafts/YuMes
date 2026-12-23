@@ -39,7 +39,6 @@
                 <div class="studio-card-footer">
                     <div class="mcp-card-badges">
                     <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
-                    <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version: {version}" : "Version: None")</span>
                     <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">Tools: @agent.ActiveToolCount</span>
                     </div>
                 </div>
