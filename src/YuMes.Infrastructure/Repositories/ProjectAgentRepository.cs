@@ -13,7 +13,7 @@ internal sealed class ProjectAgentRepository(YuMesDbContext context) : IProjectA
             .ToDictionaryAsync(x => x.AgentId, x => x.Status, token);
 
     public Task<ProjectAgent?> GetTrackedAsync(Guid projectId, Guid agentId, CancellationToken token) =>
-        context.ProjectAgents.SingleOrDefaultAsync(x => x.ProjectId == projectId && x.AgentId == agentId, token);
+        context.ProjectAgents.Include(x => x.Versions).SingleOrDefaultAsync(x => x.ProjectId == projectId && x.AgentId == agentId, token);
 
     public async Task<AgentStatus> GetStatusAsync(Guid projectId, Guid agentId, CancellationToken token) =>
         await context.ProjectAgents.AsNoTracking()
