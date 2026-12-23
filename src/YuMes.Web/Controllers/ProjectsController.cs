@@ -59,7 +59,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
         assignMembers = assignMembers && canManage;
         var item = await project.HandleAsync(id, token);
         if (item is null) return NotFound();
-        var assigned = await members.HandleAsync(id, token);
+        var assigned = canManage ? await members.HandleAsync(id, token) : Array.Empty<ProjectMemberSummary>();
         var candidates = canManage
             ? await users.HandleAsync(search.Trim(), UserSort.Account, false, page, token, unassignedToProjectId: id)
             : null;
