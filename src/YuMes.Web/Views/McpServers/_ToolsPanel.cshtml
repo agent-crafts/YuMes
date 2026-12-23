@@ -1,21 +1,16 @@
 @model YuMes.Domain.Entities.McpServer
 @{
     var projectId = ViewData["SelectedProjectId"] as Guid?;
-    var project = ViewData["ToolProject"] as YuMes.Domain.Entities.Project;
-    var integration = ViewData["SelectedProjectIntegration"] as YuMes.Domain.Repositories.ProjectMcpServerItem;
-    var canManageStatus = projectId.HasValue && integration?.IsEnabled == true;
     var owner = User.IsInRole("Owner");
     var sync = ViewData["ToolSyncAvailability"] as YuMes.Application.McpServers.Models.McpToolSyncAvailability;
     var canSync = sync?.CanSync == true;
-    var statuses = ViewData["ProjectToolStatuses"] as IReadOnlyDictionary<Guid, YuMes.Domain.Enums.ToolStatus>
-        ?? new Dictionary<Guid, YuMes.Domain.Enums.ToolStatus>();
     var details = ((IReadOnlyList<YuMes.Domain.Entities.Tool>)ViewData["ToolDetails"]!).ToDictionary(t => t.Id);
     var tools = (IReadOnlyList<YuMes.Domain.Entities.McpTool>)ViewData["RemoteTools"]!;
 }
 <section class="panel studio-profile-panel studio-roster" data-mcp-tools-panel>
             <div class="studio-profile-panel-heading">
                 <div class="studio-profile-heading-copy"><h2>Tools</h2>
-                    <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Manage tool availability for {project.Name}. Changes do not affect other projects.")</p>
+                    <p class="studio-profile-description">Manage registered MCP tools. Configure execution availability in each project agent’s Tools tab.</p>
                 </div>
                 @if (owner)
                 {
@@ -25,10 +20,6 @@
                 }
             </div>
             
-            @if (project is not null && !canManageStatus)
-            {
-                <p>Enable the integration for this project to change tool availability.</p>
-            }
             @if (owner && !canSync)
             {
                 <p id="mcp-sync-reason" class="studio-profile-description">
@@ -100,8 +91,6 @@
                     @foreach (var tool in tools)
                     {
                         if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
-                        var status = statuses.GetValueOrDefault(tool.ToolId, YuMes.Domain.Enums.ToolStatus.Disabled);
-                        var statusAction = status == YuMes.Domain.Enums.ToolStatus.Disabled ? "Enable" : "Disable";
                         <li class="panel studio-agent-card mcp-server-card">
                             <div class="studio-person">
                                 <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
@@ -110,19 +99,11 @@
                                     <p class="studio-card-role">@tool.RemoteName</p>
                                 </div>
                             </div>
-                            @if (projectId.HasValue)
-                            {
-                                <span class="studio-pill" data-status="@status">@(status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
-                            }
                             <div class="studio-card-footer">
                                 <div class="mcp-card-badges">
                                     <span class="studio-model-badge" title="Agents assigned to this tool in the workspace catalog">Agents: @detail.Permissions.Select(p => p.AgentId).Distinct().Count()</span>
                                 </div>
                                 <div class="studio-card-actions">
-                                    @if (canManageStatus)
-                                    {
-                                        <button type="button" class="btn @(statusAction == "Enable" ? "outline-primary" : "outline-danger")" data-mcp-dialog-open aria-controls="status-@tool.ToolId" aria-haspopup="dialog" aria-label="@statusAction @detail.DisplayName">@statusAction</button>
-                                    }
                                     @if (owner)
                                     {
                                         <button type="button" class="btn studio-icon-button studio-danger-link" data-mcp-dialog-open aria-controls="remove-@tool.ToolId" aria-haspopup="dialog" aria-label="Delete tool" title="Delete tool">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
@@ -136,33 +117,6 @@
             @foreach (var tool in tools)
             {
                 if (!details.TryGetValue(tool.ToolId, out var detail)) { continue; }
-                var enable = statuses.GetValueOrDefault(tool.ToolId, YuMes.Domain.Enums.ToolStatus.Disabled) == YuMes.Domain.Enums.ToolStatus.Disabled;
-                var operation = enable ? "Enable" : "Disable";
-                if (canManageStatus)
-                {
-                <shared-modal id="status-@tool.ToolId" aria-labelledby="status-title-@tool.ToolId">
-                    <form class="studio-form" asp-controller="McpServers" asp-action="ToolStatus" asp-route-id="@Model.Id" asp-route-projectId="@projectId" method="post" data-mcp-submit>
-                        <input type="hidden" name="toolId" value="@tool.ToolId" />
-                        <input type="hidden" name="operation" value="@operation" />
-                        <partial name="_ModalHeading" model='new ModalModel($"status-title-{tool.ToolId}", $"{operation} {detail.DisplayName}?", "check")' />
-                        <div class="@(enable ? "studio-enable-message" : "studio-delete-message")">
-                            <p>@(enable ? "Authorized agents and users can execute this tool in the selected project, subject to existing assignments and permissions." : "This tool will no longer be available for execution in this project. Existing assignments and permissions are retained.")</p>
-                            <dl class="studio-metadata studio-confirmation-details">
-                                <div><dt>Name</dt><dd>@detail.DisplayName</dd></div>
-                                <div><dt>Project</dt><dd>@project?.Name</dd></div>
-                            </dl>
-                        </div>
-                        <div class="studio-field studio-confirmation-field">
-                            <label for="status-confirm-@tool.ToolId">Type the tool’s exact name to confirm</label>
-                            <input id="status-confirm-@tool.ToolId" name="confirmationName" maxlength="100" required autocomplete="off" spellcheck="false" data-expected-name="@detail.DisplayName" autofocus />
-                        </div>
-                        <div class="studio-footer">
-                            <button type="button" class="btn" data-mcp-dialog-close>Cancel</button>
-                            <partial name="_ActionButton" model='(ActionButtonModel.Confirm("Confirm " + operation.ToLowerInvariant(), enable ? "Enabling…" : "Disabling…") with { Variant = enable ? "primary" : "studio-danger", Disabled = true })' />
-                        </div>
-                    </form>
-                </shared-modal>
-                }
                 if (owner)
                 {
                 <shared-modal id="remove-@tool.ToolId" aria-labelledby="remove-title-@tool.ToolId">

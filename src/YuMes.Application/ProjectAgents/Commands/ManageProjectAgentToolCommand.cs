@@ -61,16 +61,16 @@ public sealed class ManageProjectAgentToolHandler(
 
                 var assignment = agent.Tools.SingleOrDefault(tool => tool.ToolId == command.ToolId);
 
+                var tool = await tools.GetByIdAsync(command.ToolId, ct);
+
                 if (command.Action != ProjectAgentToolAction.Assign)
                 {
-                    var confirmedTool = await tools.GetByIdAsync(command.ToolId, ct);
-
-                    if (confirmedTool is null)
+                    if (tool is null)
                     {
                         return ToolManagementResult.NotFound;
                     }
 
-                    if (!string.Equals(confirmedTool.DisplayName, command.ConfirmationName, StringComparison.Ordinal))
+                    if (!string.Equals(tool.DisplayName, command.ConfirmationName, StringComparison.Ordinal))
                     {
                         return ToolManagementResult.Invalid;
                     }
@@ -96,8 +96,6 @@ public sealed class ManageProjectAgentToolHandler(
                     agent.SetToolStatus(command.ToolId, false);
                     return ToolManagementResult.Saved;
                 }
-
-                var tool = await tools.GetByIdAsync(command.ToolId, ct);
 
                 if (tool is null || !tool.IsActive)
                 {

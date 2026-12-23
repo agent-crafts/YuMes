@@ -1,6 +1,7 @@
 @model YuMes.Application.Agents.Queries.AgentDetails
 @using YuMes.Application.ProjectAgents.Queries
 @using YuMes.Domain.Enums
+@using YuMes.Web.ViewModels.Shared
 @{
     var tools = ViewData["ProjectAgentTools"] as IReadOnlyList<ProjectAgentToolSummary> ?? [];
 }
@@ -29,22 +30,41 @@
                         </div>
                     </div>
                     <span class="studio-pill" data-status="@tool.Status">@(tool.IsAssigned ? (tool.Status == ToolStatus.Active ? "Enabled" : "Disabled") : "Not assigned")</span>
-                    <form asp-action="ManageProjectTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" class="studio-card-actions">
-                        <input type="hidden" name="projectId" value="@Model.ProjectId" />
-                        @if (tool.IsAssigned)
+                    @if (tool.IsAssigned)
+                    {
+                        var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
+                        <div class="studio-card-actions">
+                            <button type="button" class="btn outline-primary" data-agent-tool-remove-open aria-controls="project-tool-@operation-@tool.Id" aria-haspopup="dialog" disabled="@(operation == "Enable" && !tool.CanEnable)">@operation</button>
+                            <button type="button" class="btn outline-danger" data-agent-tool-remove-open aria-controls="project-tool-Remove-@tool.Id" aria-haspopup="dialog">Remove</button>
+                        </div>
+                        @foreach (var action in new[] { operation, "Remove" })
                         {
-                            <div class="studio-field studio-confirmation-field">
-                                <label for="project-tool-confirm-@tool.Id">Type the tool’s exact name to confirm</label>
-                                <input id="project-tool-confirm-@tool.Id" name="confirmationName" required maxlength="100" autocomplete="off" spellcheck="false" />
-                            </div>
-                            <button class="btn outline-primary" name="operation" value="@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")" disabled="@(tool.Status != ToolStatus.Active && !tool.CanEnable)">@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")</button>
-                            <button class="btn outline-danger" name="operation" value="Remove">Remove</button>
+                            var dialogId = $"project-tool-{action}-{tool.Id}";
+                            <shared-modal id="@dialogId" aria-labelledby="@($"{dialogId}-title")">
+                                <form class="studio-form" asp-action="ManageProjectTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" data-agent-save>
+                                    <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                                    <input type="hidden" name="operation" value="@action" />
+                                    <partial name="_ModalHeading" model='new ModalModel($"{dialogId}-title", $"{action} {tool.DisplayName}?", action == "Remove" ? "trash" : "check")' />
+                                    <p>This changes the assignment for @Model.Name in @Model.ProjectName only.</p>
+                                    <div class="studio-field studio-confirmation-field">
+                                        <label for="@($"{dialogId}-name")">Type the tool’s exact name to confirm</label>
+                                        <input id="@($"{dialogId}-name")" name="confirmationName" required maxlength="100" autocomplete="off" spellcheck="false" autofocus />
+                                    </div>
+                                    <modal-footer>
+                                        <button type="button" class="btn" data-agent-tool-remove-close>Cancel</button>
+                                        <partial name="_ActionButton" model='(ActionButtonModel.Confirm(action) with { Variant = action == "Enable" ? "primary" : "studio-danger" })' />
+                                    </modal-footer>
+                                </form>
+                            </shared-modal>
                         }
-                        else
-                        {
+                    }
+                    else
+                    {
+                        <form asp-action="ManageProjectTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" class="studio-card-actions">
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
                             <button class="btn outline-primary" name="operation" value="Assign">Assign</button>
-                        }
-                    </form>
+                        </form>
+                    }
                 </li>
             }
         </ul>
