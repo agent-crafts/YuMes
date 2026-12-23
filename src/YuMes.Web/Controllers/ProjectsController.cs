@@ -49,8 +49,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
     [HttpGet]
     public async Task<IActionResult> Profile(Guid id, [FromServices] GetProjectHandler project,
         [FromServices] ListProjectMembersHandler members, [FromServices] ListUsersHandler users,
-        [FromServices] ISender sender, [FromServices] IAgentRepository agentRepository,
-        [FromServices] IProjectMcpServerRepository integrationRepository, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
+        [FromServices] ISender sender, CancellationToken token, string search = "", int page = 1, bool assignMembers = false)
     {
         if (id == Guid.Empty || page < 1) return BadRequest();
         var canManage = await CanManageAsync(id, token);
@@ -65,12 +64,7 @@ public sealed class ProjectsController(IApplicationContext application, CheckPro
             : null;
         ViewData["OpenAssignMembers"] = assignMembers;
         if (!canManage)
-        {
-            var projectAgents = await agentRepository.ListForProjectAsync(id, token);
-            ViewData["ProjectAgents"] = projectAgents.Where(agent => agent.Status == AgentStatus.Active).ToArray();
-            var projectIntegrations = await integrationRepository.ListAsync(id, token);
-            return View(new ProjectProfileViewModel(item, assigned, null, projectIntegrations.Where(integration => integration.IsEnabled).ToArray()));
-        }
+            return View(new ProjectProfileViewModel(item, assigned, null, []));
         var integrations = await sender.Send(new ListProjectMcpServersQuery(id, User.IsInRole("Owner")), token);
         if (integrations is null) return NotFound();
         var agents = await sender.Send(new ListProjectAgentsQuery(id, User.IsInRole("Owner")), token);

@@ -6,7 +6,7 @@
 
     ViewData["Title"] = project.Name;
     ViewData["ShowProjectsBreadcrumb"] = true;
-    var tabs = canManage ? new[] { "Overview", "Agents", "Integrations", "Members" } : new[] { "Overview", "Agents", "Integrations" };
+    var tabs = canManage ? new[] { "Overview", "Agents", "Integrations", "Members" } : new[] { "Overview" };
     var selected = ViewData["OpenAssignMembers"] is true ? "Members" :
         tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
@@ -62,11 +62,11 @@
             </section>
             }
             </div>
+            @if (canManage)
+            {
             <div class="studio-profile-stack" data-project-profile-panel="agents" hidden="@(selected != "Agents")">
                 <partial name="_ProjectAgents" model="@(ViewData["ProjectAgents"] as IReadOnlyList<YuMes.Domain.Repositories.ProjectAgentSummary> ?? Array.Empty<YuMes.Domain.Repositories.ProjectAgentSummary>())" />
             </div>
-            @if (canManage)
-            {
             <div class="studio-profile-stack" data-project-profile-panel="members" hidden="@(selected != "Members")">
     <section class="panel studio-profile-panel studio-roster" aria-labelledby="assigned-heading">
         <div class="studio-profile-panel-heading"><div class="studio-profile-heading-copy"><h2 id="assigned-heading">Assigned members</h2><p class="studio-profile-description">Workspace members assigned to this project.</p></div><div class="studio-row-actions">@if (canManage) { <button class="btn primary studio-icon-button" type="button" data-project-dialog="project-assign" aria-label="Assign members" title="Assign members" aria-haspopup="dialog" aria-controls="project-assign">@await Html.PartialAsync("_SidebarIcon", "plus")</button> }</div></div>
@@ -109,7 +109,6 @@
         }
     </section>
             </div>
-            }
             <div class="studio-profile-stack" data-project-profile-panel="integrations" hidden="@(selected != "Integrations")">
                 <section class="panel studio-profile-panel project-integration-roster" aria-labelledby="project-integrations-heading">
                     <h2 id="project-integrations-heading">Integrations</h2>
@@ -117,6 +116,7 @@
                     <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.Integrations.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
                 </section>
             </div>
+            }
         </div>
     </profile-layout>
     @if (canManage)
