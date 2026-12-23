@@ -1,5 +1,6 @@
 using Mediator;
-using YuMes.Application.ProjectMcpServers.Helpers;
+using YuMes.Application.ProjectAgents.Helpers;
+using YuMes.Domain.Services;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Enums;
@@ -9,7 +10,7 @@ namespace YuMes.Application.ProjectAgents.Commands;
 
 public sealed record SetProjectAgentStatusCommand(Guid ProjectId, Guid AgentId, AgentStatus Status, string? ConfirmationName, bool IsOwner) : ICommand<AgentSaveResult>;
 
-public sealed class SetProjectAgentStatusHandler(ProjectMcpAccess access, IAgentRepository agents,
+public sealed class SetProjectAgentStatusHandler(IApplicationContext context, IUserRepository users, IProjectRepository projects, IAgentRepository agents,
     IProjectAgentRepository projectAgents, IUnitOfWork work) : ICommandHandler<SetProjectAgentStatusCommand, AgentSaveResult>
 {
     public async ValueTask<AgentSaveResult> Handle(SetProjectAgentStatusCommand command, CancellationToken token)
@@ -17,7 +18,7 @@ public sealed class SetProjectAgentStatusHandler(ProjectMcpAccess access, IAgent
         if (!Enum.IsDefined(command.Status)) return AgentSaveResult.InvalidTransition;
         return await work.ExecuteAsync(async ct =>
         {
-            if (await access.GetAsync(command.ProjectId, command.IsOwner, ct) is null)
+            if (!await ProjectVersionAccess.CanManageAsync(command.ProjectId, context, users, projects, ct))
                 return AgentSaveResult.NotFound;
             var agent = await agents.GetByIdAsync(command.AgentId, ct);
             if (agent is null) return AgentSaveResult.NotFound;

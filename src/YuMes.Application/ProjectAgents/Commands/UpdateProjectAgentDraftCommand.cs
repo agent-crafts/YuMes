@@ -13,6 +13,7 @@ public sealed class UpdateProjectAgentDraftHandler(IProjectAgentRepository assig
 {
     public async ValueTask<AgentSaveResult> Handle(UpdateProjectAgentDraftCommand command, CancellationToken token) => await work.ExecuteAsync(async ct =>
     {
+        if (!ProjectVersionValidation.IsValid(command.Instructions, command.Model, command.Temperature)) return AgentSaveResult.InvalidTransition;
         if (!await ProjectVersionAccess.CanManageAsync(command.ProjectId, context, users, projects, ct)) return AgentSaveResult.NotFound;
         var agent = await agents.GetIdentityByIdAsync(command.AgentId, ct);
         var assignment = await assignments.GetTrackedAsync(command.ProjectId, command.AgentId, ct);
