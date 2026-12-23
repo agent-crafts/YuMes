@@ -30,7 +30,7 @@ public sealed class AgentsController(ISender sender) : Controller
         await sender.Send(new GetProjectAgentScopeQuery(null, IsOwner), token);
 
     private async Task<Project?> GetVersionProjectAsync(CancellationToken token) =>
-        IsOwner ? null : await GetScopeAsync(token);
+        await GetScopeAsync(token);
 
     private async Task<AgentDetails?> GetVersionScopeAsync(Guid id, CancellationToken token)
     {
