@@ -10,7 +10,7 @@
     ViewData["Title"] = tool.DisplayName;
     ViewData["ShowToolsBreadcrumb"] = true;
     var disabled = tool.Status == YuMes.Domain.Enums.ToolStatus.Disabled;
-    var statusAction = disabled ? "Enable" : "Disable";
+    
     var tabs = owner ? new[] { "Overview", "Manage Agents", "Manage Permissions", "Schema", "About" } : new[] { "Overview", "Manage Agents", "Schema", "About" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab.Replace(' ', '-'), Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
@@ -38,7 +38,7 @@
     {
     <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
-    @if (disabled) { <p class="studio-notice studio-warning">@(project is null ? "Select a project to use this tool." : "This tool is disabled in the selected project.")</p> }
+    @if (disabled) { <p class="studio-notice studio-warning">This catalog tool is inactive.</p> }
 
     <profile-layout data-profile-tabs>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Manage Agents" ? "Agents" : tab == "Manage Permissions" ? "Permissions" : tab, tab switch { "Overview" => "overview", "Manage Agents" => "agents", "Manage Permissions" => "shield-check", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
@@ -59,15 +59,7 @@
                     <div class="mcp-management-grid">
                     <section class="panel studio-profile-panel">
                         <h2>Tool availability</h2>
-                        <p>@(Model.CanManageStatus
-                            ? (disabled ? "This tool is disabled for the selected project. Enable it to make it available to authorized agents and users." : "This tool is enabled for the selected project. Disable it to prevent execution while retaining assignments and permissions.")
-                            : (project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability."))</p>
-                        @if (Model.CanManageStatus)
-                        {
-                            <div class="mcp-management-actions">
-                                <button type="button" class="btn @(disabled ? "outline-primary" : "outline-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction Tool</button>
-                            </div>
-                        }
+                        <p>Manage availability through each project agent's Tools tab. MCP tools also require an enabled project integration.</p>
                     </section>
                     @if (owner)
                     {
@@ -175,7 +167,7 @@
                     </dl>
                 </section>
             </div>
-            @foreach (var operation in new[] { statusAction, "Delete" }.Where(action => action == "Delete" ? owner : Model.CanManageStatus))
+            @foreach (var operation in new[] { "Delete" }.Where(action => owner))
             {
                 <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
             }

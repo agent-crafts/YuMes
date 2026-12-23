@@ -130,10 +130,6 @@
                                     <div class="studio-card-footer">
                                         @if (User.IsInRole("Owner")) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span> }
                                         <div class="studio-card-actions">
-                                            @if (tool.CanManageStatus && false)
-                                            {
-                                                <button type="button" class="btn @(tool.Status == ToolStatus.Active ? "outline-danger" : "outline-primary")" data-agent-tool-remove-open aria-controls="status-agent-tool-@tool.Id" aria-haspopup="dialog">@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")</button>
-                                            }
                                             @if (User.IsInRole("Owner")) {
                                             <button type="button" class="btn studio-icon-button studio-danger-link" data-agent-tool-remove-open aria-controls="remove-agent-tool-@tool.Id" aria-haspopup="dialog" aria-label="Remove tool assignment" title="Remove tool assignment">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
                                             }
@@ -143,26 +139,6 @@
                             </li>
                         }
                     </ul>
-                    @foreach (var tool in assignedTools.Where(t => t.CanManageStatus && false))
-                    {
-                        var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
-                        <shared-modal id="status-agent-tool-@tool.Id" aria-labelledby="status-agent-tool-title-@tool.Id">
-                            <form class="studio-form" asp-action="SetToolStatus" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-toolId="@tool.Id" method="post" data-agent-save>
-                                <input type="hidden" name="projectId" value="@Model.ProjectId" />
-                                <input type="hidden" name="operation" value="@operation" />
-                                <partial name="_ModalHeading" model='new ModalModel($"status-agent-tool-title-{tool.Id}", $"{operation} {tool.DisplayName}?", "check")' />
-                                <p>This changes tool availability for all agents in @Model.ProjectName. Existing assignments and permissions are retained.</p>
-                                <div class="studio-field studio-confirmation-field">
-                                    <label for="status-agent-tool-name-@tool.Id">Type the tool’s exact name to confirm</label>
-                                    <input id="status-agent-tool-name-@tool.Id" name="confirmationName" required maxlength="100" autocomplete="off" spellcheck="false" autofocus />
-                                </div>
-                                <modal-footer>
-                                    <button type="button" class="btn" data-agent-tool-remove-close>Cancel</button>
-                                    <partial name="_ActionButton" model='(ActionButtonModel.Confirm(operation) with { Variant = operation == "Enable" ? "primary" : "studio-danger" })' />
-                                </modal-footer>
-                            </form>
-                        </shared-modal>
-                    }
                     @if (User.IsInRole("Owner"))
                     {
                         @foreach (var tool in assignedTools)
