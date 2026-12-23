@@ -31,8 +31,9 @@ internal sealed class AgentRepository(YuMesDbContext context) : GenericRepositor
                     .Where(v => v.Status == AgentVersionStatus.Active)
                     .Select(v => (int?)v.VersionNumber)
                     .FirstOrDefault(),
-                context.Tools.Count(t => t.Permissions.Any(p => p.AgentId == a.Id)
-                    && context.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
+                context.Tools.Count(t => context.ProjectAgents.Any(p => p.ProjectId == projectId
+                    && p.AgentId == a.Id
+                    && p.Tools.Any(assignment => assignment.ToolId == t.Id && assignment.Status == ToolStatus.Active))
                     && (t.Type == ToolType.Native || (t.Type == ToolType.Mcp
                         && context.Set<McpTool>().Any(m => m.ToolId == t.Id
                             && context.Set<McpServer>().Any(s => s.Id == m.McpServerId && s.IsActive)
