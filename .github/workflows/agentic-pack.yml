@@ -70,6 +70,7 @@ jobs:
           cat > Program.cs <<'CS'
           using Microsoft.Extensions.DependencyInjection;
           using YuMes.Agentic;
+          using YuMes.Agentic.Context;
           using YuMes.Agentic.Core;
           using YuMes.Agentic.Mcp;
           using YuMes.Agentic.Mcp.Authentication;
@@ -85,9 +86,10 @@ jobs:
           _ = scope.ServiceProvider.GetRequiredService<IToolSchemaProvider<FunctionDefinition>>();
           _ = scope.ServiceProvider.GetRequiredService<IToolMiddleware>();
           _ = typeof(IMcpCredentialProvider);
+          _ = new AgentContext { Items = [new ContextItem("Project", "Smoke test")] };
           var expectedContractNamespaces = new[]
           {
-              "YuMes.Agentic.Core", "YuMes.Agentic.Tools", "YuMes.Agentic.Mcp",
+              "YuMes.Agentic.Context", "YuMes.Agentic.Core", "YuMes.Agentic.Tools", "YuMes.Agentic.Mcp",
               "YuMes.Agentic.Mcp.Authentication", "YuMes.Agentic.Middleware"
           };
           var actualContractNamespaces = typeof(IAgentRunner).Assembly.GetExportedTypes()
