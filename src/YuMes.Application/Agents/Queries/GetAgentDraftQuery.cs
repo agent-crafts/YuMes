@@ -1,4 +1,5 @@
 using Mediator;
+using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.Agents.Enums;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -8,7 +9,7 @@ using YuMes.Domain.Services;
 namespace YuMes.Application.Agents.Queries;
 
 public sealed record GetAgentDraftQuery(Guid AgentId, Guid? VersionId, Guid? SourceVersionId,
-    bool Redisplay = false) : IQuery<AgentDraftResult>;
+    bool Redisplay = false, Guid? ProjectId = null) : IQuery<AgentDraftResult>;
 
 public sealed record AgentDraftResult(AgentSelectionStatus Status, AgentDetails? Agent = null,
     AgentVersionDetails? Source = null, string Instructions = "", string Model = "",
@@ -22,7 +23,9 @@ public sealed class GetAgentDraftHandler(ISender sender, IConfigService config)
         if (query.VersionId.HasValue && query.SourceVersionId.HasValue)
             return new(AgentSelectionStatus.InvalidSelection);
 
-        var agent = await sender.Send(new GetAgentQuery(query.AgentId), token);
+        var agent = query.ProjectId is Guid projectId
+            ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token)
+            : await sender.Send(new GetAgentQuery(query.AgentId), token);
         if (agent is null) return new(AgentSelectionStatus.NotFound);
         var selectedId = query.VersionId ?? query.SourceVersionId;
         var version = selectedId.HasValue ? agent.Versions.SingleOrDefault(v => v.Id == selectedId) : null;

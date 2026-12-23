@@ -10,7 +10,7 @@
 @{
     ViewData["Title"] = "Agent profile";
     ViewData["ShowAgentsBreadcrumb"] = true;
-    var tabs = User.IsInRole("Owner")
+    var tabs = User.IsInRole("Owner") || Model.ProjectId.HasValue
         ? new[] { "Overview", "Tools", "Usage", "Executions", "Versions", "About" }
         : new[] { "Overview", "Tools", "Usage", "Executions", "About" };
     var selectedTab = ViewData["SelectedProfileTab"] as string ?? Context.Request.Query["tab"].ToString();

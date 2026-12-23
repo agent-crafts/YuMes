@@ -1,10 +1,11 @@
 using Mediator;
+using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.Agents.Enums;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentConfirmationQuery(Guid AgentId, Guid? VersionId = null)
+public sealed record GetAgentConfirmationQuery(Guid AgentId, Guid? VersionId = null, Guid? ProjectId = null)
     : IQuery<AgentConfirmationResult>;
 
 public sealed record AgentConfirmationResult(AgentSelectionStatus Status, AgentDetails? Agent = null,
@@ -15,7 +16,9 @@ public sealed class GetAgentConfirmationHandler(ISender sender)
 {
     public async ValueTask<AgentConfirmationResult> Handle(GetAgentConfirmationQuery query, CancellationToken token)
     {
-        var agent = await sender.Send(new GetAgentQuery(query.AgentId), token);
+        var agent = query.ProjectId is Guid projectId
+            ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token)
+            : await sender.Send(new GetAgentQuery(query.AgentId), token);
         if (agent is null) return new(AgentSelectionStatus.NotFound);
         if (!query.VersionId.HasValue) return new(AgentSelectionStatus.Found, agent);
 
