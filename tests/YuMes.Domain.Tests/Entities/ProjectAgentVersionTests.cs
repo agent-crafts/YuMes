@@ -17,6 +17,7 @@ public class ProjectAgentVersionTests
         var other = second.InitializeVersion(source);
         var draft = first.AddDraft("Custom instructions", "model", 0.4m);
         first.Activate(draft);
+
         Assert.Equal(source.Id, initial.SourceCatalogVersionId);
         Assert.Equal(1, initial.VersionNumber);
         Assert.Equal(2, draft.VersionNumber);
@@ -25,6 +26,7 @@ public class ProjectAgentVersionTests
         Assert.Equal(AgentVersionStatus.Active, source.Status);
         Assert.Throws<InvalidOperationException>(() => second.Activate(draft));
         first.Activate(initial);
+
         Assert.Equal(AgentVersionStatus.Active, initial.Status);
         Assert.Throws<InvalidOperationException>(() => first.InitializeVersion(source));
     }
@@ -35,6 +37,7 @@ public class ProjectAgentVersionTests
         var agent = Agent.Create("Architect", null, Guid.NewGuid());
         var draft = agent.AddDraft("Base", "model", 0.2m);
         var assignment = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+
         Assert.Throws<ArgumentException>(() => assignment.InitializeVersion(draft));
         agent.Activate(draft);
         var other = ProjectAgent.Create(Guid.NewGuid(), Guid.NewGuid());

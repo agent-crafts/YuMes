@@ -5,7 +5,9 @@ using YuMes.Infrastructure.Persistence.Configurations;
 
 namespace YuMes.Infrastructure.Persistence;
 
-public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IApplicationContext? applicationContext = null) : DbContext(options)
+public sealed class YuMesDbContext(
+    DbContextOptions<YuMesDbContext> options,
+    IApplicationContext? applicationContext = null) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Tool> Tools => Set<Tool>();
@@ -33,13 +35,20 @@ public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IAp
         foreach (var entry in ChangeTracker.Entries<Base>())
         {
             var actor = CurrentUserId;
+
+
             if (entry.State == EntityState.Added)
+            {
                 entry.Property(e => e.CreatedBy).CurrentValue = actor;
+            }
             else if (entry.State == EntityState.Modified)
             {
                 entry.Property(e => e.CreatedBy).IsModified = false;
+
                 if (entry.Metadata.FindProperty(nameof(Base.UpdatedBy)) is not null)
+                {
                     entry.Property(e => e.UpdatedBy).CurrentValue = actor;
+                }
             }
         }
     }
@@ -50,7 +59,9 @@ public sealed class YuMesDbContext(DbContextOptions<YuMesDbContext> options, IAp
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
     {
         ApplyAudit();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);

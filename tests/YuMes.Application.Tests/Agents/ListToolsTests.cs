@@ -33,7 +33,15 @@ public class ListToolsTests
     {
         var tool = Tool.Create("list_engineering_agents", "List agents", "Description", ToolType.Native, """{"type":"object"}""");
         var agents = new AgentRepository();
-        var handler = new GetToolProfileHandler(TestProxy<Mediator.ISender>.Create((method, args) => new ValueTask<Project?>((Project?)null)), new Repository(tool), agents, new ProjectTools(), null!, null!, null!, null!);
+        var handler = new GetToolProfileHandler(
+            TestProxy<Mediator.ISender>.Create((method, args) => new ValueTask<Project?>((Project?)null)),
+            new Repository(tool),
+            agents,
+            new ProjectTools(),
+            null!,
+            null!,
+            null!,
+            null!);
         var profile = await handler.Handle(new GetToolProfileQuery(tool.Id, null, true), default);
         Assert.NotNull(profile);
         Assert.Equal(tool.Id, profile.Profile.Tool.Id);
@@ -103,11 +111,18 @@ public class ListToolsTests
 
     private sealed class ProjectTools(Guid? projectId = null, Guid? toolId = null) : IProjectToolRepository
     {
-        public Task<IReadOnlyDictionary<Guid, ToolStatus>> ListStatusesAsync(Guid id, CancellationToken token) =>
+        public Task<IReadOnlyDictionary<Guid, ToolStatus>> ListStatusesAsync(
+            Guid id,
+            CancellationToken token) =>
             Task.FromResult<IReadOnlyDictionary<Guid, ToolStatus>>(id == projectId && toolId.HasValue
                 ? new Dictionary<Guid, ToolStatus> { [toolId.Value] = ToolStatus.Active } : new Dictionary<Guid, ToolStatus>());
-        public Task<ProjectTool?> GetTrackedAsync(Guid project, Guid tool, CancellationToken token) => throw new NotSupportedException();
-        public Task RemoveForToolAsync(Guid tool, CancellationToken token) => throw new NotSupportedException();
+        public Task<ProjectTool?> GetTrackedAsync(
+            Guid project,
+            Guid tool,
+            CancellationToken token) => throw new NotSupportedException();
+        public Task RemoveForToolAsync(
+            Guid tool,
+            CancellationToken token) => throw new NotSupportedException();
         public void Add(ProjectTool tool) => throw new NotSupportedException();
     }
 
@@ -120,10 +135,19 @@ public class ListToolsTests
             ListCalls++;
             return Task.FromResult(servers);
         }
-        public Task<string?> GetEndpointAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
-        public Task<McpServer?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<McpServer?> SingleOrDefaultAsync(Expression<Func<McpServer, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<McpServer>> ListAsync(int skip = 0, int take = 50, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string?> GetEndpointAsync(
+            Guid id,
+            CancellationToken token) => throw new NotSupportedException();
+        public Task<McpServer?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<McpServer?> SingleOrDefaultAsync(
+            Expression<Func<McpServer, bool>> predicate,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<McpServer>> ListAsync(
+            int skip = 0,
+            int take = 50,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public void Add(McpServer entity) => throw new NotSupportedException();
         public void Update(McpServer entity) => throw new NotSupportedException();
         public void Remove(McpServer entity) => throw new NotSupportedException();
@@ -146,11 +170,22 @@ public class ListToolsTests
             LastQuery = query;
             return Task.FromResult<IReadOnlyList<AgentSummary>>([Summary]);
         }
-        public Task<bool> ExistAllAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) => throw new NotSupportedException();
-        public Task<bool> ArchiveActiveVersionAsync(AgentVersion? previous, CancellationToken token) => throw new NotSupportedException();
-        public Task<Agent?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<Agent?> SingleOrDefaultAsync(Expression<Func<Agent, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<Agent>> ListAsync(int skip = 0, int take = 50, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<bool> ExistAllAsync(
+            IReadOnlyCollection<Guid> ids,
+            CancellationToken token = default) => throw new NotSupportedException();
+        public Task<bool> ArchiveActiveVersionAsync(
+            AgentVersion? previous,
+            CancellationToken token) => throw new NotSupportedException();
+        public Task<Agent?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Agent?> SingleOrDefaultAsync(
+            Expression<Func<Agent, bool>> predicate,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Agent>> ListAsync(
+            int skip = 0,
+            int take = 50,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public void Add(Agent entity) => throw new NotSupportedException();
         public void Update(Agent entity) => throw new NotSupportedException();
         public void Remove(Agent entity) => throw new NotSupportedException();
@@ -158,31 +193,56 @@ public class ListToolsTests
 
     internal sealed class Repository(Tool tool, bool enabled = false) : IToolRepository
     {
-        public async Task<IReadOnlyList<AuthorizedTool>> ListAuthorizedAsync(Guid agentId, Guid userId, CancellationToken token = default) =>
+        public async Task<IReadOnlyList<AuthorizedTool>> ListAuthorizedAsync(
+            Guid agentId,
+            Guid userId,
+            CancellationToken token = default) =>
             (await ListAllowedNamesAsync(agentId, userId, ToolType.Native, token)).Count == 0
                 ? [] : [new(tool.Id, tool.Name, tool.Description, tool.Type)];
-        public async Task<bool> IsAuthorizedAsync(AuthorizedTool candidate, Guid agentId, Guid userId, CancellationToken token = default) =>
+        public async Task<bool> IsAuthorizedAsync(
+            AuthorizedTool candidate,
+            Guid agentId,
+            Guid userId,
+            CancellationToken token = default) =>
             (await ListAuthorizedAsync(agentId, userId, token)).Contains(candidate);
 
         public Guid? LastServerId { get; private set; }
 
-        public Task<IReadOnlyList<Tool>> ListFilteredAsync(ToolType type, Guid? serverId, CancellationToken token)
+        public Task<IReadOnlyList<Tool>> ListFilteredAsync(
+            ToolType type,
+            Guid? serverId,
+            CancellationToken token)
         {
             LastServerId = serverId;
             return Task.FromResult<IReadOnlyList<Tool>>(
                 tool.Type == type && (type != ToolType.Mcp || serverId is not null) ? [tool] : []);
         }
 
-        public Task<IReadOnlyList<string>> ListAllowedNamesAsync(Guid agentId, Guid userId, ToolType type, CancellationToken token = default) =>
+        public Task<IReadOnlyList<string>> ListAllowedNamesAsync(
+            Guid agentId,
+            Guid userId,
+            ToolType type,
+            CancellationToken token = default) =>
             Task.FromResult<IReadOnlyList<string>>(tool.Type == type && enabled
                 && tool.IsActive && tool.IsAllowed(agentId) && userId != Guid.Empty && tool.UserPermissions.Any(p => p.Role == UserRole.Owner) ? [tool.Name] : []);
-        public Task<IReadOnlyList<Tool>> ListTrackedByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken token = default) =>
+        public Task<IReadOnlyList<Tool>> ListTrackedByIdsAsync(
+            IReadOnlyCollection<Guid> ids,
+            CancellationToken token = default) =>
             Task.FromResult<IReadOnlyList<Tool>>(tool.IsActive && ids.Contains(tool.Id) ? [tool] : []);
         public Task<IReadOnlyList<Tool>> ListAsync(CancellationToken token) => Task.FromResult<IReadOnlyList<Tool>>([tool]);
-        public Task<Tool?> GetNativeByNameIncludingDeletedAsync(string name, CancellationToken token = default) => throw new NotSupportedException();
-        public Task<Tool?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<Tool?>(id == tool.Id ? tool : null);
-        public Task<Tool?> SingleOrDefaultAsync(Expression<Func<Tool, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<Tool>> ListAsync(int skip = 0, int take = 50, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Tool?> GetNativeByNameIncludingDeletedAsync(
+            string name,
+            CancellationToken token = default) => throw new NotSupportedException();
+        public Task<Tool?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) => Task.FromResult<Tool?>(id == tool.Id ? tool : null);
+        public Task<Tool?> SingleOrDefaultAsync(
+            Expression<Func<Tool, bool>> predicate,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Tool>> ListAsync(
+            int skip = 0,
+            int take = 50,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public void Add(Tool entity) => throw new NotSupportedException();
         public void Update(Tool entity) => throw new NotSupportedException();
         public void Remove(Tool entity) => throw new NotSupportedException();

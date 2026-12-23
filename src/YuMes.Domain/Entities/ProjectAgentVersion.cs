@@ -4,9 +4,15 @@ namespace YuMes.Domain.Entities;
 
 public sealed class ProjectAgentVersion : Base
 {
-
     // EF binds this constructor when materializing existing versions, including migrated drafts.
-    private ProjectAgentVersion(Guid projectAgentId, Guid? sourceCatalogVersionId, int versionNumber, string instructions, string model, decimal temperature, AgentVersionStatus status)
+    private ProjectAgentVersion(
+        Guid projectAgentId,
+        Guid? sourceCatalogVersionId,
+        int versionNumber,
+        string instructions,
+        string model,
+        decimal temperature,
+        AgentVersionStatus status)
     {
         ProjectAgentId = projectAgentId;
         SourceCatalogVersionId = sourceCatalogVersionId;
@@ -17,9 +23,21 @@ public sealed class ProjectAgentVersion : Base
         Status = status;
     }
 
-    internal static ProjectAgentVersion Create(Guid projectAgentId, Guid? sourceCatalogVersionId, int versionNumber, string instructions, string model, decimal temperature) =>
-        new(projectAgentId, sourceCatalogVersionId, versionNumber, Agent.ValidateText(instructions, AgentVersion.InstructionsLimit, nameof(instructions)),
-            ValidateModel(model), ValidateTemperature(temperature), AgentVersionStatus.Draft);
+    internal static ProjectAgentVersion Create(
+        Guid projectAgentId,
+        Guid? sourceCatalogVersionId,
+        int versionNumber,
+        string instructions,
+        string model,
+        decimal temperature) =>
+        new(
+            projectAgentId,
+            sourceCatalogVersionId,
+            versionNumber,
+            Agent.ValidateText(instructions, AgentVersion.InstructionsLimit, nameof(instructions)),
+            ValidateModel(model),
+            ValidateTemperature(temperature),
+            AgentVersionStatus.Draft);
 
     public Guid ProjectAgentId { get; private set; }
     public Guid? SourceCatalogVersionId { get; private set; }
@@ -33,7 +51,11 @@ public sealed class ProjectAgentVersion : Base
 
     internal void UpdateDraft(string instructions, string model, decimal temperature)
     {
-        if (Status != AgentVersionStatus.Draft) throw new InvalidOperationException("Only drafts can be edited.");
+        if (Status != AgentVersionStatus.Draft)
+        {
+            throw new InvalidOperationException("Only drafts can be edited.");
+        }
+
         var newInstructions = Agent.ValidateText(instructions, AgentVersion.InstructionsLimit, nameof(instructions));
         var newModel = ValidateModel(model);
         var newTemperature = ValidateTemperature(temperature);
