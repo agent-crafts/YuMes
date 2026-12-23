@@ -20,6 +20,8 @@
     scrollbar-width: thin;
 }
 
+#project-assign { --modal-width: 600px; width: min(calc(100% - 24px), var(--modal-width)); }
+
 /* Keep the assignment controls visible while only the candidate list scrolls. */
 :is(#project-assign, #tool-permissions-dialog) {
     overflow: hidden;
