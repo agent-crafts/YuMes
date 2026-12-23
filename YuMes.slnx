@@ -16,5 +16,6 @@
     <Project Path="tests/YuMes.Domain.Tests/YuMes.Domain.Tests.csproj" />
     <Project Path="tests/YuMes.Application.Tests/YuMes.Application.Tests.csproj" />
     <Project Path="tests/YuMes.Agentic.Tests/YuMes.Agentic.Tests.csproj" />
+    <Project Path="tests/YuMes.Infrastructure.Tests/YuMes.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
