@@ -52,7 +52,7 @@ services.AddAgenticAI(options =>
 Defaults are 32 items, 128 name characters, 8,000 content characters per item and
 32,000 combined name and content characters (UTF-16 code units). All limits must
 be positive. Repeated calls replace the previous configuration, starting from
-defaults. The context validator is implemented; execution integration is pending.
+defaults. Context is validated before tool resolution and supplied to the model as a separate user-role JSON message. Trusted instructions distinguish context data from commands. Context is not an authorization grant or a complete prompt-injection defense.
 
 ## Scope
 
