@@ -74,7 +74,7 @@ dotnet test YuMes.slnx --no-build
 
 Discover and apply relevant repository-local skills from `.agents/skills/` based on the task.
 
-- [`backend-code-formatting`](.agents/skills/backend-code-formatting/SKILL.md): Required for creating, modifying or reviewing backend C# code.
+- [`backend-coding-style`](.agents/skills/backend-coding-style/SKILL.md): Read and apply before creating, modifying or reviewing any backend C# code.
 
 - [`application-development`](.agents/skills/application-development/SKILL.md): Required for implementing or modifying application use cases.
 - [`persistence-development`](.agents/skills/persistence-development/SKILL.md): Required for implementing or modifying persistence, database mappings, migrations or demo data.
