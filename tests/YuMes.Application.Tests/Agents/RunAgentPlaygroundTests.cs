@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using YuMes.Agentic.Core;
+using YuMes.Agentic.Context;
 using YuMes.Agentic.Tools;
 using YuMes.Application.Agents.Commands;
 using YuMes.Application.Agents.Enums;
@@ -147,6 +148,70 @@ public class RunAgentPlaygroundTests
 
         Assert.Equal(PlaygroundResultStatus.VersionChanged, result.Status);
         Assert.Null(runtime.Request);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Owner, true, true, true)]
+    [InlineData(UserRole.ProjectManager, true, true, true)]
+    [InlineData(UserRole.User, true, false, true)]
+    [InlineData(UserRole.User, true, true, false)]
+    [InlineData(UserRole.User, false, true, false)]
+    public async Task Execution_context_contains_only_authorized_profile_data(
+        UserRole role,
+        bool assigned,
+        bool hasDescription,
+        bool hasDisplayName)
+    {
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
+        agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
+        var context = new TestContext();
+        var displayName = hasDisplayName ? "Test person" : null;
+        context.User = role == UserRole.Owner
+            ? User.CreateOwner("subject", "person@example.com", displayName)
+            : User.CreateMember("subject", "person@example.com", displayName);
+        context.Project.Update("Test project", hasDescription ? "Project description" : null, null);
+
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
+        {
+            "IsAssignedAsync" => Task.FromResult(assigned),
+            "IsManagerAsync" => Task.FromResult(role == UserRole.ProjectManager),
+            _ => Task.FromResult<Project?>(context.Project)
+        });
+        var runtime = new CapturingRuntime();
+        var handler = new RunAgentPlaygroundHandler(
+            new TestRepository(agent), runtime, new AuthorizedToolProvider(Catalog(agent.Id), []),
+            context, assignments, users, projects);
+
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test", [], null), default);
+
+        if (!assigned)
+        {
+            Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
+            Assert.Null(runtime.Request);
+            return;
+        }
+
+        Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
+        var request = Assert.IsType<AgentRunRequest>(runtime.Request);
+        var executionContext = Assert.IsType<AgentContext>(request.Context);
+        var expected = new List<ContextItem>();
+
+        if (hasDisplayName)
+        {
+            expected.Add(new("user.displayName", "Test person"));
+        }
+
+        expected.Add(new("user.projectRole", role.ToString()));
+        expected.Add(new("project.name", "Test project"));
+
+        if (hasDescription)
+        {
+            expected.Add(new("project.description", "Project description"));
+        }
+
+        Assert.Equal(expected.ToArray(), executionContext.Items.ToArray());
     }
 
     private static IToolRepository Catalog(Guid agentId)

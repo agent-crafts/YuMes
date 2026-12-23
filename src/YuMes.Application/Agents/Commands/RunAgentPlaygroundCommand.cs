@@ -2,6 +2,7 @@ using Mediator;
 using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Playground;
 using YuMes.Agentic.Core;
+using YuMes.Agentic.Context;
 using YuMes.Application.Tools;
 using YuMes.Application.ProjectAgents.Helpers;
 using YuMes.Domain.Repositories;
@@ -83,6 +84,44 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.VersionChanged);
         }
 
+        var user = await users.GetByIdAsync(userId, token);
+        var project = await projects.GetByIdAsync(projectId, token);
+
+        if (user is null || !user.IsActive || project is null || !project.IsActive)
+        {
+            return new(PlaygroundResultStatus.Unavailable);
+        }
+
+        var role = UserRole.Owner;
+
+        if (user.Role != UserRole.Owner)
+        {
+            if (!await projects.IsAssignedAsync(projectId, userId, token))
+            {
+                return new(PlaygroundResultStatus.Unavailable);
+            }
+
+            role = await projects.IsManagerAsync(projectId, userId, token)
+                ? UserRole.ProjectManager
+                : UserRole.User;
+        }
+
+        var items = new List<ContextItem>();
+
+        if (!string.IsNullOrWhiteSpace(user.DisplayName)
+            && !user.DisplayName.Contains('@'))
+        {
+            items.Add(new("user.displayName", user.DisplayName));
+        }
+
+        items.Add(new("user.projectRole", role.ToString()));
+        items.Add(new("project.name", project.Name));
+
+        if (!string.IsNullOrWhiteSpace(project.Description))
+        {
+            items.Add(new("project.description", project.Description));
+        }
+
         var instructions = PlaygroundInstructions.Compose(version.Instructions);
 
         var tools = await toolProvider.ResolveAsync(agent.Id, userId, token);
@@ -92,6 +131,7 @@ public sealed class RunAgentPlaygroundHandler(
             Agent = new AgentDefinition(agent.Name, instructions, version.Model, (float)version.Temperature),
             Input = prompt,
             History = history,
+            Context = new AgentContext { Items = items },
             Tools = tools
         }, token);
 
