@@ -3,10 +3,11 @@
 @using YuMes.Domain.Enums
 @using YuMes.Web.ViewModels.Shared
 @{
+    var projectVersions = ViewData["ProjectVersions"] is true;
     var catalog = (AgentToolAssignmentCatalog)ViewData["AgentToolAssignmentCatalog"]!;
 }
 <shared-modal id="agent-assign-tools" aria-labelledby="agent-assign-tools-title">
-    <form class="studio-form" asp-action="AssignTools" asp-route-id="@Model.Id" method="post" data-agent-save data-agent-tool-assign-form>
+    <form class="studio-form" asp-action="AssignTools" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" method="post" data-agent-save data-agent-tool-assign-form>
         <partial name="_ModalHeading" model='new ModalModel("agent-assign-tools-title", "Assign tools", "tools")' />
         <p>Select workspace tools to assign to this agent.</p>
         <div class="tool-connected-summary">

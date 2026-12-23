@@ -5,7 +5,6 @@
     var source = ViewData["SourceVersionNumber"] as int?;
     var title = source is int number ? $"New draft from version {number}" : versionId is null ? "New draft" : "Edit draft";
     var projectVersions = ViewData["VersionProjectId"] is Guid;
-    var versionTab = User.IsInRole("Owner") && projectVersions ? "project-versions" : "versions";
     var route = versionId is null ? "AgentDraftNew" : "AgentDraftEdit";
     var routes = new Dictionary<string, string> { ["id"] = id.ToString() };
     if (versionId is Guid version) routes["versionId"] = version.ToString();
@@ -24,7 +23,7 @@
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <partial name="_DraftFields" model="Model" />
     <modal-footer>
-        <a class="btn" asp-action="Profile" asp-route-id="@id" asp-route-tab="@versionTab" data-close-agent-dialog>Cancel</a>
+        <a class="btn" asp-action="Profile" asp-route-id="@id" asp-route-tab="versions" asp-route-projectVersions="@projectVersions" data-close-agent-dialog>Cancel</a>
         <partial name="_ActionButton" model='(ActionButtonModel.Save() with { Label = "Save draft" })' />
     </modal-footer>
 </form>

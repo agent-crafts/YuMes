@@ -13,11 +13,12 @@
     var enable = Model.Action == AgentConfirmationAction.Enable;
     var activate = Model.Action == AgentConfirmationAction.Activate;
     var projectVersions = Model.Agent.ProjectId.HasValue;
-    var versionTab = User.IsInRole("Owner") && projectVersions ? "project-versions" : "versions";
+    var projectProfile = ViewData["ProjectVersions"] is true;
     var action = activate ? "Activate" : delete ? "Delete" : "SetStatus";
     var verb = Model.Action.ToString();
     var routes = new Dictionary<string, string> { ["id"] = Model.Agent.Id.ToString() };
     if (Model.Version is { } version) routes["versionId"] = version.Id.ToString();
+    routes["projectVersions"] = projectProfile.ToString().ToLowerInvariant();
 }
 <form class="studio-form" asp-action="@action" asp-all-route-data="routes" method="post" data-agent-save>
     @if (!delete)
@@ -52,7 +53,7 @@
         }
     </div>
     <modal-footer>
-        <a class="btn" asp-action="Profile" asp-route-id="@Model.Agent.Id" asp-route-tab="@(activate ? versionTab : null)" asp-route-versionId="" data-close-agent-dialog>Cancel</a>
+        <a class="btn" asp-action="Profile" asp-route-id="@Model.Agent.Id" asp-route-tab="@(activate ? "versions" : null)" asp-route-projectVersions="@projectProfile" asp-route-versionId="" data-close-agent-dialog>Cancel</a>
         <partial name="_ActionButton" model='(ActionButtonModel.Confirm(activate ? "Confirm activation" : $"Confirm {verb.ToLowerInvariant()}") with { Variant = enable || activate ? "primary" : "studio-danger" })' />
     </modal-footer>
 </form>

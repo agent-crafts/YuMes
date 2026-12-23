@@ -11,11 +11,10 @@
     ViewData["Title"] = "Agent profile";
     ViewData["ShowAgentsBreadcrumb"] = true;
     var isOwner = User.IsInRole("Owner");
-    var tabs = isOwner && Model.ProjectId.HasValue
-        ? new[] { "Overview", "Tools", "Usage", "Executions", "Versions", "Project Versions", "About" }
-        : isOwner || Model.ProjectId.HasValue
-            ? new[] { "Overview", "Tools", "Usage", "Executions", "Versions", "About" }
-            : new[] { "Overview", "Tools", "Usage", "Executions", "About" };
+    var projectVersions = ViewData["ProjectVersions"] is true;
+    var tabs = isOwner || Model.ProjectId.HasValue
+        ? new[] { "Overview", "Tools", "Usage", "Executions", "Versions", "About" }
+        : new[] { "Overview", "Tools", "Usage", "Executions", "About" };
     string TabKey(string tab) => tab.ToLowerInvariant().Replace(' ', '-');
     var selectedTab = ViewData["SelectedProfileTab"] as string ?? Context.Request.Query["tab"].ToString();
     var selected = tabs.FirstOrDefault(tab => string.Equals(TabKey(tab), selectedTab, StringComparison.OrdinalIgnoreCase)) ?? "Overview";
@@ -31,7 +30,7 @@
             <div class="studio-row-actions">
                 @if (User.IsInRole("Owner"))
                 {
-                <a class="btn studio-icon-button" asp-action="Edit" asp-route-id="@Model.Id" aria-label="Edit profile" title="Edit profile" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "edit")</a>
+                <a class="btn studio-icon-button" asp-action="Edit" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" aria-label="Edit profile" title="Edit profile" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "edit")</a>
                 }
                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = Model.Id })" aria-label="Open Playground" title="Open Playground" aria-haspopup="dialog" aria-controls="agent-playground-dialog">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
             </div>
@@ -52,12 +51,12 @@
     @if (disabled) { <p class="studio-notice studio-warning">@(Model.ProjectId is null ? "Select a project to run this agent." : "This agent is disabled in the selected project.")</p> }
 
     <profile-layout data-profile-tabs>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(isOwner && tab == "Versions" ? "Catalog Versions" : tab, tab switch { "Overview" => "overview", "Versions" or "Project Versions" => "versions", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, Url.Action("Profile", new { id = Model.Id, tab = TabKey(tab) })!, selected == tab)).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Versions" => "versions", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, Url.Action("Profile", new { id = Model.Id, tab = TabKey(tab), projectVersions })!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
         <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">
                 <div class="studio-profile-panel-heading">
-                    <h2 id="configuration-heading">Agent Configuration</h2>
+                    <h2 id="configuration-heading">@(projectVersions ? "Project Agent Configuration" : "Catalog Agent Configuration")</h2>
                 </div>
                 @if (Model.ActiveVersion is { } activeVersion)
                 {
@@ -80,15 +79,9 @@
             <partial name="_AgentManagementCards" model="Model" />
 
         </div>
-        <div data-profile-panel="versions" data-profile-lazy-url="@Url.Action("VersionsPanel", new { id = Model.Id })" hidden="@(selected != "Versions")">
-            <p class="panel studio-empty" role="status">Open the @(isOwner ? "Catalog Versions" : "Versions") tab to load version history.</p>
+        <div data-profile-panel="versions" data-profile-lazy-url="@Url.Action("VersionsPanel", new { id = Model.Id, projectVersions })" hidden="@(selected != "Versions")">
+            <p class="panel studio-empty" role="status">Open the Versions tab to load version history.</p>
         </div>
-        @if (isOwner && Model.ProjectId.HasValue)
-        {
-            <div data-profile-panel="project-versions" data-profile-lazy-url="@Url.Action("VersionsPanel", new { id = Model.Id, projectVersions = true })" hidden="@(selected != "Project Versions")">
-                <p class="panel studio-empty" role="status">Open the Project Versions tab to load version history.</p>
-            </div>
-        }
         <div data-profile-panel="tools" hidden="@(selected != "Tools")">
             <section class="panel studio-profile-panel studio-roster" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
@@ -148,7 +141,7 @@
                     {
                         var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
                         <shared-modal id="status-agent-tool-@tool.Id" aria-labelledby="status-agent-tool-title-@tool.Id">
-                            <form class="studio-form" asp-action="SetToolStatus" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" data-agent-save>
+                            <form class="studio-form" asp-action="SetToolStatus" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-toolId="@tool.Id" method="post" data-agent-save>
                                 <input type="hidden" name="projectId" value="@Model.ProjectId" />
                                 <input type="hidden" name="operation" value="@operation" />
                                 <partial name="_ModalHeading" model='new ModalModel($"status-agent-tool-title-{tool.Id}", $"{operation} {tool.DisplayName}?", "check")' />
@@ -169,7 +162,7 @@
                         @foreach (var tool in assignedTools)
                         {
                             <shared-modal id="remove-agent-tool-@tool.Id" aria-labelledby="remove-agent-tool-title-@tool.Id">
-                                <form class="studio-form" asp-action="RemoveTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" data-agent-save>
+                                <form class="studio-form" asp-action="RemoveTool" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-toolId="@tool.Id" method="post" data-agent-save>
                                     <partial name="_ModalHeading" model='new ModalModel($"remove-agent-tool-title-{tool.Id}", $"Remove {tool.DisplayName}?", "trash")' />
                                     <div class="studio-delete-message">
                                         <p>This tool will be unassigned from the agent across all projects and can no longer be executed by this agent. The tool and its other agent assignments are retained.</p>

@@ -31,6 +31,9 @@ public sealed class AgentsController(ISender sender) : Controller
 
     private bool RequiresProjectVersions(bool projectVersions) => !IsOwner || projectVersions;
 
+    private bool IsProjectProfile => RequiresProjectVersions(
+        bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions);
+
     private async Task<Project?> GetVersionProjectAsync(bool projectVersions, CancellationToken token)
     {
         return RequiresProjectVersions(projectVersions) ? await GetScopeAsync(token) : null;
@@ -58,8 +61,6 @@ public sealed class AgentsController(ISender sender) : Controller
         return IsOwner ? await sender.Send(new GetAgentQuery(id, CatalogOnly: true), token) : null;
     }
 
-    private string GetVersionsTab(Guid? projectId) => IsOwner && projectId.HasValue ? "project-versions" : "versions";
-
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token)
     {
@@ -76,17 +77,37 @@ public sealed class AgentsController(ISender sender) : Controller
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Profile(Guid id, CancellationToken token)
+    public Task<IActionResult> Profile(Guid id, CancellationToken token) =>
+        ShowAgentProfileAsync(id, IsProjectProfile, token);
+
+    private async Task<IActionResult> ShowAgentProfileAsync(Guid id, bool projectVersions, CancellationToken token)
     {
         var agent = await GetProfileScopeAsync(id, token);
-        if (agent is null)
+        if (agent is null || (projectVersions && agent.ProjectId is null))
         {
             return NotFound();
         }
 
+        if (!projectVersions && agent.ProjectId.HasValue)
+        {
+            var catalog = await sender.Send(new GetAgentQuery(id, IncludeVersions: false, CatalogOnly: true), token);
+            if (catalog is null)
+            {
+                return NotFound();
+            }
+
+            agent = agent with { ActiveVersion = catalog.ActiveVersion };
+        }
+
+        ViewData["ProjectVersions"] = projectVersions;
         ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, agent.ProjectId), token);
-        if (IsOwner) ViewData["AgentToolAssignmentCatalog"] = await sender.Send(new GetAgentToolAssignmentCatalogQuery(id, agent.ProjectId), token);
-        return View(agent);
+        if (IsOwner)
+        {
+            ViewData["AgentToolAssignmentCatalog"] = await sender.Send(
+                new GetAgentToolAssignmentCatalogQuery(id, agent.ProjectId), token);
+        }
+
+        return View("Profile", agent);
     }
 
     [HttpPost("{id:guid}/tools/{toolId:guid}/status")]
@@ -107,7 +128,7 @@ public sealed class AgentsController(ISender sender) : Controller
             ToolManagementResult.ConfirmationMismatch => "The name must match the tool’s current display name exactly.",
             _ => "Tool availability could not be updated. Check the integration and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -124,7 +145,7 @@ public sealed class AgentsController(ISender sender) : Controller
             SetToolPermissionsResult.Invalid => "Select valid registered tools.",
             _ => "Assignments changed concurrently. Reload and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -142,7 +163,7 @@ public sealed class AgentsController(ISender sender) : Controller
             SetToolPermissionsResult.Invalid => "The name must match the tool’s current display name exactly.",
             _ => "Assignments changed concurrently. Reload and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
     }
 
     [HttpGet("{id:guid}/playground")]
@@ -303,7 +324,7 @@ public sealed class AgentsController(ISender sender) : Controller
             return await ShowConfirmationAsync(id, status.Value == AgentStatus.Active ? AgentConfirmationAction.Enable : AgentConfirmationAction.Disable, token, true);
         if (result != AgentSaveResult.Saved) return Failure(result);
         TempData["AgentNotice"] = "Agent availability updated for this project.";
-        return RedirectToAction(nameof(Profile), new { id });
+        return RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile });
     }
 
     [HttpGet("{id:guid}/versions/panel")]
@@ -322,7 +343,7 @@ public sealed class AgentsController(ISender sender) : Controller
 
         return agent is null
             ? NotFound()
-            : RedirectToAction(nameof(Profile), new { id, tab = GetVersionsTab(agent.ProjectId) });
+            : RedirectToAction(nameof(Profile), new { id, tab = "versions", projectVersions = agent.ProjectId.HasValue });
     }
 
     [HttpGet("{id:guid}/versions/new", Name = "AgentDraftNew")]
@@ -438,22 +459,10 @@ public sealed class AgentsController(ISender sender) : Controller
 
     private async Task<IActionResult> ShowProfileWithDraftAsync(AgentDetails agent, DraftForm form, CancellationToken token)
     {
-        var profile = await GetProfileScopeAsync(agent.Id, token);
-        if (profile is null)
-        {
-            return NotFound();
-        }
-
-        ViewData["SelectedProfileTab"] = GetVersionsTab(agent.ProjectId);
+        ViewData["SelectedProfileTab"] = "Versions";
         ViewData["OpenDraftForm"] = form;
-        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(profile.Id, profile.ProjectId), token);
-        if (IsOwner)
-        {
-            ViewData["AgentToolAssignmentCatalog"] = await sender.Send(
-                new GetAgentToolAssignmentCatalogQuery(profile.Id, profile.ProjectId), token);
-        }
 
-        return View("Profile", profile);
+        return await ShowAgentProfileAsync(agent.Id, agent.ProjectId.HasValue, token);
     }
 
     private void SetDraftSource(AgentVersionDetails? source)
@@ -554,6 +563,9 @@ public sealed class AgentsController(ISender sender) : Controller
 
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
+        ViewData["ProjectVersions"] = action == AgentConfirmationAction.Activate
+            ? result.Agent!.ProjectId.HasValue
+            : IsProjectProfile;
         var model = new AgentConfirmationViewModel(result.Agent!, action, mismatch, result.Version);
         if (mismatch)
         {
@@ -567,13 +579,16 @@ public sealed class AgentsController(ISender sender) : Controller
 
     private async Task<IActionResult> ShowProfileAsync(AgentForm form, CancellationToken token, AgentDetails? agent = null)
     {
+        ViewData["ProjectVersions"] = IsProjectProfile;
         ViewData["Disciplines"] = new SelectList(await sender.Send(new ListDisciplinesQuery(), token), "Id", "Name");
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
         if (Request.Headers["X-YuMes-Agent-Dialog"] == "1") return PartialView("_ProfileForm", form);
         ViewData["OpenAgentForm"] = form;
         if (agent is null) ViewData["AgentProject"] = await GetScopeAsync(token);
-        return agent is null ? View("Index", await sender.Send(new ListAgentsQuery(), token)) : View("Profile", agent);
+        return agent is null
+            ? View("Index", await sender.Send(new ListAgentsQuery(), token))
+            : await ShowAgentProfileAsync(agent.Id, IsProjectProfile, token);
     }
 
     private async Task<IActionResult> ProfileResultAsync(AgentSaveResult result, AgentForm? form, string notice, CancellationToken token, Guid? id = null)
@@ -581,7 +596,9 @@ public sealed class AgentsController(ISender sender) : Controller
         if (result == AgentSaveResult.Saved)
         {
             TempData["AgentNotice"] = notice;
-            return id.HasValue ? RedirectToAction(nameof(Profile), new { id }) : RedirectToAction(nameof(Index));
+            return id.HasValue
+                ? RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile })
+                : RedirectToAction(nameof(Index));
         }
         if (result is (AgentSaveResult.DuplicateName or AgentSaveResult.InvalidDiscipline) && form is not null)
         {
@@ -602,7 +619,7 @@ public sealed class AgentsController(ISender sender) : Controller
         }
 
         TempData["AgentNotice"] = notice;
-        return RedirectToAction(nameof(Profile), new { id, tab = GetVersionsTab(projectId) });
+        return RedirectToAction(nameof(Profile), new { id, tab = "versions", projectVersions = projectId.HasValue });
     }
 
     private IActionResult SelectionFailure(AgentSelectionStatus status) => status switch

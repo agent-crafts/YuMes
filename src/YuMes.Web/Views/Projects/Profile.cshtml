@@ -6,6 +6,7 @@
 
     ViewData["Title"] = project.Name;
     ViewData["ShowProjectsBreadcrumb"] = true;
+    ViewData["ProjectProfileId"] = project.Id;
     var tabs = canManage ? new[] { "Overview", "Agents", "Integrations", "Members" } : new[] { "Overview" };
     var selected = ViewData["OpenAssignMembers"] is true ? "Members" :
         tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";

@@ -1,5 +1,9 @@
 @using YuMes.Domain.Enums
 @model IReadOnlyList<YuMes.Domain.Repositories.ProjectAgentSummary>
+@{
+    var projectId = (Guid)ViewData["ProjectProfileId"]!;
+    var selectedProjectId = Context.Items[YuMes.Web.Authentication.ProjectContextMiddleware.SelectedKey] as Guid?;
+}
 <section class="panel studio-profile-panel project-integration-roster" aria-labelledby="project-agents-heading">
     <h2 id="project-agents-heading">Agents</h2>
     <p class="studio-profile-description">Manage agents available to this project and review their availability, disciplines, and tools.</p>
@@ -16,7 +20,18 @@
                 <div class="studio-person">
                     <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                     <div class="mcp-server-identity">
-                        <h2><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id">@agent.Name</a></h2>
+                        @if (projectId == selectedProjectId)
+                        {
+                            <h2><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id" asp-route-projectVersions="true">@agent.Name</a></h2>
+                        }
+                        else
+                        {
+                            <form asp-controller="ProjectContext" asp-action="Select" method="post">
+                                <input type="hidden" name="projectId" value="@projectId" />
+                                <input type="hidden" name="returnUrl" value="@Url.Action("Profile", "Agents", new { id = agent.Id, projectVersions = true })" />
+                                <h2><button type="submit" class="studio-link project-agent-profile-link">@agent.Name</button></h2>
+                            </form>
+                        }
                         <p class="studio-card-role">@agent.DisciplineName</p>
                     </div>
                 </div>
