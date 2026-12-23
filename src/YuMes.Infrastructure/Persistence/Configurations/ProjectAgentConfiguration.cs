@@ -18,6 +18,11 @@ internal sealed class ProjectAgentConfiguration : BaseEntityConfiguration<Projec
         builder.HasIndex(x => new { x.ProjectId, x.AgentId })
             .IsUnique()
             .HasDatabaseName("ux_project_agents_project_agent");
+        builder.HasMany(x => x.Tools)
+            .WithOne()
+            .HasForeignKey(x => x.ProjectAgentId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.Tools).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(x => x.Versions)
             .WithOne()
             .HasForeignKey(x => x.ProjectAgentId)
