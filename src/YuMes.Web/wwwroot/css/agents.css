@@ -837,7 +837,6 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .mcp-expiration-badge[data-expiration="expired"] { background: #fce9e7; color: #9b3028; }
 
 .project-integration-roster > .studio-profile-description { margin-block-end: 16px; }
-[data-mcp-tools-panel] > :is(.studio-card-grid, .studio-empty) { margin-block-start: 16px; }
 
 /* Shared profile navigation */
 .profile-navigation a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

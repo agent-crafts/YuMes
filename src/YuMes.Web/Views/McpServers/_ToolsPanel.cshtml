@@ -16,7 +16,6 @@
             <div class="studio-profile-panel-heading">
                 <div class="studio-profile-heading-copy"><h2>Tools</h2>
                     <p class="studio-profile-description">@(project is null ? "Select a project to manage tool availability." : $"Manage tool availability for {project.Name}. Changes do not affect other projects.")</p>
-                    <p class="studio-card-role">@tools.Count imported</p>
                 </div>
                 @if (owner)
                 {
