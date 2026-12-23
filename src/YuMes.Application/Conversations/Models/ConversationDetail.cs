@@ -7,6 +7,7 @@ public sealed record ConversationDetail(
     Guid AgentId,
     Guid ProjectAgentVersionId,
     ConversationVersionInfo Version,
+    ConversationVersionInfo? NewerVersion,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
     IReadOnlyList<ConversationMessageDetail> Messages);

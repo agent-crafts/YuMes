@@ -85,6 +85,16 @@ internal sealed class ConversationWorld
             new WorldUnitOfWork(this),
             Context).Handle(new CreateConversationCommand(agentId), token);
 
+    public async Task<UpgradeConversationResult> Upgrade(
+        Guid agentId,
+        Guid sourceConversationId,
+        CancellationToken token = default) =>
+        await new UpgradeConversationHandler(
+            new WorldConversations(this),
+            new WorldProjectAgents(this),
+            new WorldUnitOfWork(this),
+            Context).Handle(new UpgradeConversationCommand(agentId, sourceConversationId), token);
+
     public async Task<RunConversationTurnResult> RunTurn(
         Guid agentId,
         Guid conversationId,

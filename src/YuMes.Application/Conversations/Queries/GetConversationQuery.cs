@@ -36,11 +36,14 @@ public sealed class GetConversationHandler(
         var messages = conversation.Messages
             .Select(m => new ConversationMessageDetail(m.Sequence, m.Role, m.Content, m.CreatedAtUtc))
             .ToList();
+        var pinned = scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId);
+        var newer = scope.Assignment.Versions.SingleOrDefault(v => v.Supersedes(pinned));
         var detail = new ConversationDetail(
             conversation.Id,
             scope.Assignment.AgentId,
             conversation.ProjectAgentVersionId,
-            ToInfo(scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId)),
+            ToInfo(pinned),
+            newer is null ? null : ToInfo(newer),
             conversation.CreatedAtUtc,
             conversation.UpdatedAtUtc,
             messages);

@@ -49,6 +49,21 @@ public sealed class ProjectAgentVersion : Base
     public DateTimeOffset? ActivatedAtUtc { get; private set; }
     public bool HasConfiguredModel => !string.Equals(Model, AgentVersion.UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// True when this version is the active, configured version of the same assignment and is newer than
+    /// <paramref name="pinned"/>, so a conversation pinned to <paramref name="pinned"/> may offer an upgrade.
+    /// </summary>
+    public bool Supersedes(ProjectAgentVersion pinned)
+    {
+        ArgumentNullException.ThrowIfNull(pinned);
+
+        return Status == AgentVersionStatus.Active
+            && HasConfiguredModel
+            && !string.IsNullOrWhiteSpace(Instructions)
+            && ProjectAgentId == pinned.ProjectAgentId
+            && VersionNumber > pinned.VersionNumber;
+    }
+
     internal void UpdateDraft(string instructions, string model, decimal temperature)
     {
         if (Status != AgentVersionStatus.Draft)

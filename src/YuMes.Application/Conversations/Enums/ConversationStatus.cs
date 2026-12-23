@@ -17,5 +17,8 @@ public enum ConversationStatus
     Busy,
 
     // The agent produced no persistable response; nothing was stored.
-    InvalidResponse
+    InvalidResponse,
+
+    // Upgrade only: the conversation already runs on the newest active version, so there is nothing to upgrade to.
+    UpToDate
 }

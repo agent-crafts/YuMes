@@ -200,6 +200,62 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
     }
 
     [PostgresFact]
+    public async Task Upgrade_starts_a_new_conversation_on_the_latest_version_and_leaves_the_original_unchanged()
+    {
+        var (setup, id) = await StartAsync();
+        var runtime = new ScriptedRuntime();
+        await RunTurnAsync(setup, id, "question", runtime);
+        var before = await ReadConversationAsync(id);
+        var beforeMessages = await ReadMessagesAsync(id);
+        await ConversationSeeding.PublishNewerVersionAsync(database, setup.ProjectAgentId, "newer-model");
+
+        var upgraded = await UpgradeAsync(setup, id);
+
+        Assert.Equal(ConversationStatus.Succeeded, upgraded.Status);
+        var after = await ReadConversationAsync(id);
+        Assert.Equal(before.ProjectAgentVersionId, after.ProjectAgentVersionId);
+        Assert.Equal(before.UpdatedAtUtc, after.UpdatedAtUtc);
+        Assert.Equal(beforeMessages.Select(m => m.Content), (await ReadMessagesAsync(id)).Select(m => m.Content));
+
+        var created = await ReadConversationAsync(upgraded.ConversationId!.Value);
+        Assert.NotEqual(before.ProjectAgentVersionId, created.ProjectAgentVersionId);
+        Assert.Equal(upgraded.ProjectAgentVersionId, created.ProjectAgentVersionId);
+        Assert.Equal(setup.MemberId, created.OwnerUserId);
+        Assert.Empty(await ReadMessagesAsync(created.Id));
+
+        // The original still runs on its pinned version; the new one runs on the newer version with no history.
+        var original = new ScriptedRuntime();
+        var fresh = new ScriptedRuntime();
+        await RunTurnAsync(setup, id, "again", original);
+        await RunTurnAsync(setup, created.Id, "hello", fresh);
+        Assert.Equal("model", Assert.Single(original.Requests).Agent.Model);
+        Assert.Equal("newer-model", Assert.Single(fresh.Requests).Agent.Model);
+        Assert.Empty(fresh.Requests[0].History!);
+
+        // The detail of the original reports the newer version; the upgraded conversation reports none.
+        Assert.Equal(2, (await GetAsync(setup, id)).NewerVersion!.Number);
+        Assert.Null((await GetAsync(setup, created.Id)).NewerVersion);
+        Assert.Equal(ConversationStatus.UpToDate, (await UpgradeAsync(setup, created.Id)).Status);
+    }
+
+    [PostgresFact]
+    public async Task Upgrade_is_not_available_across_owners_or_without_a_newer_version()
+    {
+        var (setup, id) = await StartAsync();
+        var other = await ConversationSeeding.AddMemberAsync(database, setup.ProjectId);
+
+        var upToDate = await UpgradeAsync(setup, id);
+        await ConversationSeeding.PublishNewerVersionAsync(database, setup.ProjectAgentId, "newer-model");
+        var foreign = await UpgradeAsync(setup with { MemberId = other }, id);
+
+        Assert.Equal(ConversationStatus.UpToDate, upToDate.Status);
+        Assert.Equal(ConversationStatus.NotFound, foreign.Status);
+        await using var scope = database.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+        Assert.Equal(1, await context.Conversations.CountAsync(c => c.OwnerUserId == setup.MemberId));
+    }
+
+    [PostgresFact]
     public async Task Revoked_membership_during_the_run_prevents_persistence()
     {
         var (setup, id) = await StartAsync();
@@ -256,6 +312,41 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             new TestApplicationContext(setup.MemberId, setup.ProjectId));
 
         return await handler.Handle(new RunConversationTurnCommand(setup.AgentId, conversationId, prompt), token);
+    }
+
+    private async Task<UpgradeConversationResult> UpgradeAsync(ConversationSeed setup, Guid conversationId)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+
+        return await new UpgradeConversationHandler(
+            services.GetRequiredService<IConversationRepository>(),
+            services.GetRequiredService<IProjectAgentRepository>(),
+            services.GetRequiredService<IUnitOfWork>(),
+            new TestApplicationContext(setup.MemberId, setup.ProjectId))
+            .Handle(new UpgradeConversationCommand(setup.AgentId, conversationId), CancellationToken.None);
+    }
+
+    private async Task<YuMes.Application.Conversations.Models.ConversationDetail> GetAsync(
+        ConversationSeed setup,
+        Guid conversationId)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var result = await new YuMes.Application.Conversations.Queries.GetConversationHandler(
+            services.GetRequiredService<IConversationRepository>(),
+            services.GetRequiredService<IProjectAgentRepository>(),
+            new TestApplicationContext(setup.MemberId, setup.ProjectId))
+            .Handle(new YuMes.Application.Conversations.Queries.GetConversationQuery(setup.AgentId, conversationId), CancellationToken.None);
+
+        return result.Conversation!;
+    }
+
+    private async Task<Conversation> ReadConversationAsync(Guid conversationId)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+        return await context.Conversations.AsNoTracking().SingleAsync(c => c.Id == conversationId);
     }
 
     private async Task<IReadOnlyList<ConversationMessage>> ReadMessagesAsync(Guid conversationId)

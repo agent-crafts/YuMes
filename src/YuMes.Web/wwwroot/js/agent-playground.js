@@ -108,6 +108,18 @@
             if (picker) picker.disabled = !!controller || !!current;
         }
 
+        const upgradeBanner = document.getElementById('playground-upgrade');
+        const upgradeButton = upgradeBanner?.querySelector('[data-playground-upgrade]');
+
+        // The server decides eligibility; the banner only reflects what the loaded conversation reports.
+        function showUpgrade(newer, pinnedNumber) {
+            if (!upgradeBanner) return;
+            upgradeBanner.hidden = !newer;
+            if (!newer) return;
+            upgradeBanner.querySelector('[data-playground-upgrade-text]').textContent =
+                'A newer version (v' + newer.number + ') is available. This conversation stays on v' + pinnedNumber + '.';
+        }
+
         function beginSelection() {
             loadingConversation?.abort();
             return ++selection;
@@ -177,6 +189,7 @@
             conversationVersion = null;
             conversationId = null;
             showVersion(null);
+            showUpgrade(null);
             if (picker) picker.value = '';
             messages.replaceChildren(welcome.cloneNode(true));
             prompt.value = '';
@@ -272,6 +285,7 @@
             if (!detail.messages.length) messages.replaceChildren(welcome.cloneNode(true));
             conversationId = detail.id;
             showVersion(detail.versionNumber, detail.model);
+            showUpgrade(detail.newerVersion, detail.versionNumber);
         }
 
         if (persistent && picker) {
@@ -311,6 +325,40 @@
                 }
             })();
         }
+
+        upgradeButton?.addEventListener('click', async () => {
+            if (current || loadingConversation || !conversationId) return;
+            const source = conversationId;
+            const mine = beginSelection();
+            const controller = new AbortController();
+            setLoading(controller);
+            status.textContent = 'Starting a new conversation…';
+
+            try {
+                const response = await fetch(conversationsUrl + '/' + source + '/upgrade', {
+                    method: 'POST', body: new FormData(form), signal: controller.signal,
+                    headers: { Accept: 'application/json' }, credentials: 'same-origin'
+                });
+                const result = await response.json().catch(() => ({}));
+                if (mine !== selection || controller.signal.aborted || !messages.isConnected) return;
+                if (!response.ok || !result.conversationId) throw new Error(result.error || 'Unable to upgrade.');
+
+                // The original conversation stays in the list, unchanged; nothing is copied to the new one.
+                history.length = 0;
+                conversationId = result.conversationId;
+                messages.replaceChildren(welcome.cloneNode(true));
+                prompt.value = '';
+                resizePrompt();
+                showVersion(result.versionNumber, result.model);
+                showUpgrade(null);
+                status.textContent = idleStatus;
+                await refreshConversations(conversationId);
+            } catch (error) {
+                if (error.name !== 'AbortError') status.textContent = error.message;
+            } finally {
+                if (mine === selection) setLoading(null);
+            }
+        });
 
         stop.addEventListener('click', () => current?.abort());
         prompt.addEventListener('keydown', event => {

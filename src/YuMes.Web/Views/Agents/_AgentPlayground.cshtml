@@ -40,6 +40,13 @@
             </div>
         </div>
         <footer class="playground-footer">
+            @if (!isDraftPreview)
+            {
+                <p id="playground-upgrade" class="studio-notice playground-upgrade" role="status" hidden>
+                    <span data-playground-upgrade-text></span>
+                    <button type="button" class="btn" data-playground-upgrade>Start new conversation on the latest version</button>
+                </p>
+            }
             <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer"
                   data-persistent="@(isDraftPreview ? "false" : "true")"
                   data-conversations-url="@Url.Action("ListPlaygroundConversations", new { id = Model.Id })">

@@ -407,6 +407,38 @@ public sealed class AgentsController(ISender sender) : Controller
         };
     }
 
+    // Upgrading never edits the source conversation: it starts a new one on the latest active version.
+    [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
+    public async Task<IActionResult> UpgradePlaygroundConversation(
+        Guid id,
+        Guid conversationId,
+        [FromForm] Guid? projectId,
+        CancellationToken token)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (!await IsCurrentProjectAsync(projectId, token))
+        {
+            return Conflict(new { error = ProjectChangedMessage });
+        }
+
+        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId), token);
+
+        return result.Status switch
+        {
+            ConversationStatus.Succeeded => Json(new
+            {
+                conversationId = result.ConversationId,
+                versionId = result.ProjectAgentVersionId,
+                versionNumber = result.VersionNumber,
+                model = result.Model
+            }),
+            ConversationStatus.NotFound => NotFound(new { error = "Conversation not found." }),
+            ConversationStatus.UpToDate => Conflict(new { error = "This conversation already uses the latest version." }),
+            _ => Conflict(new { error = "The conversation could not be upgraded. Reopen Playground and try again." })
+        };
+    }
+
     [HttpGet("{id:guid}/playground/conversations/{conversationId:guid}")]
     public async Task<IActionResult> GetPlaygroundConversation(Guid id, Guid conversationId, CancellationToken token)
     {
@@ -424,6 +456,11 @@ public sealed class AgentsController(ISender sender) : Controller
             versionId = result.Conversation.ProjectAgentVersionId,
             versionNumber = result.Conversation.Version.Number,
             model = result.Conversation.Version.Model,
+            newerVersion = result.Conversation.NewerVersion is null ? null : new
+            {
+                number = result.Conversation.NewerVersion.Number,
+                model = result.Conversation.NewerVersion.Model
+            },
             messages = result.Conversation.Messages.Select(message => new
             {
                 role = message.Role.ToString().ToLowerInvariant(),

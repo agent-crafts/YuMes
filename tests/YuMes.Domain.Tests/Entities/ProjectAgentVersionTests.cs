@@ -43,4 +43,33 @@ public class ProjectAgentVersionTests
         var other = ProjectAgent.Create(Guid.NewGuid(), Guid.NewGuid());
         Assert.Throws<ArgumentException>(() => other.InitializeVersion(draft));
     }
+
+    [Fact]
+    public void Only_the_active_configured_newer_version_of_the_same_assignment_supersedes_a_pinned_one()
+    {
+        var agent = Agent.Create("Architect", null, Guid.NewGuid());
+        var source = agent.AddDraft("Base instructions", "model", 0.2m);
+        agent.Activate(source);
+        var assignment = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        var first = assignment.InitializeVersion(source);
+        var second = assignment.AddDraft("Second", "model", 0.3m);
+
+        Assert.False(second.Supersedes(first)); // a draft never supersedes
+
+        assignment.Activate(second);
+        var third = assignment.AddDraft("Third", "model", 0.3m);
+
+        Assert.True(second.Supersedes(first));
+        Assert.False(first.Supersedes(second)); // archived versions never supersede
+        Assert.False(second.Supersedes(second)); // equal numbers do not
+        Assert.False(third.Supersedes(second)); // drafts are not publications
+
+        assignment.Activate(first); // rollback: the active version is now older than the second
+        Assert.False(first.Supersedes(second));
+
+        var other = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        var foreign = other.InitializeVersion(source);
+        Assert.False(foreign.Supersedes(first)); // other assignments never do
+        Assert.Throws<ArgumentNullException>(() => second.Supersedes(null!));
+    }
 }
