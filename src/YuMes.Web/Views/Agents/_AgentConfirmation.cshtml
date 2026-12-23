@@ -12,6 +12,8 @@
     var delete = Model.Action == AgentConfirmationAction.Delete;
     var enable = Model.Action == AgentConfirmationAction.Enable;
     var activate = Model.Action == AgentConfirmationAction.Activate;
+    var projectVersions = Model.Agent.ProjectId.HasValue;
+    var versionTab = User.IsInRole("Owner") && projectVersions ? "project-versions" : "versions";
     var action = activate ? "Activate" : delete ? "Delete" : "SetStatus";
     var verb = Model.Action.ToString();
     var routes = new Dictionary<string, string> { ["id"] = Model.Agent.Id.ToString() };
@@ -22,6 +24,10 @@
     {
         <input type="hidden" name="projectId" value="@Model.Agent.ProjectId" />
     }
+    @if (activate)
+    {
+        <input type="hidden" name="projectVersions" value="@projectVersions.ToString().ToLowerInvariant()" />
+    }
     @if (!delete && !activate)
     {
         <input type="hidden" name="status" value="@(enable ? AgentStatus.Active : AgentStatus.Disabled)" />
@@ -31,7 +37,8 @@
         <p>@Model.Effect</p>
         <dl class="studio-metadata studio-confirmation-details">
             <div><dt>Name</dt><dd>@Model.Agent.Name</dd></div>
-            @if (!delete && !activate) { <div><dt>Project</dt><dd>@Model.Agent.ProjectName</dd></div> }
+            @if (!delete && projectVersions) { <div><dt>Project</dt><dd>@Model.Agent.ProjectName</dd></div> }
+            @if (activate && !projectVersions) { <div><dt>Scope</dt><dd>Agent catalog</dd></div> }
         </dl>
     </div>
     <div class="studio-field studio-confirmation-field">
@@ -45,7 +52,7 @@
         }
     </div>
     <modal-footer>
-        <a class="btn" asp-action="@(activate ? "Versions" : "Profile")" asp-route-id="@Model.Agent.Id" asp-route-versionId="" data-close-agent-dialog>Cancel</a>
+        <a class="btn" asp-action="Profile" asp-route-id="@Model.Agent.Id" asp-route-tab="@(activate ? versionTab : null)" asp-route-versionId="" data-close-agent-dialog>Cancel</a>
         <partial name="_ActionButton" model='(ActionButtonModel.Confirm(activate ? "Confirm activation" : $"Confirm {verb.ToLowerInvariant()}") with { Variant = enable || activate ? "primary" : "studio-danger" })' />
     </modal-footer>
 </form>

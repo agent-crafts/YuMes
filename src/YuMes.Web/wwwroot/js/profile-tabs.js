@@ -38,7 +38,9 @@
             const activePanel = panels.find(panel => panel.dataset.profilePanel === selected);
             if (activePanel) void load(activePanel);
         };
-        select(new URL(location.href).searchParams.get('tab') ?? 'overview');
+        const initialLink = links.find(link => link.getAttribute('aria-current') === 'page');
+        const initialTab = initialLink ? new URL(initialLink.href).searchParams.get('tab') : null;
+        select(new URL(location.href).searchParams.get('tab') ?? initialTab ?? 'overview');
         navigation.addEventListener('click', event => {
             const link = event.target.closest('a[href*="tab="]');
             if (!link || !navigation.contains(link) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

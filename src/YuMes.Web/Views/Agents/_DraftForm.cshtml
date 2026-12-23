@@ -4,24 +4,27 @@
     var versionId = ViewData["VersionId"] as Guid?;
     var source = ViewData["SourceVersionNumber"] as int?;
     var title = source is int number ? $"New draft from version {number}" : versionId is null ? "New draft" : "Edit draft";
+    var projectVersions = ViewData["VersionProjectId"] is Guid;
+    var versionTab = User.IsInRole("Owner") && projectVersions ? "project-versions" : "versions";
     var route = versionId is null ? "AgentDraftNew" : "AgentDraftEdit";
     var routes = new Dictionary<string, string> { ["id"] = id.ToString() };
     if (versionId is Guid version) routes["versionId"] = version.ToString();
 }
 <form class="studio-form studio-draft-form" asp-route="@route" asp-all-route-data="routes" method="post" data-agent-save>
     <input type="hidden" name="projectId" value="@ViewData["VersionProjectId"]" />
+    <input type="hidden" name="projectVersions" value="@projectVersions.ToString().ToLowerInvariant()" />
     @if (ViewData["SourceVersionId"] is Guid sourceId)
     {
         <input type="hidden" name="sourceVersionId" value="@sourceId" />
     }
     <div class="studio-dialog-heading">
         <partial name="_ModalHeading" model='new ModalModel("agent-profile-title", title, "edit")' />
-        <p class="studio-help">Saving this draft won’t affect the active version.</p>
+        <p class="studio-help">@(projectVersions ? "Saving this project draft won’t affect the active version." : "Saving this catalog draft won’t affect existing project versions.")</p>
     </div>
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <partial name="_DraftFields" model="Model" />
     <modal-footer>
-        <a class="btn" asp-action="Profile" asp-route-id="@id" asp-route-tab="versions" data-close-agent-dialog>Cancel</a>
+        <a class="btn" asp-action="Profile" asp-route-id="@id" asp-route-tab="@versionTab" data-close-agent-dialog>Cancel</a>
         <partial name="_ActionButton" model='(ActionButtonModel.Save() with { Label = "Save draft" })' />
     </modal-footer>
 </form>

@@ -1,17 +1,21 @@
 @model YuMes.Application.Agents.Queries.AgentDetails
 @using YuMes.Domain.Enums
 @{
+    var projectVersions = Model.ProjectId.HasValue;
+    var versionsHeadingId = projectVersions ? "project-agent-versions-heading" : "catalog-agent-versions-heading";
     var activeVersion = Model.Versions.SingleOrDefault(version => version.Status == AgentVersionStatus.Active);
     var historyVersions = Model.Versions.Where(version => version.Status != AgentVersionStatus.Active).ToArray();
 }
-<section class="studio-versions-content" aria-labelledby="agent-versions-heading">
+<section class="studio-versions-content" aria-labelledby="@versionsHeadingId">
     <div class="panel studio-profile-panel studio-versions-card">
         <div class="studio-profile-panel-heading">
             <div class="studio-profile-heading-copy">
-                <h2 id="agent-versions-heading">Versions</h2>
-                <p class="studio-profile-description">Edit drafts, test them in Playground, and activate a version when it is ready.</p>
+                <h2 id="@versionsHeadingId">@(projectVersions ? "Project Versions" : "Catalog Versions")</h2>
+                <p class="studio-profile-description">@(projectVersions
+                    ? $"Manage versions in {Model.ProjectName}. Edit drafts, test them in Playground, and activate a version when it is ready."
+                    : "Manage catalog versions independently of the selected project. Activation does not change existing project versions.")</p>
             </div>
-            <a class="btn primary" asp-route="AgentDraftNew" asp-route-id="@Model.Id" data-agent-dialog-link>New draft</a>
+            <a class="btn primary" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" data-agent-dialog-link>New draft</a>
         </div>
         @if (activeVersion is not null)
         {
@@ -22,7 +26,7 @@
                 </div>
                 <partial name="_VersionConfiguration" model="activeVersion" />
                 <div class="studio-version-actions">
-                    <a class="btn" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-sourceVersionId="@activeVersion.Id" data-agent-dialog-link>Copy to new draft</a>
+                    <a class="btn" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-sourceVersionId="@activeVersion.Id" data-agent-dialog-link>Copy to new draft</a>
                 </div>
             </div>
         }
@@ -46,16 +50,16 @@
                     <div class="studio-version-actions">
                         @if (version.Status == AgentVersionStatus.Draft)
                         {
-                            <a class="btn" asp-route="AgentDraftEdit" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" data-agent-dialog-link>Edit draft</a>
-                            @if (Model.Status == AgentStatus.Active)
+                            <a class="btn" asp-route="AgentDraftEdit" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Edit draft</a>
+                            @if (projectVersions && Model.Status == AgentStatus.Active)
                             {
                                 <button type="button" class="btn" data-playground-url="@Url.Action("TestDraft", new { id = Model.Id, versionId = version.Id })">Test draft</button>
                             }
                         }
-                        <a class="btn" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>
+                        <a class="btn" asp-route="AgentDraftNew" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>
                         @if (version.CanActivate)
                         {
-                            <a class="btn primary" asp-action="Activate" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
+                            <a class="btn primary" asp-action="Activate" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
                         }
                     </div>
                 </article>
