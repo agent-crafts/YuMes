@@ -40,6 +40,7 @@ public sealed class GetConversationHandler(
             conversation.Id,
             scope.Assignment.AgentId,
             conversation.ProjectAgentVersionId,
+            scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId).VersionNumber,
             conversation.CreatedAtUtc,
             conversation.UpdatedAtUtc,
             messages);

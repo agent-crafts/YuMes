@@ -80,6 +80,17 @@
         const picker = document.getElementById('playground-conversation-select');
         const idleStatus = persistent ? 'Playground · Saved conversation' : 'Playground · Temporary conversation';
         let conversationId = null;
+        const versionLabel = document.getElementById('playground-version');
+        const defaultVersionText = versionLabel?.textContent ?? '';
+        const activeVersion = Number(versionLabel?.dataset.activeVersion) || null;
+
+        // Shows the version a saved conversation is pinned to, which may differ from the agent's active version.
+        function showVersion(number) {
+            if (!versionLabel || !persistent) return;
+            versionLabel.textContent = !number ? defaultVersionText
+                : 'v' + number + (activeVersion && number !== activeVersion
+                    ? ' · pinned (active v' + activeVersion + ')' : ' · pinned');
+        }
 
         function append(role, value) {
             const bubble = document.createElement('div');
@@ -143,6 +154,7 @@
             history.length = 0;
             conversationVersion = null;
             conversationId = null;
+            showVersion(null);
             if (picker) picker.value = '';
             messages.replaceChildren(welcome.cloneNode(true));
             prompt.value = '';
@@ -198,6 +210,9 @@
                 });
                 picker.value = selectedId && items.some(item => item.id === selectedId) ? selectedId : '';
                 picker.disabled = !!current;
+                const selected = items.find(item => item.id === picker.value);
+                if (selected) showVersion(selected.versionNumber);
+                return items;
             } catch { /* The list is a convenience; sending still works without it. */ }
         }
 
@@ -214,6 +229,7 @@
             });
             if (!detail.messages.length) messages.replaceChildren(welcome.cloneNode(true));
             conversationId = detail.id;
+            showVersion(detail.versionNumber);
         }
 
         if (persistent && picker) {
@@ -235,7 +251,17 @@
                     picker.disabled = false;
                 }
             });
-            refreshConversations(null);
+            // Reopening the modal resumes the most recent conversation; with none, a fresh chat starts lazily.
+            (async () => {
+                const items = await refreshConversations(null);
+                if (!items?.length || conversationId || current || prompt.value) return;
+                picker.disabled = true;
+                try {
+                    await openConversation(items[0].id);
+                    picker.value = items[0].id;
+                } catch { status.textContent = 'Unable to open the latest conversation.'; }
+                finally { picker.disabled = !!current; }
+            })();
         }
 
         stop.addEventListener('click', () => current?.abort());

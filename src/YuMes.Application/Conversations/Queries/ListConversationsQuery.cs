@@ -18,7 +18,8 @@ public sealed record ListConversationsQuery(
 
 public sealed record ListConversationsResult(
     ConversationStatus Status,
-    IReadOnlyList<ConversationSummary> Items);
+    IReadOnlyList<ConversationSummary> Items,
+    IReadOnlyDictionary<Guid, int>? VersionNumbers = null);
 
 public sealed class ListConversationsHandler(
     IConversationRepository conversations,
@@ -48,6 +49,9 @@ public sealed class ListConversationsHandler(
             query.Take,
             token);
 
-        return new ListConversationsResult(ConversationStatus.Succeeded, items);
+        // Pinned version numbers come from the same authorized assignment, so they never reveal other agents.
+        var versionNumbers = scope.Assignment.Versions.ToDictionary(v => v.Id, v => v.VersionNumber);
+
+        return new ListConversationsResult(ConversationStatus.Succeeded, items, versionNumbers);
     }
 }

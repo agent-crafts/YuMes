@@ -367,6 +367,7 @@ public sealed class AgentsController(ISender sender) : Controller
             {
                 id = item.Id,
                 versionId = item.ProjectAgentVersionId,
+                versionNumber = result.VersionNumbers?.GetValueOrDefault(item.ProjectAgentVersionId),
                 messageCount = item.MessageCount,
                 createdAtUtc = item.CreatedAtUtc
             }))
@@ -415,6 +416,7 @@ public sealed class AgentsController(ISender sender) : Controller
         {
             id = result.Conversation.Id,
             versionId = result.Conversation.ProjectAgentVersionId,
+            versionNumber = result.Conversation.VersionNumber,
             messages = result.Conversation.Messages.Select(message => new
             {
                 role = message.Role.ToString().ToLowerInvariant(),

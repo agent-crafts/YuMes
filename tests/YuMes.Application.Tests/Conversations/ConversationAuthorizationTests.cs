@@ -60,6 +60,12 @@ public class ConversationAuthorizationTests
         Assert.NotEqual(originalVersion.Id, newer.Id);
         Assert.Equal(originalVersion.Id, first.ProjectAgentVersionId);
         Assert.Equal(originalVersion.Id, reread.Conversation!.ProjectAgentVersionId);
+        Assert.Equal(originalVersion.VersionNumber, reread.Conversation.VersionNumber);
+        Assert.Equal(newer.VersionNumber, (await world.Get(agent.Id, second.ConversationId!.Value)).Conversation!.VersionNumber);
+
+        var listed = await world.List(agent.Id);
+        Assert.Equal(originalVersion.VersionNumber, listed.VersionNumbers![originalVersion.Id]);
+        Assert.Equal(newer.VersionNumber, listed.VersionNumbers[newer.Id]);
     }
 
     [Fact]

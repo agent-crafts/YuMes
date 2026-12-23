@@ -126,7 +126,7 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
         ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxPageSize);
 
         return await conversations
-            .OrderByDescending(c => c.CreatedAtUtc)
+            .OrderByDescending(c => c.UpdatedAtUtc ?? c.CreatedAtUtc)
             .ThenBy(c => c.Id)
             .Skip(skip)
             .Take(take)

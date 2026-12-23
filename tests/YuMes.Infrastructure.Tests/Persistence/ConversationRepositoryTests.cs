@@ -107,6 +107,29 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
     }
 
     [PostgresFact]
+    public async Task Listing_puts_the_conversation_with_the_latest_activity_first()
+    {
+        var owner = await CreateUserAsync();
+        var (agent, version) = await CreateProjectAgentAsync();
+        var older = await StartConversationAsync(owner, version, "a1", "a2");
+        var newer = await StartConversationAsync(owner, version, "b1", "b2");
+
+        await using (var scope = database.Services.CreateAsyncScope())
+        {
+            var conversation = await LoadTrackedAsync(scope, owner, older);
+            conversation.AddMessage(ConversationMessageRole.User, "a3");
+            conversation.AddMessage(ConversationMessageRole.Assistant, "a4");
+            Assert.True(await TrySaveAsync(scope));
+        }
+
+        await using var read = database.Services.CreateAsyncScope();
+        var repository = read.ServiceProvider.GetRequiredService<IConversationRepository>();
+        var listed = await repository.ListByProjectAgentAsync(owner, agent, 0, 10, CancellationToken.None);
+
+        Assert.Equal(new[] { older, newer }, listed.Select(s => s.Id));
+    }
+
+    [PostgresFact]
     public async Task Listing_rejects_invalid_paging()
     {
         await using var scope = database.Services.CreateAsyncScope();
