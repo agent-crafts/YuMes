@@ -59,7 +59,7 @@
                             <span class="studio-pill" data-status="@tool.Status">@(tool.Status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
                         }
                         <div class="studio-card-footer">
-                            @if (owner) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentIds.Count</span> }
+                            @if (owner || project is not null) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentCount</span> }
                         </div>
                     </li>
                 }
