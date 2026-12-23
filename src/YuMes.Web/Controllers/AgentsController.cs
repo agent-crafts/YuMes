@@ -367,7 +367,8 @@ public sealed class AgentsController(ISender sender) : Controller
             {
                 id = item.Id,
                 versionId = item.ProjectAgentVersionId,
-                versionNumber = result.VersionNumbers?.GetValueOrDefault(item.ProjectAgentVersionId),
+                versionNumber = result.Versions?.GetValueOrDefault(item.ProjectAgentVersionId)?.Number,
+                model = result.Versions?.GetValueOrDefault(item.ProjectAgentVersionId)?.Model,
                 messageCount = item.MessageCount,
                 createdAtUtc = item.CreatedAtUtc
             }))
@@ -416,7 +417,8 @@ public sealed class AgentsController(ISender sender) : Controller
         {
             id = result.Conversation.Id,
             versionId = result.Conversation.ProjectAgentVersionId,
-            versionNumber = result.Conversation.VersionNumber,
+            versionNumber = result.Conversation.Version.Number,
+            model = result.Conversation.Version.Model,
             messages = result.Conversation.Messages.Select(message => new
             {
                 role = message.Role.ToString().ToLowerInvariant(),
@@ -449,7 +451,7 @@ public sealed class AgentsController(ISender sender) : Controller
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+        timeout.CancelAfter(RunConversationTurnHandler.ExecutionDeadline);
 
         try
         {

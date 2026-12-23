@@ -33,8 +33,11 @@ public sealed class RunConversationTurnHandler(
     IApplicationContext context)
     : ICommandHandler<RunConversationTurnCommand, RunConversationTurnResult>
 {
+    /// <summary>Deadline the web layer enforces on one execution (model and tools).</summary>
+    public static readonly TimeSpan ExecutionDeadline = TimeSpan.FromSeconds(90);
+
     // Longer than the execution deadline, so a live run keeps its claim and a crashed one eventually frees it.
-    private static readonly TimeSpan TurnLease = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan TurnLease = TimeSpan.FromMinutes(3);
 
     public async ValueTask<RunConversationTurnResult> Handle(
         RunConversationTurnCommand command,
@@ -45,12 +48,22 @@ public sealed class RunConversationTurnHandler(
             return new RunConversationTurnResult(ConversationStatus.InvalidInput);
         }
 
-        var scope = await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, token);
+        // Ownership and the project-agent association are proven before the claim, so a conversation that belongs to
+        // another user, project or agent is NotFound and can never be reported as Busy (which would leak existence).
+        var authorized = await ConversationAccess.GetConversationAsync(
+            command.AgentId,
+            command.ConversationId,
+            context,
+            projectAgents,
+            conversations,
+            token);
 
-        if (scope is null)
+        if (authorized is null)
         {
             return new RunConversationTurnResult(ConversationStatus.NotFound);
         }
+
+        var scope = authorized.Scope;
 
         // Claim before reading history, so every turn that was ever committed is visible and no other request can
         // run the model for this conversation until the claim is released. No transaction is held while it runs.

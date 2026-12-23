@@ -1,6 +1,7 @@
 using Mediator;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
+using YuMes.Application.Conversations.Models;
 using YuMes.Domain.Queries;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
@@ -19,7 +20,7 @@ public sealed record ListConversationsQuery(
 public sealed record ListConversationsResult(
     ConversationStatus Status,
     IReadOnlyList<ConversationSummary> Items,
-    IReadOnlyDictionary<Guid, int>? VersionNumbers = null);
+    IReadOnlyDictionary<Guid, ConversationVersionInfo>? Versions = null);
 
 public sealed class ListConversationsHandler(
     IConversationRepository conversations,
@@ -50,8 +51,10 @@ public sealed class ListConversationsHandler(
             token);
 
         // Pinned version numbers come from the same authorized assignment, so they never reveal other agents.
-        var versionNumbers = scope.Assignment.Versions.ToDictionary(v => v.Id, v => v.VersionNumber);
+        var versions = scope.Assignment.Versions.ToDictionary(
+            v => v.Id,
+            v => new ConversationVersionInfo(v.VersionNumber, v.HasConfiguredModel ? v.Model : string.Empty));
 
-        return new ListConversationsResult(ConversationStatus.Succeeded, items, versionNumbers);
+        return new ListConversationsResult(ConversationStatus.Succeeded, items, versions);
     }
 }

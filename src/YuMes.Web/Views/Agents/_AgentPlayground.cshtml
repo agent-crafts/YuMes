@@ -47,7 +47,7 @@
                 @if (isDraftPreview) { <input type="hidden" name="selectedVersionId" value="@version!.Id" /> }
                 <textarea id="playground-prompt" name="prompt" rows="1" maxlength="12000" required aria-label="Message" placeholder="Message @Model.Name..."></textarea>
                 <div class="playground-composer-actions">
-                    <span>@version?.Model</span>
+                    <span id="playground-model" data-active-model="@version?.Model">@version?.Model</span>
                     <button type="button" class="playground-send" data-playground-cancel disabled hidden aria-label="Stop generation" title="Stop generation"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg></button>
                     <button type="submit" class="playground-send" aria-label="Send message" title="Send message"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
                 </div>

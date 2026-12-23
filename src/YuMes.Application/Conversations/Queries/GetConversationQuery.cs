@@ -40,11 +40,14 @@ public sealed class GetConversationHandler(
             conversation.Id,
             scope.Assignment.AgentId,
             conversation.ProjectAgentVersionId,
-            scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId).VersionNumber,
+            ToInfo(scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId)),
             conversation.CreatedAtUtc,
             conversation.UpdatedAtUtc,
             messages);
 
         return new GetConversationResult(ConversationStatus.Succeeded, detail);
     }
+
+    private static ConversationVersionInfo ToInfo(Domain.Entities.ProjectAgentVersion version) =>
+        new(version.VersionNumber, version.HasConfiguredModel ? version.Model : string.Empty);
 }

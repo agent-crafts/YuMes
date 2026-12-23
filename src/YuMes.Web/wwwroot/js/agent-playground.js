@@ -85,11 +85,32 @@
         const activeVersion = Number(versionLabel?.dataset.activeVersion) || null;
 
         // Shows the version a saved conversation is pinned to, which may differ from the agent's active version.
-        function showVersion(number) {
+        const modelLabel = document.getElementById('playground-model');
+        const defaultModelText = modelLabel?.textContent ?? '';
+
+        function showVersion(number, model) {
             if (!versionLabel || !persistent) return;
             versionLabel.textContent = !number ? defaultVersionText
                 : 'v' + number + (activeVersion && number !== activeVersion
                     ? ' · pinned (active v' + activeVersion + ')' : ' · pinned');
+            // The footer shows the model the selected conversation actually runs on.
+            if (modelLabel) modelLabel.textContent = number && model ? model : defaultModelText;
+        }
+
+        // Conversation loading is exclusive: while it runs, sending, resetting and switching are blocked, and a
+        // response that is no longer the latest selection is discarded instead of overwriting the visible chat.
+        let selection = 0;
+        let loadingConversation = null;
+
+        function setLoading(controller) {
+            loadingConversation = controller;
+            send.disabled = reset.disabled = !!controller || !!current;
+            if (picker) picker.disabled = !!controller || !!current;
+        }
+
+        function beginSelection() {
+            loadingConversation?.abort();
+            return ++selection;
         }
 
         function append(role, value) {
@@ -150,7 +171,8 @@
         }
 
         reset.addEventListener('click', () => {
-            if (current) return;
+            if (current || loadingConversation) return;
+            beginSelection();
             history.length = 0;
             conversationVersion = null;
             conversationId = null;
@@ -194,14 +216,18 @@
             return result.conversationId;
         }
 
+        let listRequest = 0;
+
         async function refreshConversations(selectedId) {
             if (!persistent || !picker) return;
+            const mine = ++listRequest;
             try {
                 const response = await fetch(conversationsUrl, {
                     credentials: 'same-origin', headers: { Accept: 'application/json' }
                 });
                 if (!response.ok) return;
                 const items = await response.json();
+                if (mine !== listRequest || !picker.isConnected) return;
                 picker.replaceChildren(new Option('New conversation', ''));
                 items.forEach(item => {
                     const turns = Math.floor(item.messageCount / 2);
@@ -209,19 +235,35 @@
                     picker.append(new Option(label, item.id));
                 });
                 picker.value = selectedId && items.some(item => item.id === selectedId) ? selectedId : '';
-                picker.disabled = !!current;
+                picker.disabled = !!current || !!loadingConversation;
                 const selected = items.find(item => item.id === picker.value);
-                if (selected) showVersion(selected.versionNumber);
+                if (selected) showVersion(selected.versionNumber, selected.model);
                 return items;
             } catch { /* The list is a convenience; sending still works without it. */ }
         }
 
+        // Returns false when a newer selection superseded this load; nothing is rendered in that case.
         async function openConversation(id) {
-            const response = await fetch(conversationsUrl + '/' + id, {
-                credentials: 'same-origin', headers: { Accept: 'application/json' }
-            });
-            const detail = await response.json().catch(() => ({}));
-            if (!response.ok || !Array.isArray(detail.messages)) throw new Error('Unable to open the conversation.');
+            const mine = beginSelection();
+            const controller = new AbortController();
+            setLoading(controller);
+            status.textContent = 'Loading conversation…';
+
+            try {
+                const response = await fetch(conversationsUrl + '/' + id, {
+                    credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal
+                });
+                const detail = await response.json().catch(() => ({}));
+                if (mine !== selection || controller.signal.aborted || !messages.isConnected) return false;
+                if (!response.ok || !Array.isArray(detail.messages)) throw new Error('Unable to open the conversation.');
+                render(detail);
+                return true;
+            } finally {
+                if (mine === selection) setLoading(null);
+            }
+        }
+
+        function render(detail) {
             messages.replaceChildren();
             detail.messages.forEach(message => {
                 const bubble = append(message.role, message.content);
@@ -229,38 +271,44 @@
             });
             if (!detail.messages.length) messages.replaceChildren(welcome.cloneNode(true));
             conversationId = detail.id;
-            showVersion(detail.versionNumber);
+            showVersion(detail.versionNumber, detail.model);
         }
 
         if (persistent && picker) {
             picker.addEventListener('change', async () => {
-                if (current) return;
+                if (current || loadingConversation) {
+                    picker.value = conversationId || '';
+                    return;
+                }
                 const id = picker.value;
                 if (!id) {
                     reset.click();
                     return;
                 }
-                picker.disabled = true;
                 try {
-                    await openConversation(id);
-                    status.textContent = idleStatus;
+                    if (await openConversation(id)) status.textContent = idleStatus;
                 } catch (error) {
+                    if (error.name === 'AbortError') return;
                     status.textContent = error.message;
                     picker.value = conversationId || '';
-                } finally {
-                    picker.disabled = false;
                 }
             });
             // Reopening the modal resumes the most recent conversation; with none, a fresh chat starts lazily.
+            // Sending, resetting and switching stay locked until the initial load has settled.
+            const initial = new AbortController();
+            setLoading(initial);
             (async () => {
-                const items = await refreshConversations(null);
-                if (!items?.length || conversationId || current || prompt.value) return;
-                picker.disabled = true;
                 try {
-                    await openConversation(items[0].id);
-                    picker.value = items[0].id;
-                } catch { status.textContent = 'Unable to open the latest conversation.'; }
-                finally { picker.disabled = !!current; }
+                    const items = await refreshConversations(null);
+                    if (initial.signal.aborted || !items?.length) return;
+                    setLoading(null);
+                    if (await openConversation(items[0].id)) picker.value = items[0].id;
+                    status.textContent = idleStatus;
+                } catch {
+                    if (!initial.signal.aborted) status.textContent = 'Unable to open the latest conversation.';
+                } finally {
+                    if (loadingConversation === initial) setLoading(null);
+                }
             })();
         }
 
@@ -268,13 +316,13 @@
         prompt.addEventListener('keydown', event => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
-                if (!current) form.requestSubmit();
+                if (!current && !loadingConversation) form.requestSubmit();
             }
         });
 
         form.addEventListener('submit', async event => {
             event.preventDefault();
-            if (current || !prompt.value.trim()) return;
+            if (current || loadingConversation || !prompt.value.trim()) return;
             if (!persistent && history.length >= 20) {
                 status.textContent = 'Conversation limit reached. Start a new chat.';
                 return;
@@ -359,8 +407,8 @@
                 if (persistent && conversationId) refreshConversations(conversationId);
             } finally {
                 current = null;
-                send.disabled = reset.disabled = false;
-                if (picker) picker.disabled = false;
+                send.disabled = reset.disabled = !!loadingConversation;
+                if (picker) picker.disabled = !!loadingConversation;
                 stop.disabled = true;
                 stop.hidden = true;
                 send.hidden = false;

@@ -6,7 +6,7 @@ public sealed record ConversationDetail(
     Guid Id,
     Guid AgentId,
     Guid ProjectAgentVersionId,
-    int VersionNumber,
+    ConversationVersionInfo Version,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
     IReadOnlyList<ConversationMessageDetail> Messages);
@@ -16,3 +16,6 @@ public sealed record ConversationMessageDetail(
     ConversationMessageRole Role,
     string Content,
     DateTimeOffset CreatedAtUtc);
+
+/// <summary>The version a conversation is pinned to, for display only.</summary>
+public sealed record ConversationVersionInfo(int Number, string Model);

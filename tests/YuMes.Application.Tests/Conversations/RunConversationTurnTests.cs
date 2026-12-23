@@ -321,6 +321,63 @@ public class RunConversationTurnTests
     }
 
     [Fact]
+    public async Task A_conversation_of_another_agent_is_not_found_even_while_its_claim_is_held()
+    {
+        var (world, agent, id) = await StartAsync();
+        var otherAgent = world.AddAgent();
+        var heldClaim = Guid.NewGuid();
+        world.ActiveTurns[id] = heldClaim;
+
+        var wrongAgent = await world.RunTurn(otherAgent.Id, id, "question");
+
+        Assert.Equal(ConversationStatus.NotFound, wrongAgent.Status);
+        Assert.Equal(heldClaim, world.ActiveTurns[id]);
+        Assert.Empty(world.Runtime.Requests);
+
+        // The legitimate association is still reported as busy while the claim is live.
+        var sameAgent = await world.RunTurn(agent.Id, id, "question");
+        Assert.Equal(ConversationStatus.Busy, sameAgent.Status);
+    }
+
+    [Fact]
+    public async Task Another_users_conversation_is_not_found_rather_than_busy_while_claimed()
+    {
+        var (world, agent, id) = await StartAsync();
+        world.ActiveTurns[id] = Guid.NewGuid();
+        world.SignIn(world.AddMember());
+
+        var foreign = await world.RunTurn(agent.Id, id, "question");
+
+        Assert.Equal(ConversationStatus.NotFound, foreign.Status);
+        Assert.Empty(world.Runtime.Requests);
+    }
+
+    [Fact]
+    public void The_claim_lease_comfortably_outlives_the_execution_deadline()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(90), RunConversationTurnHandler.ExecutionDeadline);
+        Assert.True(RunConversationTurnHandler.TurnLease >= RunConversationTurnHandler.ExecutionDeadline * 2);
+    }
+
+    [Fact]
+    public async Task Exceeding_the_execution_deadline_stores_nothing_and_releases_the_claim()
+    {
+        var (world, agent, id) = await StartAsync();
+        world.Runtime.OnRun = async (_, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return "never";
+        };
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => world.RunTurn(agent.Id, id, "slow question", deadline.Token));
+
+        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.ActiveTurns);
+    }
+
+    [Fact]
     public void Playground_history_limits_are_unchanged()
     {
         Assert.Equal(20, PlaygroundHistoryLimits.MaxTurns);

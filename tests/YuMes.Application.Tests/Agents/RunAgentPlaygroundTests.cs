@@ -126,8 +126,10 @@ public class RunAgentPlaygroundTests
         Assert.Null(runtime.Request);
     }
 
-    [Fact]
-    public async Task Version_change_prevents_replaying_history()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Published_agents_reject_client_supplied_history_and_version_hints(bool matchingVersion)
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         var active = agent.AddDraft("Test instructions", "test-model", 0.2m);
@@ -142,12 +144,45 @@ public class RunAgentPlaygroundTests
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
+        var version = matchingVersion ? assignments.Assignment.Versions.Single(v => v.Status == AgentVersionStatus.Active).Id
+            : Guid.NewGuid();
 
-        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue",
-            [new AgentConversationTurn("Previous question", "Previous answer")], Guid.NewGuid()), default);
+        var withHistory = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue",
+            [new AgentConversationTurn("Previous question", "Previous answer")], version), default);
+        var versionOnly = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue", [], version), default);
 
-        Assert.Equal(PlaygroundResultStatus.VersionChanged, result.Status);
+        Assert.Equal(PlaygroundResultStatus.InvalidInput, withHistory.Status);
+        Assert.Equal(PlaygroundResultStatus.InvalidInput, versionOnly.Status);
         Assert.Null(runtime.Request);
+    }
+
+    [Fact]
+    public async Task Draft_history_is_still_client_driven_and_bound_to_the_draft_version()
+    {
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
+        var active = agent.AddDraft("Active instructions", "active-model", 0.2m);
+        agent.Activate(active);
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create(
+            (method, args) => method.Name == "IsManagerAsync"
+                ? Task.FromResult(false)
+                : Task.FromResult<Project?>(context.Project));
+        var runtime = new CapturingRuntime();
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
+        var turns = new[] { new AgentConversationTurn("Previous question", "Previous answer") };
+
+        var stale = await handler.Handle(new RunAgentPlaygroundCommand(
+            agent.Id, "Continue", turns, Guid.NewGuid(), draft.Id, AllowDraft: true), default);
+        var accepted = await handler.Handle(new RunAgentPlaygroundCommand(
+            agent.Id, "Continue", turns, draft.Id, draft.Id, AllowDraft: true), default);
+
+        Assert.Equal(PlaygroundResultStatus.VersionChanged, stale.Status);
+        Assert.Equal(PlaygroundResultStatus.Completed, accepted.Status);
+        Assert.Single(runtime.Request!.History);
     }
 
     [Theory]

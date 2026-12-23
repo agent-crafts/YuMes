@@ -51,6 +51,13 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.InvalidInput);
         }
 
+        // Published agents keep their history on the server (see RunConversationTurnCommand), so this stateless
+        // endpoint never accepts client-supplied history for them. Only draft testing is client-driven.
+        if (selectedVersionId is null && (history.Count > 0 || conversationVersion is not null))
+        {
+            return new(PlaygroundResultStatus.InvalidInput);
+        }
+
         var agent = await agents.GetByIdAsync(id, token);
 
         if (agent is null)
