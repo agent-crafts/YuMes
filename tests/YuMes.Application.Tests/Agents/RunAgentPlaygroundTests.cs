@@ -20,10 +20,14 @@ public class RunAgentPlaygroundTests
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(allowed ? agent.Id : Guid.NewGuid()),
-                [new TestTool("list_engineering_agents"), new TestTool("create_agent_draft")]), new TestContext(), new ProjectAgents(agent.Id));
+                [new TestTool("list_engineering_agents"), new TestTool("create_agent_draft")]), context, assignments, users, projects);
 
         var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null), default);
 
@@ -45,11 +49,16 @@ public class RunAgentPlaygroundTests
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         var active = agent.AddDraft("Active instructions", "active-model", 0.2m);
         agent.Activate(active);
-        var draft = agent.AddDraft("Draft instructions", "draft-model", 0.4m);
+        
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), new TestContext(), new ProjectAgents(agent.Id));
+            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
 
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
         var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, AllowDraft: true), default);
 
         Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
@@ -59,15 +68,21 @@ public class RunAgentPlaygroundTests
     }
 
     [Fact]
-    public async Task Draft_cannot_run_without_explicit_owner_authorization()
+    public async Task Draft_cannot_run_without_project_management_authorization()
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
-        var draft = agent.AddDraft("Draft instructions", "draft-model", 0.2m);
+        agent.Activate(agent.AddDraft("Active instructions", "active-model", 0.2m));
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), new TestContext(), new ProjectAgents(agent.Id));
+            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
 
-        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id), default);
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.2m);
+        context.User = User.CreateMember("member", "member@example.com");
+        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, AllowDraft: true), default);
 
         Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
         Assert.Null(runtime.Request);
@@ -79,9 +94,13 @@ public class RunAgentPlaygroundTests
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
 
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value, enabled: false);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), [new TestTool("list_engineering_agents")]), new TestContext(), new ProjectAgents(agent.Id, enabled: false));
+            new AuthorizedToolProvider(Catalog(agent.Id), [new TestTool("list_engineering_agents")]), context, assignments, users, projects);
 
         var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null), default);
 
@@ -95,9 +114,13 @@ public class RunAgentPlaygroundTests
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         var active = agent.AddDraft("Test instructions", "test-model", 0.2m);
         agent.Activate(active);
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), new TestContext(), new ProjectAgents(agent.Id));
+            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
 
         var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue",
             [new AgentConversationTurn("Previous question", "Previous answer")], Guid.NewGuid()), default);
@@ -116,16 +139,25 @@ public class RunAgentPlaygroundTests
 
     private sealed class TestContext : IApplicationContext
     {
-        public Guid? UserId { get; } = Guid.NewGuid();
-        public Guid? ProjectId { get; } = Guid.NewGuid();
+        public User User { get; set; } = User.CreateOwner("owner", "owner@example.com");
+        public Project Project { get; } = Project.Create("Test project");
+        public Guid? UserId => User.Id;
+        public Guid? ProjectId => Project.Id;
     }
 
-    private sealed class ProjectAgents(Guid agentId, bool enabled = true) : IProjectAgentRepository
+    private sealed class ProjectAgents : IProjectAgentRepository
     {
+        public ProjectAgent Assignment { get; }
+        public ProjectAgents(Agent agent, Guid projectId, bool enabled = true)
+        {
+            Assignment = ProjectAgent.Create(projectId, agent.Id);
+            Assignment.InitializeVersion(agent.Versions.Single(v => v.Status == AgentVersionStatus.Active));
+            if (enabled) Assignment.Enable();
+        }
         public Task<bool> IsEnabledForUserAsync(Guid projectId, Guid id, Guid userId, CancellationToken token) =>
-            Task.FromResult(enabled && id == agentId && projectId != Guid.Empty && userId != Guid.Empty);
+            Task.FromResult(Assignment.Status == AgentStatus.Active && id == Assignment.AgentId && projectId == Assignment.ProjectId && userId != Guid.Empty);
         public Task<IReadOnlyDictionary<Guid, AgentStatus>> ListStatusesAsync(Guid projectId, CancellationToken token) => throw new NotSupportedException();
-        public Task<ProjectAgent?> GetTrackedAsync(Guid projectId, Guid id, CancellationToken token) => throw new NotSupportedException();
+        public Task<ProjectAgent?> GetTrackedAsync(Guid projectId, Guid id, CancellationToken token) => Task.FromResult<ProjectAgent?>(projectId == Assignment.ProjectId && id == Assignment.AgentId ? Assignment : null);
         public Task<AgentStatus> GetStatusAsync(Guid projectId, Guid id, CancellationToken token) => throw new NotSupportedException();
         public void Add(ProjectAgent assignment) => throw new NotSupportedException();
     }

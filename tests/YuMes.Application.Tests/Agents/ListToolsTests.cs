@@ -16,7 +16,7 @@ public class ListToolsTests
         tool.GrantPermission(agentId);
         var repository = new Repository(tool);
         var servers = new ServerRepository([]);
-        var catalog = await new ListToolsHandler(repository, servers, new ProjectTools()).Handle(new ListToolsQuery(), default);
+        var catalog = await new ListToolsHandler(repository, servers, new ProjectTools(), null!).Handle(new ListToolsQuery(), default);
         var result = Assert.Single(catalog.Tools);
         Assert.Empty(catalog.Servers);
         Assert.Null(catalog.SelectedServer);
@@ -33,7 +33,7 @@ public class ListToolsTests
     {
         var tool = Tool.Create("list_engineering_agents", "List agents", "Description", ToolType.Native, """{"type":"object"}""");
         var agents = new AgentRepository();
-        var handler = new GetToolProfileHandler(null!, new Repository(tool), agents, new ProjectTools(), null!, null!, null!);
+        var handler = new GetToolProfileHandler(TestProxy<Mediator.ISender>.Create((method, args) => new ValueTask<Project?>((Project?)null)), new Repository(tool), agents, new ProjectTools(), null!, null!, null!, null!);
         var profile = await handler.Handle(new GetToolProfileQuery(tool.Id, null, true), default);
         Assert.NotNull(profile);
         Assert.Equal(tool.Id, profile.Profile.Tool.Id);
@@ -50,7 +50,7 @@ public class ListToolsTests
         var a = McpServer.Create("alpha", "https://example.org/a");
         var tool = Tool.Create("remote_tool", "Remote tool", "Description", ToolType.Mcp, """{"type":"object"}""");
         var tools = new Repository(tool);
-        var handler = new ListToolsHandler(tools, new ServerRepository([z, a]), new ProjectTools());
+        var handler = new ListToolsHandler(tools, new ServerRepository([z, a]), new ProjectTools(), null!);
 
         var explicitSelection = await handler.Handle(new ListToolsQuery(ToolType.Mcp, z.Id), default);
         Assert.Equal(new[] { a.Id, z.Id }, explicitSelection.Servers.Select(server => server.Id));
@@ -65,7 +65,7 @@ public class ListToolsTests
         var defaultSelection = await handler.Handle(new ListToolsQuery(ToolType.Mcp), default);
         Assert.Equal(a.Id, defaultSelection.SelectedServer!.Id);
 
-        var empty = await new ListToolsHandler(tools, new ServerRepository([]), new ProjectTools())
+        var empty = await new ListToolsHandler(tools, new ServerRepository([]), new ProjectTools(), null!)
             .Handle(new ListToolsQuery(ToolType.Mcp), default);
         Assert.Empty(empty.Servers);
         Assert.Null(empty.SelectedServer);
@@ -96,7 +96,7 @@ public class ListToolsTests
         var tool = Tool.Create("test", "Test", "Description", ToolType.Native);
         var project = Guid.NewGuid();
         var statuses = new ProjectTools(project, tool.Id);
-        var handler = new ListToolsHandler(new Repository(tool), new ServerRepository([]), statuses);
+        var handler = new ListToolsHandler(new Repository(tool), new ServerRepository([]), statuses, null!);
         Assert.Equal(ToolStatus.Active, Assert.Single((await handler.Handle(new ListToolsQuery(ProjectId: project), default)).Tools).Status);
         Assert.Equal(ToolStatus.Disabled, Assert.Single((await handler.Handle(new ListToolsQuery(ProjectId: Guid.NewGuid()), default)).Tools).Status);
     }
