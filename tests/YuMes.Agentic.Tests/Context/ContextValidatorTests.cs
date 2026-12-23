@@ -7,8 +7,8 @@ public sealed class ContextValidatorTests
     [Fact]
     public void Validate_AllowsAbsentAndEmptyContext()
     {
-        ContextValidator.Validate(null);
-        ContextValidator.Validate(new AgentContext());
+        ContextValidator.Validate(null, new ContextOptions());
+        ContextValidator.Validate(new AgentContext(), new ContextOptions());
     }
 
     [Fact]
@@ -17,7 +17,7 @@ public sealed class ContextValidatorTests
         ContextValidator.Validate(new AgentContext
         {
             Items = Enumerable.Repeat(new ContextItem("Name", "Content"), 32).ToArray()
-        });
+        }, new ContextOptions());
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class ContextValidatorTests
             Items = Enumerable.Repeat(new ContextItem("Name", "Content"), 33).ToArray()
         };
 
-        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context));
+        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context, new ContextOptions()));
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public sealed class ContextValidatorTests
     {
         var context = new AgentContext { Items = [new ContextItem(name!, content!)] };
 
-        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context));
+        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context, new ContextOptions()));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class ContextValidatorTests
     {
         var context = new AgentContext { Items = null! };
 
-        Assert.Throws<ArgumentNullException>(() => ContextValidator.Validate(context));
+        Assert.Throws<ArgumentNullException>(() => ContextValidator.Validate(context, new ContextOptions()));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ContextValidatorTests
     {
         var context = new AgentContext { Items = [null!] };
 
-        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context));
+        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context, new ContextOptions()));
     }
 
     [Theory]
@@ -66,7 +66,7 @@ public sealed class ContextValidatorTests
     [InlineData(1, 1)]
     public void Validate_AllowsValidFieldLengths(int nameLength, int contentLength)
     {
-        ContextValidator.Validate(CreateContext(nameLength, contentLength));
+        ContextValidator.Validate(CreateContext(nameLength, contentLength), new ContextOptions());
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public sealed class ContextValidatorTests
     {
         var context = CreateContext(nameLength, contentLength);
 
-        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context));
+        Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context, new ContextOptions()));
     }
 
     [Theory]
@@ -97,11 +97,11 @@ public sealed class ContextValidatorTests
 
         if (exceedsLimit)
         {
-            Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context));
+            Assert.Throws<ArgumentException>(() => ContextValidator.Validate(context, new ContextOptions()));
         }
         else
         {
-            ContextValidator.Validate(context);
+            ContextValidator.Validate(context, new ContextOptions());
         }
     }
 

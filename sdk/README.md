@@ -31,6 +31,29 @@ Start with AddAgenticAI and UseOpenAI, resolve IAgentRunner from a service scope
 - [Getting started: installation, configuration and examples](getting-started.md)
 - [Technical tutorial: architecture, contracts and lifetimes](yumes-agentic.md)
 
+## Context configuration
+
+Configure host-supplied context limits using the SDK options:
+
+```csharp
+services.AddAgenticAI(options =>
+{
+    options.UseOpenAI(apiKey, model);
+    options.UseContext(context =>
+    {
+        context.MaxItems = 64;
+        context.MaxNameLength = 256;
+        context.MaxContentLength = 16_000;
+        context.MaxTotalLength = 64_000;
+    });
+});
+```
+
+Defaults are 32 items, 128 name characters, 8,000 content characters per item and
+32,000 combined name and content characters (UTF-16 code units). All limits must
+be positive. Repeated calls replace the previous configuration, starting from
+defaults. The context validator is implemented; execution integration is pending.
+
 ## Scope
 
 The library provides execution primitives, not a complete enterprise agent platform. The host owns identity, authorization, secrets, persistence and business validation. Persistent MAF sessions, context retrieval and durable workflows are future work.

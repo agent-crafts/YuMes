@@ -86,6 +86,7 @@ jobs:
           _ = scope.ServiceProvider.GetRequiredService<IToolSchemaProvider<FunctionDefinition>>();
           _ = scope.ServiceProvider.GetRequiredService<IToolMiddleware>();
           _ = typeof(IMcpCredentialProvider);
+          services.AddAgenticAI().UseContext(context => context.MaxItems = 64);
           _ = new AgentContext { Items = [new ContextItem("Project", "Smoke test")] };
           var expectedContractNamespaces = new[]
           {
@@ -96,7 +97,7 @@ jobs:
               .Select(t => t.Namespace ?? "").Distinct().Order().ToArray();
           if (!actualContractNamespaces.SequenceEqual(expectedContractNamespaces.Order()))
               throw new InvalidOperationException("Unexpected contract namespaces: " + string.Join(", ", actualContractNamespaces));
-          var expected = new[] { "AgentOptions", "DependencyInjection", "MiddlewareExtensions", "ToolInvocationBudgetExtensions", "ToolInvocationBudgetOptions", "OpenAIExtensions" };
+          var expected = new[] { "AgentOptions", "ContextOptions", "ContextExtensions", "DependencyInjection", "MiddlewareExtensions", "ToolInvocationBudgetExtensions", "ToolInvocationBudgetOptions", "OpenAIExtensions" };
           var actual = typeof(AgentOptions).Assembly.GetExportedTypes().Select(t => t.Name).Order().ToArray();
           if (!actual.SequenceEqual(expected.Order()))
               throw new InvalidOperationException("Unexpected runtime public API: " + string.Join(", ", actual));
