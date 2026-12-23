@@ -64,7 +64,28 @@ Console.WriteLine(decision.Output.Recommendation);
 public sealed record ArchitectureDecision(string Recommendation);
 ```
 
-No consumer JSON parsing is required. Unsupported model capabilities and invalid structured responses can fail the run. Validate business constraints separately.
+No consumer JSON parsing is required. The runtime sends a JSON schema generated from the type to the model and deserializes the finished response with System.Text.Json (web defaults: camelCase, case-insensitive).
+
+### What is and is not validated
+
+| Case | Result |
+| --- | --- |
+| Empty response or JSON `null` | `StructuredOutputException` (`MissingOutput`) |
+| Malformed, truncated or whitespace-only JSON, a wrongly typed value, a root of the wrong shape, JSON inside a markdown fence | `StructuredOutputException` (`InvalidOutput`) |
+| A missing member that is declared with the C# `required` modifier | `StructuredOutputException` (`InvalidOutput`) |
+| A `required` member explicitly set to `null` | Accepted; `null` is not rejected |
+| A missing member that is not `required` | Accepted with its default value (`null`, `0`, `false`) |
+| Unknown properties | Ignored |
+| Nullable annotations (`string` versus `string?`) | Not enforced at runtime; a non-nullable reference member can still be `null` |
+| Business and semantic rules | Not validated by the SDK |
+
+The generated JSON schema guides and, depending on the provider and model, constrains the model. The runtime does not re-validate the response against that schema, so use `required` members for strict contracts and validate semantic constraints in the host.
+
+### Failures
+
+`StructuredOutputException` is raised only when the model finished normally but its response could not be converted. It exposes `OutputType` and `Failure`. Its message, `Data` and inner exception never contain the model output or the parser's message, because both can quote parts of the response; there is no inner exception. `Data["YuMes.ExecutionStage"]` is `AgentExecution`.
+
+Provider errors (including a model that does not support structured output), tool and middleware failures, `TimeoutException` and cancellation keep their original exception types and are never reported as `StructuredOutputException`. A framework-reported tool failure is returned to the model rather than failing the run; the run then succeeds or fails on its own merits.
 
 ## Agent runner logging
 

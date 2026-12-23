@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,9 +40,30 @@ internal sealed class AgentRunner(
         CancellationToken cancellationToken = default)
         => ExecuteAsync(request, async (agent, messages, token) =>
         {
+            // The model call, tools and middleware run inside RunAsync<T>, so their failures propagate unchanged.
+            // Only reading Result converts the finished response, which makes that the structured-output boundary.
             var response = await agent.RunAsync<T>(messages, cancellationToken: token);
-            return new AgentRunResponse<T>(response.Result);
+            return new AgentRunResponse<T>(ReadStructuredResult(response));
         }, cancellationToken);
+
+    private static T ReadStructuredResult<T>(AgentResponse<T> response)
+    {
+        try
+        {
+            return response.Result;
+        }
+        catch (JsonException)
+        {
+            // Malformed, truncated, wrongly typed or missing-required-member JSON. The parser exception is dropped
+            // because its message can quote part of the model output.
+            throw new StructuredOutputException(typeof(T), StructuredOutputFailure.InvalidOutput);
+        }
+        catch (InvalidOperationException)
+        {
+            // MAF reports an empty response or a null JSON value this way when Result is read.
+            throw new StructuredOutputException(typeof(T), StructuredOutputFailure.MissingOutput);
+        }
+    }
 
     private async Task<TResponse> ExecuteAsync<TResponse>(
         AgentRunRequest request,

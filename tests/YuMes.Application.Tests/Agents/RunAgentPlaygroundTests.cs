@@ -219,7 +219,7 @@ public class RunAgentPlaygroundTests
 
         Assert.Equal(PlaygroundResultStatus.VersionChanged, stale.Status);
         Assert.Equal(PlaygroundResultStatus.Completed, accepted.Status);
-        Assert.Single(runtime.Request!.History);
+        Assert.Single(runtime.Request!.History!);
     }
 
     [Theory]

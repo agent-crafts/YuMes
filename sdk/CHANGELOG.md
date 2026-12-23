@@ -4,6 +4,9 @@ All notable changes to the YuMes.Agentic SDK are documented here.
 
 ## [0.1.0-preview.3] — Unreleased
 
+- Add `StructuredOutputException` and `StructuredOutputFailure` to `YuMes.Agentic.Core`. `RunAsync<T>` now reports an unusable model response (empty, `null`, malformed, wrongly typed or missing a `required` member) with this type instead of a raw `JsonException` or `InvalidOperationException`. Provider, tool, middleware, timeout and cancellation failures are unchanged. The exception exposes the requested type and a failure category only, never the model output.
+- Document the actual structured output validation behavior: only `required` members are enforced locally; nullable annotations, defaults, unknown properties and semantic rules are not.
+
 - Distribute both SDK assemblies in one YuMes.Agentic package; no separate abstractions package dependency.
 - Validate runtime exported types and clean consumer DI registration in packaging CI.
 - **Breaking:** Move public contracts from the `YuMes.Agentic.Abstractions.*` namespaces into `YuMes.Agentic.Core`, `YuMes.Agentic.Tools`, `YuMes.Agentic.Mcp`, `YuMes.Agentic.Mcp.Authentication` and `YuMes.Agentic.Middleware`. Update imports and rebuild existing consumers. Assembly names, the single-package layout and internal runtime implementation remain unchanged.
