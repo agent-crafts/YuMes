@@ -195,6 +195,8 @@ public class RunAgentPlaygroundTests
             Guid projectId,
             Guid id,
             CancellationToken token) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListToolAssignmentsAsync(Guid projectId, CancellationToken token) => throw new NotSupportedException();
+        public Task RemoveToolAssignmentsAsync(Guid toolId, CancellationToken token) => throw new NotSupportedException();
         public void Add(ProjectAgent assignment) => throw new NotSupportedException();
     }
 
