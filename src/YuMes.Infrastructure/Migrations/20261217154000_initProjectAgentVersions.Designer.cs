@@ -12,7 +12,7 @@ using YuMes.Infrastructure.Persistence;
 namespace YuMes.Infrastructure.Migrations
 {
     [DbContext(typeof(YuMesDbContext))]
-    [Migration("20261223160000_initProjectAgentVersions")]
+    [Migration("20261217154000_initProjectAgentVersions")]
     partial class InitProjectAgentVersions
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
