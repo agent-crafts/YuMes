@@ -1,0 +1,136 @@
+using YuMes.Domain.Entities;
+using YuMes.Domain.Enums;
+
+namespace YuMes.Domain.Tests.Entities;
+
+public class ConversationTests
+{
+    [Fact]
+    public void Create_associates_the_owner_with_an_active_configured_version()
+    {
+        var owner = Guid.NewGuid();
+        var (_, _, version) = ActiveProjectVersion();
+
+        var conversation = Conversation.Create(owner, version);
+
+        Assert.Equal(owner, conversation.OwnerUserId);
+        Assert.Equal(version.Id, conversation.ProjectAgentVersionId);
+        Assert.Empty(conversation.Messages);
+        Assert.Null(conversation.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void Create_rejects_an_empty_owner()
+    {
+        var (_, _, version) = ActiveProjectVersion();
+
+        Assert.Throws<ArgumentException>(() => Conversation.Create(Guid.Empty, version));
+    }
+
+    [Fact]
+    public void Create_rejects_draft_and_archived_versions()
+    {
+        var (_, assignment, initial) = ActiveProjectVersion();
+        var draft = assignment.AddDraft("Revised instructions", "model", 0.3m);
+        var owner = Guid.NewGuid();
+
+        Assert.Throws<ArgumentException>(() => Conversation.Create(owner, draft));
+
+        assignment.Activate(draft);
+        Assert.Equal(AgentVersionStatus.Archived, initial.Status);
+        Assert.Throws<ArgumentException>(() => Conversation.Create(owner, initial));
+    }
+
+    [Fact]
+    public void Messages_are_appended_in_order_with_user_and_assistant_roles()
+    {
+        var (_, _, version) = ActiveProjectVersion();
+        var conversation = Conversation.Create(Guid.NewGuid(), version);
+
+        var question = conversation.AddMessage(ConversationMessageRole.User, "  What changed?  ");
+        var answer = conversation.AddMessage(ConversationMessageRole.Assistant, "The scope narrowed.");
+
+        Assert.Equal(new[] { question, answer }, conversation.Messages);
+        Assert.Equal(new[] { 1, 2 }, conversation.Messages.Select(m => m.Sequence));
+        Assert.Equal(
+            new[] { ConversationMessageRole.User, ConversationMessageRole.Assistant },
+            conversation.Messages.Select(m => m.Role));
+        Assert.All(conversation.Messages, m => Assert.Equal(conversation.Id, m.ConversationId));
+        Assert.Equal("What changed?", question.Content);
+        Assert.NotNull(conversation.UpdatedAtUtc);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Message_content_must_not_be_blank(string content)
+    {
+        var conversation = NewConversation();
+
+        Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.User, content));
+        Assert.Empty(conversation.Messages);
+        Assert.Null(conversation.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void Message_content_rejects_null_characters_and_excess_length()
+    {
+        var conversation = NewConversation();
+
+        Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.User, "bad\0text"));
+        Assert.Throws<ArgumentException>(() =>
+            conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.ContentLimit + 1)));
+        Assert.Empty(conversation.Messages);
+
+        var maximum = conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.ContentLimit));
+        Assert.Equal(ConversationMessage.ContentLimit, maximum.Content.Length);
+    }
+
+    [Fact]
+    public void Message_role_must_be_defined()
+    {
+        var conversation = NewConversation();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            conversation.AddMessage((ConversationMessageRole)99, "Hello"));
+        Assert.Empty(conversation.Messages);
+    }
+
+    [Fact]
+    public void Publishing_a_newer_version_does_not_change_existing_associations()
+    {
+        var (_, assignment, initial) = ActiveProjectVersion();
+        var owner = Guid.NewGuid();
+        var existing = Conversation.Create(owner, initial);
+        existing.AddMessage(ConversationMessageRole.User, "Start with the current plan.");
+
+        var newer = assignment.AddDraft("Newer instructions", "model", 0.4m);
+        assignment.Activate(newer);
+
+        Assert.Equal(AgentVersionStatus.Archived, initial.Status);
+        Assert.Equal(AgentVersionStatus.Active, newer.Status);
+        Assert.Equal(initial.Id, existing.ProjectAgentVersionId);
+        Assert.Equal(owner, existing.OwnerUserId);
+        Assert.Single(existing.Messages);
+
+        var later = Conversation.Create(owner, newer);
+        Assert.Equal(newer.Id, later.ProjectAgentVersionId);
+        Assert.Equal(initial.Id, existing.ProjectAgentVersionId);
+    }
+
+    private static Conversation NewConversation()
+    {
+        var (_, _, version) = ActiveProjectVersion();
+        return Conversation.Create(Guid.NewGuid(), version);
+    }
+
+    private static (Agent Agent, ProjectAgent Assignment, ProjectAgentVersion Version) ActiveProjectVersion()
+    {
+        var agent = Agent.Create("Architect", null, Guid.NewGuid());
+        var source = agent.AddDraft("Base instructions", "model", 0.2m);
+        agent.Activate(source);
+        var assignment = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        var version = assignment.InitializeVersion(source);
+        return (agent, assignment, version);
+    }
+}
