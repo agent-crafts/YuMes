@@ -6,9 +6,9 @@ namespace YuMes.Application.Agents.Queries;
 
 public sealed record GetAgentToolsQuery(Guid AgentId, Guid? ProjectId = null) : IQuery<IReadOnlyList<AgentToolSummary>>;
 
-public sealed record AgentToolSummary(Guid Id, string Name, string DisplayName, string Description, ToolType Type, ToolStatus Status = ToolStatus.Disabled, int AgentCount = 0, string? IntegrationName = null);
+public sealed record AgentToolSummary(Guid Id, string Name, string DisplayName, string Description, ToolType Type, ToolStatus Status = ToolStatus.Disabled, int AgentCount = 0, string? IntegrationName = null, bool CanManageStatus = false);
 
-public sealed class GetAgentToolsHandler(IToolRepository tools, IProjectToolRepository projectTools, IMcpToolRepository mcpTools, IMcpServerRepository servers)
+public sealed class GetAgentToolsHandler(IToolRepository tools, IProjectToolRepository projectTools, IMcpToolRepository mcpTools, IMcpServerRepository servers, IProjectMcpServerRepository projectIntegrations)
     : IQueryHandler<GetAgentToolsQuery, IReadOnlyList<AgentToolSummary>>
 {
     public async ValueTask<IReadOnlyList<AgentToolSummary>> Handle(GetAgentToolsQuery query, CancellationToken token)
@@ -19,12 +19,19 @@ public sealed class GetAgentToolsHandler(IToolRepository tools, IProjectToolRepo
             .Where(tool => tool.IsAllowed(query.AgentId))
             .OrderBy(tool => tool.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(tool => tool.Id)
-            .Select(tool => new AgentToolSummary(tool.Id, tool.Name, tool.DisplayName, tool.Description, tool.Type, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled), tool.Permissions.Select(p => p.AgentId).Distinct().Count()))
+            .Select(tool => new AgentToolSummary(tool.Id, tool.Name, tool.DisplayName, tool.Description, tool.Type, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled), tool.Permissions.Select(p => p.AgentId).Distinct().Count(), CanManageStatus: query.ProjectId.HasValue && (tool.Type == ToolType.Native || statuses.GetValueOrDefault(tool.Id) == ToolStatus.Active)))
             .ToArray();
         if (!assigned.Any(tool => tool.Type == ToolType.Mcp)) return assigned;
         var integrations = (await servers.ListByStatusAsync(enabled: null, token)).ToDictionary(server => server.Id);
         var remotes = await mcpTools.ListByServerIdsAsync(integrations.Keys.ToArray(), token);
         var integrationNames = remotes.ToDictionary(remote => remote.ToolId, remote => integrations[remote.McpServerId].Name);
-        return assigned.Select(tool => tool with { IntegrationName = integrationNames.GetValueOrDefault(tool.Id) }).ToArray();
+        var enabledServers = new HashSet<Guid>();
+        if (query.ProjectId is Guid selectedProject)
+            foreach (var serverId in remotes.Select(remote => remote.McpServerId).Distinct())
+                if ((await projectIntegrations.GetAsync(selectedProject, serverId, token))?.IsEnabled == true)
+                    enabledServers.Add(serverId);
+        var enabledTools = remotes.Where(remote => enabledServers.Contains(remote.McpServerId)).Select(remote => remote.ToolId).ToHashSet();
+        return assigned.Select(tool => tool with { IntegrationName = integrationNames.GetValueOrDefault(tool.Id),
+            CanManageStatus = tool.CanManageStatus || enabledTools.Contains(tool.Id) }).ToArray();
     }
 }
