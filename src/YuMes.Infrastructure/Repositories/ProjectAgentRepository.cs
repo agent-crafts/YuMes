@@ -28,5 +28,17 @@ internal sealed class ProjectAgentRepository(YuMesDbContext context) : IProjectA
             && context.Users.Any(u => u.Id == userId && u.IsActive
                 && (u.Role == UserRole.Owner || context.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId))), token);
 
+    public async Task<bool> ArchiveActiveVersionAsync(ProjectAgentVersion? previous, CancellationToken token)
+    {
+        if (previous is null) return true;
+        var changed = await context.ProjectAgentVersions.Where(v => v.Id == previous.Id && v.ProjectAgentId == previous.ProjectAgentId && v.Status == AgentVersionStatus.Active)
+            .ExecuteUpdateAsync(set => set.SetProperty(v => v.Status, AgentVersionStatus.Archived)
+                .SetProperty(v => v.UpdatedAtUtc, previous.UpdatedAtUtc)
+                .SetProperty(v => v.UpdatedBy, context.CurrentUserId), token);
+        if (changed != 1) return false;
+        await context.Entry(previous).ReloadAsync(token);
+        return true;
+    }
+
     public void Add(ProjectAgent agent) => context.ProjectAgents.Add(agent);
 }
