@@ -35,13 +35,40 @@ public sealed class GetProjectAgentVersionsHandler(
 
         var assignment = await assignments.GetTrackedAsync(query.ProjectId, query.AgentId, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
-        var versions = assignment?.Versions.OrderByDescending(v => v.VersionNumber)
-            .Select(v => new AgentVersionDetails(v.Id, v.VersionNumber, v.Status, v.Instructions, v.Model, v.Temperature,
-                v.HasConfiguredModel, v.HasConfiguredModel && v.Status is (AgentVersionStatus.Draft or AgentVersionStatus.Archived), v.ActivatedAtUtc))
+        var versions = assignment?.Versions
+            .OrderByDescending(v => v.VersionNumber)
+            .Select(v => new AgentVersionDetails(
+                v.Id,
+                v.VersionNumber,
+                v.Status,
+                v.Instructions,
+                v.Model,
+                v.Temperature,
+                v.HasConfiguredModel,
+                v.HasConfiguredModel && v.Status is (AgentVersionStatus.Draft or AgentVersionStatus.Archived),
+                v.ActivatedAtUtc))
             .ToArray() ?? [];
         var active = versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
-        return new AgentDetails(agent.Id, agent.Name, agent.Description, assignment?.Status ?? AgentStatus.Disabled,
-            agent.CreatedAtUtc, agent.UpdatedAtUtc, versions, project.Id, project.Name, agent.DisciplineId, discipline?.Name,
-            active is null ? null : new AgentVersionSummaryDetails(active.VersionNumber, active.Instructions, active.Model, active.Temperature, active.ActivatedAtUtc));
+
+        return new AgentDetails(
+            agent.Id,
+            agent.Name,
+            agent.Description,
+            assignment?.Status ?? AgentStatus.Disabled,
+            agent.CreatedAtUtc,
+            agent.UpdatedAtUtc,
+            versions,
+            project.Id,
+            project.Name,
+            agent.DisciplineId,
+            discipline?.Name,
+            active is null
+                ? null
+                : new AgentVersionSummaryDetails(
+                    active.VersionNumber,
+                    active.Instructions,
+                    active.Model,
+                    active.Temperature,
+                    active.ActivatedAtUtc));
     }
 }

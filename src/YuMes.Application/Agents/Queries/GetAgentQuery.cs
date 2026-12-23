@@ -25,16 +25,32 @@ public sealed record AgentDetails(
     string? DisciplineName = null,
     AgentVersionSummaryDetails? ActiveVersion = null)
 {
-    internal static AgentDetails From(Agent agent, AgentStatus status, Project? project, string? disciplineName, bool includeVersions,
+    internal static AgentDetails From(
+        Agent agent,
+        AgentStatus status,
+        Project? project,
+        string? disciplineName,
+        bool includeVersions,
         YuMes.Domain.Repositories.AgentVersionSummary? activeVersionSummary)
     {
         IReadOnlyList<AgentVersionDetails> versions;
 
         if (includeVersions)
         {
-            versions = agent.Versions.OrderByDescending(v => v.VersionNumber).Select(v => new AgentVersionDetails(v.Id, v.VersionNumber,
-                v.Status, v.Instructions, v.Model, v.Temperature, v.HasConfiguredModel, agent.CanActivate(v), v.ActivatedAtUtc))
-                .ToList().AsReadOnly();
+            versions = agent.Versions
+                .OrderByDescending(v => v.VersionNumber)
+                .Select(v => new AgentVersionDetails(
+                    v.Id,
+                    v.VersionNumber,
+                    v.Status,
+                    v.Instructions,
+                    v.Model,
+                    v.Temperature,
+                    v.HasConfiguredModel,
+                    agent.CanActivate(v),
+                    v.ActivatedAtUtc))
+                .ToList()
+                .AsReadOnly();
         }
         else
         {
@@ -45,14 +61,25 @@ public sealed record AgentDetails(
         if (includeVersions)
         {
             var version = versions.SingleOrDefault(item => item.Status == AgentVersionStatus.Active);
-            active = version is null ? null
-                : new AgentVersionSummaryDetails(version.VersionNumber, version.Instructions, version.Model, version.Temperature, version.ActivatedAtUtc);
+            active = version is null
+                ? null
+                : new AgentVersionSummaryDetails(
+                    version.VersionNumber,
+                    version.Instructions,
+                    version.Model,
+                    version.Temperature,
+                    version.ActivatedAtUtc);
         }
         else
         {
-            active = activeVersionSummary is null ? null
-                : new AgentVersionSummaryDetails(activeVersionSummary.VersionNumber, activeVersionSummary.Instructions,
-                    activeVersionSummary.Model, activeVersionSummary.Temperature, activeVersionSummary.ActivatedAtUtc);
+            active = activeVersionSummary is null
+                ? null
+                : new AgentVersionSummaryDetails(
+                    activeVersionSummary.VersionNumber,
+                    activeVersionSummary.Instructions,
+                    activeVersionSummary.Model,
+                    activeVersionSummary.Temperature,
+                    activeVersionSummary.ActivatedAtUtc);
         }
 
         return new(agent.Id, agent.Name, agent.Description, status, agent.CreatedAtUtc, agent.UpdatedAtUtc,
@@ -66,6 +93,7 @@ public sealed record AgentVersionSummaryDetails(
     string Model,
     decimal Temperature,
     DateTimeOffset? ActivatedAtUtc);
+
 public sealed record AgentVersionDetails(
     Guid Id,
     int VersionNumber,
@@ -96,10 +124,16 @@ public sealed class GetAgentHandler(
             return null;
         }
 
-        var project = !query.CatalogOnly && context.ProjectId is Guid projectId ? await projects.GetByIdAsync(projectId, token) : null;
-        var status = project is null ? AgentStatus.Disabled : await projectAgents.GetStatusAsync(project.Id, agent.Id, token);
+        var project = !query.CatalogOnly && context.ProjectId is Guid projectId
+            ? await projects.GetByIdAsync(projectId, token)
+            : null;
+        var status = project is null
+            ? AgentStatus.Disabled
+            : await projectAgents.GetStatusAsync(project.Id, agent.Id, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
-        var activeVersion = query.IncludeVersions ? null : await agents.GetActiveVersionSummaryAsync(agent.Id, token);
+        var activeVersion = query.IncludeVersions
+            ? null
+            : await agents.GetActiveVersionSummaryAsync(agent.Id, token);
         return AgentDetails.From(agent, status, project, discipline?.Name, query.IncludeVersions, activeVersion);
     }
 }

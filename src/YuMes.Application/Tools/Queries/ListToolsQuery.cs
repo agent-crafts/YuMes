@@ -19,12 +19,24 @@ public sealed record ToolSummary(
     string? InputSchema = null)
 {
     public int AssignedAgentCount { get; init; } = AssignedAgentIds.Count;
+
     internal static ToolSummary From(
         Tool tool,
         ToolStatus status,
         bool includeSchema = false,
-        bool includeAssignments = true) => new(tool.Id, tool.Name, tool.DisplayName, tool.Description, tool.Type, status,
-        includeAssignments ? tool.Permissions.Select(p => p.AgentId).OrderBy(id => id).ToArray() : [], includeAssignments ? tool.UserPermissions.Select(p => p.Role).OrderBy(role => role).ToArray() : [], tool.CreatedAtUtc, tool.UpdatedAtUtc, includeSchema ? tool.InputSchema : null);
+        bool includeAssignments = true) =>
+        new(
+            tool.Id,
+            tool.Name,
+            tool.DisplayName,
+            tool.Description,
+            tool.Type,
+            status,
+            includeAssignments ? tool.Permissions.Select(p => p.AgentId).OrderBy(id => id).ToArray() : [],
+            includeAssignments ? tool.UserPermissions.Select(p => p.Role).OrderBy(role => role).ToArray() : [],
+            tool.CreatedAtUtc,
+            tool.UpdatedAtUtc,
+            includeSchema ? tool.InputSchema : null);
 }
 
 public sealed record ListToolsQuery(
