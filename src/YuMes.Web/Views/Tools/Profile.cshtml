@@ -11,7 +11,7 @@
     ViewData["ShowToolsBreadcrumb"] = true;
     var disabled = tool.Status == YuMes.Domain.Enums.ToolStatus.Disabled;
     var statusAction = disabled ? "Enable" : "Disable";
-    var tabs = owner ? new[] { "Overview", "Manage Agents", "Manage Permissions", "Schema", "About" } : new[] { "Overview", "Schema", "About" };
+    var tabs = owner ? new[] { "Overview", "Manage Agents", "Manage Permissions", "Schema", "About" } : new[] { "Overview", "Manage Agents", "Schema", "About" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab.Replace(' ', '-'), Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
 <section class="agent-studio studio-profile tool-profile" aria-labelledby="tool-heading">
@@ -82,13 +82,13 @@
                     </div>
                 </div>
             </div>
-            @if (owner)
+            @if (owner || project is not null)
             {
                 <div data-profile-panel="manage-agents" hidden="@(selected != "Manage Agents")">
                     <section class="panel studio-profile-panel studio-roster" aria-labelledby="agents-heading">
                         <div class="studio-profile-panel-heading">
                             <div class="studio-profile-heading-copy"><h2 id="agents-heading">Agents</h2>
-                                <p class="studio-profile-description">Agents assigned to this tool.</p>
+                                <p class="studio-profile-description">@(owner ? "Agents assigned to this tool." : "Assigned agents registered in this project.")</p>
                             </div>
 
                         </div>
@@ -126,6 +126,9 @@
                         }
                     </section>
                 </div>
+            }
+            @if (owner)
+            {
                 <div data-profile-panel="manage-permissions" hidden="@(selected != "Manage Permissions")">
                     <section class="panel studio-profile-panel" aria-labelledby="user-permissions-heading">
                         <div class="studio-profile-panel-heading">

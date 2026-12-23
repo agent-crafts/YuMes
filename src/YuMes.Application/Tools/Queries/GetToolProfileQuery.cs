@@ -11,7 +11,7 @@ public sealed record ToolProfileResult(ToolSummary Tool, IReadOnlyList<AgentSumm
 public sealed record ToolProfilePage(Project? Project, ToolProfileResult Profile);
 
 public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools, IAgentRepository agents, IProjectToolRepository projectTools,
-    IMcpToolRepository remoteTools, IProjectMcpServerRepository integrations, IMcpServerRepository servers)
+    IMcpToolRepository remoteTools, IProjectMcpServerRepository integrations, IMcpServerRepository servers, IProjectAgentRepository projectAgents)
     : IQueryHandler<GetToolProfileQuery, ToolProfilePage?>
 {
     public async ValueTask<ToolProfilePage?> Handle(GetToolProfileQuery query, CancellationToken token)
@@ -42,14 +42,28 @@ public sealed class GetToolProfileHandler(ISender sender, IToolRepository tools,
                         (await integrations.GetAsync(project.Id, remote.McpServerId, token))?.IsEnabled == true;
             }
         }
-        var agentToolCounts = query.IsOwner && project is not null
-            ? (await agents.ListForProjectAsync(project.Id, token)).ToDictionary(agent => agent.Id, agent => agent.ActiveToolCount)
-            : null;
-        var profileAgents = await agents.ListAsync(token);
-        if (project is not null)
-            profileAgents = profileAgents.Where(agent => agent.Status == AgentStatus.Active).ToArray();
-        var profile = new ToolProfileResult(ToolSummary.From(tool, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
-            includeSchema: true, includeAssignments: true), profileAgents, canManageStatus, integrationId, integrationName, agentToolCounts);
+        var summary = ToolSummary.From(tool, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
+            includeSchema: true, includeAssignments: query.IsOwner);
+        IReadOnlyList<AgentSummary> profileAgents;
+        IReadOnlyDictionary<Guid, int>? agentToolCounts = null;
+        if (query.IsOwner)
+        {
+            profileAgents = await agents.ListAsync(token);
+            if (project is not null)
+                agentToolCounts = (await agents.ListForProjectAsync(project.Id, token)).ToDictionary(agent => agent.Id, agent => agent.ActiveToolCount);
+        }
+        else
+        {
+            var registered = await projectAgents.ListStatusesAsync(project!.Id, token);
+            var assignedIds = tool.Permissions.Select(p => p.AgentId).ToHashSet();
+            var scoped = (await agents.ListForProjectAsync(project.Id, token))
+                .Where(agent => registered.ContainsKey(agent.Id) && assignedIds.Contains(agent.Id)).ToArray();
+            profileAgents = scoped.Select(agent => new AgentSummary(agent.Id, agent.Name, agent.DisciplineName,
+                agent.Status, agent.ActiveVersionNumber, agent.ActiveModel)).ToArray();
+            agentToolCounts = scoped.ToDictionary(agent => agent.Id, agent => agent.ActiveToolCount);
+            summary = summary with { AssignedAgentIds = scoped.Select(agent => agent.Id).ToArray(), AssignedAgentCount = scoped.Length };
+        }
+        var profile = new ToolProfileResult(summary, profileAgents, canManageStatus, integrationId, integrationName, agentToolCounts);
         return new ToolProfilePage(project, profile);
     }
 }
