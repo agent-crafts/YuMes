@@ -33,7 +33,9 @@ public class RunAgentPlaygroundTests
             new AuthorizedToolProvider(Catalog(allowed ? agent.Id : Guid.NewGuid()),
                 [new TestTool("list_engineering_agents"), new TestTool("create_agent_draft")]), context, assignments, users, projects);
 
-        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null), default);
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
+        var result = await handler.Handle(
+            new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null, draft.Id, AllowDraft: true), default);
 
         Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
         var request = Assert.IsType<AgentRunRequest>(runtime.Request);
@@ -120,16 +122,19 @@ public class RunAgentPlaygroundTests
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(agent.Id), [new TestTool("list_engineering_agents")]), context, assignments, users, projects);
 
-        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null), default);
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
+        var result = await handler.Handle(
+            new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null, draft.Id, AllowDraft: true), default);
 
         Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
         Assert.Null(runtime.Request);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Published_agents_reject_client_supplied_history_and_version_hints(bool matchingVersion)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Published_agents_cannot_run_through_the_legacy_endpoint(bool withHistory, bool withVersionHint)
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         var active = agent.AddDraft("Test instructions", "test-model", 0.2m);
@@ -144,15 +149,47 @@ public class RunAgentPlaygroundTests
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
-        var version = matchingVersion ? assignments.Assignment.Versions.Single(v => v.Status == AgentVersionStatus.Active).Id
-            : Guid.NewGuid();
+        IReadOnlyList<AgentConversationTurn> history = withHistory
+            ? [new AgentConversationTurn("Previous question", "Previous answer")]
+            : [];
+        var published = assignments.Assignment.Versions.Single(v => v.Status == AgentVersionStatus.Active);
 
-        var withHistory = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue",
-            [new AgentConversationTurn("Previous question", "Previous answer")], version), default);
-        var versionOnly = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Continue", [], version), default);
+        // No selected draft: rejected even with an empty history, the first message included.
+        var noDraft = await handler.Handle(new RunAgentPlaygroundCommand(
+            agent.Id, "First message", history, withVersionHint ? published.Id : null, AllowDraft: true), default);
+        // The active published version cannot be smuggled in as the "selected" version.
+        var selectedPublished = await handler.Handle(new RunAgentPlaygroundCommand(
+            agent.Id, "First message", history, null, published.Id, AllowDraft: true), default);
 
-        Assert.Equal(PlaygroundResultStatus.InvalidInput, withHistory.Status);
-        Assert.Equal(PlaygroundResultStatus.InvalidInput, versionOnly.Status);
+        Assert.Equal(PlaygroundResultStatus.InvalidInput, noDraft.Status);
+        Assert.Equal(PlaygroundResultStatus.Unavailable, selectedPublished.Status);
+        Assert.Null(runtime.Request);
+    }
+
+    [Fact]
+    public async Task Selected_drafts_are_denied_to_callers_who_cannot_manage_the_project()
+    {
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
+        agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
+        var context = new TestContext();
+        context.User = User.CreateMember("member", "member@example.com");
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
+        {
+            "IsAssignedAsync" => Task.FromResult(true),
+            "IsManagerAsync" => Task.FromResult(false),
+            _ => Task.FromResult<Project?>(context.Project)
+        });
+        var runtime = new CapturingRuntime();
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects);
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
+
+        var result = await handler.Handle(
+            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, AllowDraft: true), default);
+
+        Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
         Assert.Null(runtime.Request);
     }
 
@@ -188,9 +225,9 @@ public class RunAgentPlaygroundTests
     [Theory]
     [InlineData(UserRole.Owner, true, true, true)]
     [InlineData(UserRole.ProjectManager, true, true, true)]
-    [InlineData(UserRole.User, true, false, true)]
-    [InlineData(UserRole.User, true, true, false)]
-    [InlineData(UserRole.User, false, true, false)]
+    [InlineData(UserRole.ProjectManager, true, false, true)]
+    [InlineData(UserRole.Owner, true, true, false)]
+    [InlineData(UserRole.ProjectManager, false, true, false)]
     public async Task Execution_context_contains_only_authorized_profile_data(
         UserRole role,
         bool assigned,
@@ -219,7 +256,9 @@ public class RunAgentPlaygroundTests
             new TestRepository(agent), runtime, new AuthorizedToolProvider(Catalog(agent.Id), []),
             context, assignments, users, projects);
 
-        var result = await handler.Handle(new RunAgentPlaygroundCommand(agent.Id, "Test", [], null), default);
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
+        var result = await handler.Handle(
+            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, AllowDraft: true), default);
 
         if (!assigned)
         {

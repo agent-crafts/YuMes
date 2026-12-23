@@ -303,6 +303,11 @@ public sealed class AgentsController(ISender sender) : Controller
             return Conflict(new { error = "The selected project changed. Reopen Playground and start a new chat." });
         }
 
+        if (selectedVersionId is null)
+        {
+            return BadRequest(new { error = "Published agents run through saved conversations. Reopen Playground." });
+        }
+
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
 

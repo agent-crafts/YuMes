@@ -51,9 +51,10 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.InvalidInput);
         }
 
-        // Published agents keep their history on the server (see RunConversationTurnCommand), so this stateless
-        // endpoint never accepts client-supplied history for them. Only draft testing is client-driven.
-        if (selectedVersionId is null && (history.Count > 0 || conversationVersion is not null))
+        // This stateless, client-history endpoint exists only for draft testing. Published agents must run through
+        // RunConversationTurnCommand, which owns the history on the server, so a request without an explicitly
+        // selected draft version is rejected before anything is loaded or executed.
+        if (selectedVersionId is null)
         {
             return new(PlaygroundResultStatus.InvalidInput);
         }
@@ -71,16 +72,14 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.Unavailable);
         }
 
-        if (selectedVersionId.HasValue
-            && !await ProjectVersionAccess.CanManageAsync(projectId, context, users, projects, token))
+        if (!await ProjectVersionAccess.CanManageAsync(projectId, context, users, projects, token))
         {
             return new(PlaygroundResultStatus.Unavailable);
         }
 
         var assignment = await projectAgents.GetTrackedAsync(projectId, agent.Id, token);
-        var version = selectedVersionId is Guid requestedVersion
-            ? assignment?.Versions.SingleOrDefault(v => v.Id == requestedVersion && v.Status == AgentVersionStatus.Draft)
-            : assignment?.Versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active);
+        var version = assignment?.Versions.SingleOrDefault(
+            v => v.Id == selectedVersionId.Value && v.Status == AgentVersionStatus.Draft);
 
         if (version is null || !version.HasConfiguredModel || string.IsNullOrWhiteSpace(version.Instructions))
         {

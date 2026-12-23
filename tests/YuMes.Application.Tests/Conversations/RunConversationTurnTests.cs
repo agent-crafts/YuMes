@@ -321,6 +321,18 @@ public class RunConversationTurnTests
     }
 
     [Fact]
+    public async Task Member_turns_receive_the_authorized_execution_context()
+    {
+        var (world, agent, id) = await StartAsync();
+
+        var result = await world.RunTurn(agent.Id, id, "question");
+
+        Assert.Equal(ConversationStatus.Succeeded, result.Status);
+        var context = Assert.IsType<YuMes.Agentic.Context.AgentContext>(world.Runtime.Requests.Single().Context);
+        Assert.Contains(context.Items, item => item.Name == "project.name");
+    }
+
+    [Fact]
     public async Task A_conversation_of_another_agent_is_not_found_even_while_its_claim_is_held()
     {
         var (world, agent, id) = await StartAsync();
