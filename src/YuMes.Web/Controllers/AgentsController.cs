@@ -120,15 +120,56 @@ public sealed class AgentsController(ISender sender) : Controller
         }
 
         ViewData["ProjectVersions"] = projectVersions;
-        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, agent.ProjectId), token);
+        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, null), token);
 
-        if (IsOwner)
+        if (projectVersions && agent.ProjectId is Guid projectId)
+        {
+            ViewData["ProjectAgentTools"] = await sender.Send(new GetProjectAgentToolsQuery(projectId, id), token);
+        }
+
+        if (IsOwner && !projectVersions)
         {
             ViewData["AgentToolAssignmentCatalog"] = await sender.Send(
-                new GetAgentToolAssignmentCatalogQuery(id, agent.ProjectId), token);
+                new GetAgentToolAssignmentCatalogQuery(id, null), token);
         }
 
         return View("Profile", agent);
+    }
+
+    [HttpPost("{id:guid}/project-tools/{toolId:guid}")]
+    public async Task<IActionResult> ManageProjectTool(
+        Guid id,
+        Guid toolId,
+        [FromForm] Guid projectId,
+        [FromForm] ProjectAgentToolAction operation,
+        CancellationToken token)
+    {
+        if (!ModelState.IsValid || !Enum.IsDefined(operation))
+        {
+            return BadRequest();
+        }
+
+        var project = await GetScopeAsync(token);
+
+        if (project is null || project.Id != projectId)
+        {
+            return Conflict("Select the original project and retry.");
+        }
+
+        var result = await sender.Send(
+            new ManageProjectAgentToolCommand(projectId, id, toolId, operation), token);
+
+        if (result == ToolManagementResult.Forbidden)
+        {
+            return Forbid();
+        }
+
+        TempData["AgentNoticeError"] = result != ToolManagementResult.Saved;
+        TempData["AgentNotice"] = result == ToolManagementResult.Saved
+            ? "Project agent tool updated."
+            : "Tool assignment could not be updated. Check availability and retry.";
+
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = true });
     }
 
     [HttpPost("{id:guid}/tools/{toolId:guid}/status")]

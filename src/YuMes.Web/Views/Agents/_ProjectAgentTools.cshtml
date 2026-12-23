@@ -1,0 +1,48 @@
+@model YuMes.Application.Agents.Queries.AgentDetails
+@using YuMes.Application.ProjectAgents.Queries
+@using YuMes.Domain.Enums
+@{
+    var tools = ViewData["ProjectAgentTools"] as IReadOnlyList<ProjectAgentToolSummary> ?? [];
+}
+<section class="panel studio-profile-panel studio-roster" aria-labelledby="project-agent-tools-heading">
+    <div class="studio-profile-panel-heading">
+        <div class="studio-profile-heading-copy">
+            <h2 id="project-agent-tools-heading">Tools</h2>
+            <p class="studio-profile-description">Manage tool assignments for this agent in @Model.ProjectName.</p>
+        </div>
+    </div>
+    @if (tools.Count == 0)
+    {
+        <div class="panel studio-empty"><strong>No tools available</strong><p>Register the agent and configure tools to get started.</p></div>
+    }
+    else
+    {
+        <ul class="studio-card-grid" role="list">
+            @foreach (var tool in tools.OrderByDescending(t => t.IsAssigned))
+            {
+                <li class="panel studio-agent-card">
+                    <div class="studio-person">
+                        <span class="studio-icon">@await Html.PartialAsync("_SidebarIcon", "tools")</span>
+                        <div>
+                            <h3>@tool.DisplayName</h3>
+                            <p class="studio-card-role">@tool.Type Tool</p>
+                        </div>
+                    </div>
+                    <span class="studio-pill" data-status="@tool.Status">@(tool.IsAssigned ? (tool.Status == ToolStatus.Active ? "Enabled" : "Disabled") : "Not assigned")</span>
+                    <form asp-action="ManageProjectTool" asp-route-id="@Model.Id" asp-route-toolId="@tool.Id" method="post" class="studio-card-actions">
+                        <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                        @if (tool.IsAssigned)
+                        {
+                            <button class="btn outline-primary" name="operation" value="@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")" disabled="@(tool.Status != ToolStatus.Active && !tool.CanEnable)">@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")</button>
+                            <button class="btn outline-danger" name="operation" value="Remove">Remove</button>
+                        }
+                        else
+                        {
+                            <button class="btn outline-primary" name="operation" value="Assign">Assign</button>
+                        }
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+</section>

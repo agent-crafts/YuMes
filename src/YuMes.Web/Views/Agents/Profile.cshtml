@@ -83,6 +83,12 @@
             <p class="panel studio-empty" role="status">Open the Versions tab to load version history.</p>
         </div>
         <div data-profile-panel="tools" hidden="@(selected != "Tools")">
+            @if (projectVersions)
+            {
+                <partial name="_ProjectAgentTools" model="Model" />
+            }
+            else
+            {
             <section class="panel studio-profile-panel studio-roster" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
                     <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
@@ -115,7 +121,7 @@
                                         <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool@(string.IsNullOrWhiteSpace(tool.IntegrationName) ? "" : $" · {tool.IntegrationName}")</p>
                                     </div>
                                 </div>
-                                @if (Model.ProjectId.HasValue)
+                                @if (false)
                                 {
                                     <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
                                 }
@@ -124,7 +130,7 @@
                                     <div class="studio-card-footer">
                                         @if (User.IsInRole("Owner")) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span> }
                                         <div class="studio-card-actions">
-                                            @if (tool.CanManageStatus && Model.ProjectId.HasValue)
+                                            @if (tool.CanManageStatus && false)
                                             {
                                                 <button type="button" class="btn @(tool.Status == ToolStatus.Active ? "outline-danger" : "outline-primary")" data-agent-tool-remove-open aria-controls="status-agent-tool-@tool.Id" aria-haspopup="dialog">@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")</button>
                                             }
@@ -137,7 +143,7 @@
                             </li>
                         }
                     </ul>
-                    @foreach (var tool in assignedTools.Where(t => t.CanManageStatus && Model.ProjectId.HasValue))
+                    @foreach (var tool in assignedTools.Where(t => t.CanManageStatus && false))
                     {
                         var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
                         <shared-modal id="status-agent-tool-@tool.Id" aria-labelledby="status-agent-tool-title-@tool.Id">
@@ -165,7 +171,7 @@
                                 <form class="studio-form" asp-action="RemoveTool" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-toolId="@tool.Id" method="post" data-agent-save>
                                     <partial name="_ModalHeading" model='new ModalModel($"remove-agent-tool-title-{tool.Id}", $"Remove {tool.DisplayName}?", "trash")' />
                                     <div class="studio-delete-message">
-                                        <p>This tool will be unassigned from the agent across all projects and can no longer be executed by this agent. The tool and its other agent assignments are retained.</p>
+                                        <p>This removes the catalog default assignment. Existing project assignments are retained.</p>
                                         <dl class="studio-metadata studio-confirmation-details">
                                             <div><dt>Name</dt><dd>@tool.DisplayName</dd></div>
                                             <div><dt>Agent</dt><dd>@Model.Name</dd></div>
@@ -185,6 +191,7 @@
                     }
                 }
             </section>
+            }
         </div>
         <div data-profile-panel="usage" hidden="@(selected != "Usage")">
             <partial name="_AgentUsagePreview" />
