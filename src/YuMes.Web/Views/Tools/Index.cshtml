@@ -21,7 +21,7 @@
     }
     <section class="studio-roster" aria-labelledby="tool-roster-heading">
             <div class="studio-group-heading">
-                <h2 id="tool-roster-heading">Workspace Tools</h2>
+                <h2 id="tool-roster-heading">Tool Catalog</h2>
                 <form class="studio-roster-controls" asp-action="Index" method="get" data-tool-filter-form>
                     <input type="hidden" name="projectId" value="@project?.Id" />
                     <span role="status">@Model.Tools.Count registered</span>
@@ -59,7 +59,7 @@
                             <span class="studio-pill" data-status="@tool.Status">@(tool.Status == YuMes.Domain.Enums.ToolStatus.Active ? "Enabled" : "Disabled")</span>
                         }
                         <div class="studio-card-footer">
-                            @if (owner) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentIds.Count</span> }
+                            @if (owner || project is not null) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AssignedAgentCount</span> }
                         </div>
                     </li>
                 }

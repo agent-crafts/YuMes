@@ -1,4 +1,4 @@
--- Demo users, remote MCP servers, and projects. Requires their initialization migrations.
+-- Demo users, remote MCP servers, projects, agents, and project versions. Requires all initialization migrations.
 -- Fictional identities for local development; not Google sign-in accounts.
 -- Do not run against production. Existing records are not overwritten.
 BEGIN;
@@ -44,6 +44,16 @@ FROM (VALUES
     (5, 'Pulse', 'Engineering analytics and delivery reporting.'),
     (6, 'Horizon', 'AI-assisted customer onboarding and workflow automation.')
 ) data(n, name, description)
+ON CONFLICT DO NOTHING;
+
+-- Seed the membership corresponding to each demo project's assigned manager.
+INSERT INTO project_members (id, project_id, user_id, role, created_at_utc)
+SELECT md5('yumes-workspace-project-member-' || p.id::text || '-' || p.project_manager_id::text)::uuid,
+       p.id, p.project_manager_id, 2, now()
+FROM projects p
+JOIN users u ON u.id = p.project_manager_id AND u.is_active
+WHERE p.id IN (SELECT md5('yumes-workspace-project-' || n)::uuid FROM generate_series(1,6) n)
+  AND u.id IN (SELECT md5('yumes-workspace-user-' || n)::uuid FROM unnest(ARRAY[1,6,11]) n)
 ON CONFLICT DO NOTHING;
 
 -- Project integrations: authenticated servers remain disabled until credentials are configured.
@@ -249,6 +259,25 @@ JOIN projects p ON p.id = md5('yumes-workspace-project-' || n)::uuid AND p.is_ac
 CROSS JOIN generate_series(1,20) AS slots(agent_number)
 JOIN agents a ON a.id = md5('yumes-workspace-agent-' || slots.agent_number)::uuid AND a.is_active
 WHERE slots.agent_number IN (1,2,3,4,5,6,7,8,10)
+ON CONFLICT DO NOTHING;
+
+-- Initialize independent project version histories from the active catalog version.
+-- Only demo registrations are seeded; existing project version histories are preserved.
+-- Version status: Draft=0, Active=1, Archived=2.
+INSERT INTO project_agent_versions
+    (id, project_agent_id, source_catalog_version_id, version_number, instructions,
+     model, temperature, status, created_at_utc, updated_at_utc, activated_at_utc)
+SELECT md5('yumes-workspace-project-agent-version-' || pa.id::text || '-1')::uuid,
+       pa.id, av.id, 1, av.instructions, av.model, av.temperature, 1,
+       now(), now(), now()
+FROM project_agents pa
+JOIN projects p ON p.id = pa.project_id AND p.is_active
+JOIN agents a ON a.id = pa.agent_id AND a.is_active
+JOIN agent_versions av ON av.agent_id = a.id AND av.status = 1
+WHERE pa.id = md5('yumes-workspace-project-agent-' || p.id::text || '-' || a.id::text)::uuid
+  AND p.id IN (SELECT md5('yumes-workspace-project-' || n)::uuid FROM generate_series(1,6) n)
+  AND a.id IN (SELECT md5('yumes-workspace-agent-' || n)::uuid FROM unnest(ARRAY[1,2,3,4,5,6,7,8,10]) n)
+  AND NOT EXISTS (SELECT 1 FROM project_agent_versions pv WHERE pv.project_agent_id = pa.id)
 ON CONFLICT DO NOTHING;
 
 -- Six fictional project teams, each covering Product, Design, Engineering, Quality Assurance, DevOps, and Security.

@@ -6,7 +6,8 @@
 
     ViewData["Title"] = project.Name;
     ViewData["ShowProjectsBreadcrumb"] = true;
-    var tabs = new[] { "Overview", "Agents", "Integrations", "Members" };
+    ViewData["ProjectProfileId"] = project.Id;
+    var tabs = canManage ? new[] { "Overview", "Agents", "Integrations", "Members" } : new[] { "Overview" };
     var selected = ViewData["OpenAssignMembers"] is true ? "Members" :
         tabs.FirstOrDefault(tab => string.Equals(tab, Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
@@ -42,7 +43,10 @@
                 <h2 id="about-heading">About</h2>
                 <p class="studio-profile-description">@(project.Description ?? "No description added.")</p>
                 <dl class="studio-metadata">
+                    @if (canManage)
+                    {
                     <div><dt>Project manager</dt><dd>@(Model.Members.FirstOrDefault(m => m.UserId == project.ProjectManagerId)?.DisplayName ?? "Unassigned")</dd></div>
+                    }
                     <div><dt>Created (UTC)</dt><dd><time datetime="@project.CreatedAtUtc.ToString("O")">@project.CreatedAtUtc.ToString("MMM d, yyyy")</time></dd></div>
                     @if (project.UpdatedAtUtc is { } updated)
                     { <div><dt>Last updated (UTC)</dt><dd><time datetime="@updated.ToString("O")">@updated.ToString("MMM d, yyyy")</time></dd></div> }
@@ -59,6 +63,8 @@
             </section>
             }
             </div>
+            @if (canManage)
+            {
             <div class="studio-profile-stack" data-project-profile-panel="agents" hidden="@(selected != "Agents")">
                 <partial name="_ProjectAgents" model="@(ViewData["ProjectAgents"] as IReadOnlyList<YuMes.Domain.Repositories.ProjectAgentSummary> ?? Array.Empty<YuMes.Domain.Repositories.ProjectAgentSummary>())" />
             </div>
@@ -111,6 +117,7 @@
                     <partial name="~/Views/ProjectMcpServers/_List.cshtml" model="@(new YuMes.Web.ViewModels.Integrations.ProjectMcpServerListModel(project.Id, project.Name, Model.Integrations))" />
                 </section>
             </div>
+            }
         </div>
     </profile-layout>
     @if (canManage)

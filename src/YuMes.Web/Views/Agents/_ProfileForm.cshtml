@@ -2,11 +2,12 @@
 @using YuMes.Domain.Entities
 @using YuMes.Domain.Enums
 @{
+    var projectVersions = ViewData["ProjectVersions"] is true;
     var id = ViewData["AgentId"] as Guid?;
     var action = id.HasValue ? "Edit" : "Create";
     var cancelAction = id.HasValue ? "Profile" : "Index";
 }
-<form class="studio-form studio-agent-profile-form" asp-action="@action" asp-route-id="@id" method="post" data-agent-save>
+<form class="studio-form studio-agent-profile-form" asp-action="@action" asp-route-id="@id" asp-route-projectVersions="@projectVersions" method="post" data-agent-save>
     <partial name="_ModalHeading" model='new ModalModel("agent-profile-title", id.HasValue ? "Edit agent" : "Add agent", id.HasValue ? "edit" : "plus")' />
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <div class="studio-fields">
@@ -15,7 +16,7 @@
         <div class="studio-field"><label asp-for="Description">Description <span>(optional)</span></label><textarea asp-for="Description" rows="3" maxlength="@Agent.DescriptionLimit"></textarea><span asp-validation-for="Description"></span></div>
     </div>
     <modal-footer>
-        <a class="btn" asp-action="@cancelAction" asp-route-id="@id" data-close-agent-dialog>Cancel</a>
+        <a class="btn" asp-action="@cancelAction" asp-route-id="@id" asp-route-projectVersions="@projectVersions" data-close-agent-dialog>Cancel</a>
         <partial name="_ActionButton" model='(ActionButtonModel.Save() with { Label = id.HasValue ? "Save changes" : "Add agent" })' />
     </modal-footer>
 </form>

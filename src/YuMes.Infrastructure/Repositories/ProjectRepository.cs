@@ -16,7 +16,9 @@ internal sealed class ProjectRepository(YuMesDbContext context) : GenericReposit
     public async Task<IReadOnlyList<ProjectSummary>> ListAsync(CancellationToken token) =>
         await Summaries(context.Projects).ToListAsync(token);
 
-    public async Task<IReadOnlyList<ProjectSummary>> ListAssignedAsync(Guid userId, CancellationToken token) =>
+    public async Task<IReadOnlyList<ProjectSummary>> ListAssignedAsync(
+        Guid userId,
+        CancellationToken token) =>
         await Summaries(context.Projects.Where(p => context.ProjectMembers.Any(m => m.ProjectId == p.Id && m.UserId == userId)
             && context.Users.Any(u => u.Id == userId && u.IsActive))).ToListAsync(token);
 
@@ -29,10 +31,20 @@ internal sealed class ProjectRepository(YuMesDbContext context) : GenericReposit
         return Task.FromResult(ProjectSaveResult.Saved);
     }
 
-    public async Task<ProjectSaveResult> UpdateAsync(Guid id, string name, string? description, string? logoUrl, CancellationToken token)
+    public async Task<ProjectSaveResult> UpdateAsync(
+        Guid id,
+        string name,
+        string? description,
+        string? logoUrl,
+        CancellationToken token)
     {
         var project = await SingleOrDefaultAsync(p => p.Id == id, token);
-        if (project is null) return ProjectSaveResult.NotFound;
+
+        if (project is null)
+        {
+            return ProjectSaveResult.NotFound;
+        }
+
         project.Update(name, description, logoUrl);
         return ProjectSaveResult.Saved;
     }
@@ -40,12 +52,19 @@ internal sealed class ProjectRepository(YuMesDbContext context) : GenericReposit
     public async Task<ProjectSaveResult> DeleteAsync(Guid id, CancellationToken token)
     {
         var project = await SingleOrDefaultAsync(p => p.Id == id, token);
-        if (project is null) return ProjectSaveResult.NotFound;
+
+        if (project is null)
+        {
+            return ProjectSaveResult.NotFound;
+        }
+
         project.SoftDelete();
         return ProjectSaveResult.Saved;
     }
 
-    public async Task<IReadOnlyList<ProjectMemberSummary>> ListMembersAsync(Guid projectId, CancellationToken token) =>
+    public async Task<IReadOnlyList<ProjectMemberSummary>> ListMembersAsync(
+        Guid projectId,
+        CancellationToken token) =>
         await (from m in context.ProjectMembers.AsNoTracking()
                join p in context.Projects on m.ProjectId equals p.Id
                join u in context.Users on m.UserId equals u.Id
@@ -70,48 +89,122 @@ internal sealed class ProjectRepository(YuMesDbContext context) : GenericReposit
             && context.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId
                 && m.Role == UserRole.ProjectManager), token);
 
-    public Task<ProjectSaveResult> AssignMemberAsync(Guid projectId, Guid userId, UserRole role, CancellationToken token) =>
+    public Task<ProjectSaveResult> AssignMemberAsync(
+        Guid projectId,
+        Guid userId,
+        UserRole role,
+        CancellationToken token) =>
         SetMembershipAsync(projectId, userId, role, false, token);
 
-    public Task<ProjectSaveResult> SetMemberRoleAsync(Guid projectId, Guid userId, UserRole role, CancellationToken token) =>
+    public Task<ProjectSaveResult> SetMemberRoleAsync(
+        Guid projectId,
+        Guid userId,
+        UserRole role,
+        CancellationToken token) =>
         SetMembershipAsync(projectId, userId, role, true, token);
 
-    private async Task<ProjectSaveResult> SetMembershipAsync(Guid projectId, Guid userId, UserRole role, bool existing, CancellationToken token)
+    private async Task<ProjectSaveResult> SetMembershipAsync(
+        Guid projectId,
+        Guid userId,
+        UserRole role,
+        bool existing,
+        CancellationToken token)
     {
-        if (role is not (UserRole.User or UserRole.ProjectManager)) return ProjectSaveResult.InvalidRole;
+        if (role is not (UserRole.User or UserRole.ProjectManager))
+        {
+            return ProjectSaveResult.InvalidRole;
+        }
+
         var project = await context.Projects.SingleOrDefaultAsync(p => p.Id == projectId, token);
-        if (project is null) return ProjectSaveResult.NotFound;
-        var user = await context.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId, token);
-        if (user is null) return ProjectSaveResult.UserNotFound;
-        if (!user.IsActive) return ProjectSaveResult.InactiveUser;
-        var member = await context.ProjectMembers.SingleOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == userId, token);
-        if (existing && member is null) return ProjectSaveResult.NotAssigned;
-        if (!existing && member is not null) return ProjectSaveResult.AlreadyAssigned;
-        if (role == UserRole.User && project.ProjectManagerId == userId) return ProjectSaveResult.ManagerRequired;
+
+        if (project is null)
+        {
+            return ProjectSaveResult.NotFound;
+        }
+
+        var user = await context.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(u => u.Id == userId, token);
+
+        if (user is null)
+        {
+            return ProjectSaveResult.UserNotFound;
+        }
+
+        if (!user.IsActive)
+        {
+            return ProjectSaveResult.InactiveUser;
+        }
+
+        var member = await context.ProjectMembers
+            .SingleOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == userId, token);
+
+        if (existing && member is null)
+        {
+            return ProjectSaveResult.NotAssigned;
+        }
+
+        if (!existing && member is not null)
+        {
+            return ProjectSaveResult.AlreadyAssigned;
+        }
+
+        if (role == UserRole.User && project.ProjectManagerId == userId)
+        {
+            return ProjectSaveResult.ManagerRequired;
+        }
 
         if (role == UserRole.ProjectManager && project.ProjectManagerId != userId)
         {
             if (project.ProjectManagerId is Guid previous)
             {
-                var former = await context.ProjectMembers.SingleAsync(m => m.ProjectId == projectId && m.UserId == previous, token);
-                former.SetRole(UserRole.User);
+                var former = await context.ProjectMembers
+                    .SingleOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == previous, token);
+                former?.SetRole(UserRole.User);
             }
+
             project.AssignProjectManager(userId);
         }
-        if (member is null) context.ProjectMembers.Add(ProjectMember.Create(projectId, userId, role));
-        else member.SetRole(role);
+
+        if (member is null)
+        {
+            context.ProjectMembers.Add(ProjectMember.Create(projectId, userId, role));
+        }
+        else
+        {
+            member.SetRole(role);
+        }
+
         return ProjectSaveResult.Saved;
     }
 
-    public async Task<ProjectSaveResult> RemoveMemberAsync(Guid projectId, Guid userId, CancellationToken token)
+    public async Task<ProjectSaveResult> RemoveMemberAsync(
+        Guid projectId,
+        Guid userId,
+        CancellationToken token)
     {
         var projects = context.Projects.Where(p => p.Id == projectId).Future();
-        var memberships = context.ProjectMembers.Where(m => m.ProjectId == projectId && m.UserId == userId).Future();
-        if (!(await projects.ToListAsync(token)).Any()) return ProjectSaveResult.NotFound;
+        var memberships = context.ProjectMembers
+            .Where(m => m.ProjectId == projectId && m.UserId == userId).Future();
+
+        if (!(await projects.ToListAsync(token)).Any())
+        {
+            return ProjectSaveResult.NotFound;
+        }
+
         var project = projects.ToList().Single();
-        if (project.ProjectManagerId == userId) return ProjectSaveResult.ManagerRequired;
+
+        if (project.ProjectManagerId == userId)
+        {
+            return ProjectSaveResult.ManagerRequired;
+        }
+
         var member = memberships.ToList().SingleOrDefault();
-        if (member is null) return ProjectSaveResult.NotAssigned;
+
+        if (member is null)
+        {
+            return ProjectSaveResult.NotAssigned;
+        }
         context.ProjectMembers.Remove(member);
         return ProjectSaveResult.Saved;
     }
