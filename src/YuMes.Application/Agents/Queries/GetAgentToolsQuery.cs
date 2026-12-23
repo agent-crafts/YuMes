@@ -25,11 +25,11 @@ public sealed class GetAgentToolsHandler(IToolRepository tools, IProjectToolRepo
         var integrations = (await servers.ListByStatusAsync(enabled: null, token)).ToDictionary(server => server.Id);
         var remotes = await mcpTools.ListByServerIdsAsync(integrations.Keys.ToArray(), token);
         var integrationNames = remotes.ToDictionary(remote => remote.ToolId, remote => integrations[remote.McpServerId].Name);
-        var enabledServers = new HashSet<Guid>();
-        if (query.ProjectId is Guid selectedProject)
-            foreach (var serverId in remotes.Select(remote => remote.McpServerId).Distinct())
-                if ((await projectIntegrations.GetAsync(selectedProject, serverId, token))?.IsEnabled == true)
-                    enabledServers.Add(serverId);
+        var enabledServers = query.ProjectId is Guid selectedProject
+            ? (await projectIntegrations.ListAsync(selectedProject, token))
+                .Where(integration => integration.IsEnabled)
+                .Select(integration => integration.ServerId).ToHashSet()
+            : new HashSet<Guid>();
         var enabledTools = remotes.Where(remote => enabledServers.Contains(remote.McpServerId)).Select(remote => remote.ToolId).ToHashSet();
         return assigned.Select(tool => tool with { IntegrationName = integrationNames.GetValueOrDefault(tool.Id),
             CanManageStatus = tool.CanManageStatus || enabledTools.Contains(tool.Id) }).ToArray();
