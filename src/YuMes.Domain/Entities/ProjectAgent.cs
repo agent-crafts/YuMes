@@ -6,8 +6,10 @@ namespace YuMes.Domain.Entities;
 public sealed class ProjectAgent : Base
 {
     private readonly List<ProjectAgentVersion> versions = [];
+    private readonly List<ProjectAgentTool> tools = [];
 
     public IReadOnlyCollection<ProjectAgentVersion> Versions => versions.AsReadOnly();
+    public IReadOnlyCollection<ProjectAgentTool> Tools => tools.AsReadOnly();
 
     private ProjectAgent(Guid projectId, Guid agentId)
     {
@@ -81,6 +83,48 @@ public sealed class ProjectAgent : Base
         versions.SingleOrDefault(v => v.Status == AgentVersionStatus.Active)?.Archive();
         version.Activate();
         MarkUpdated();
+    }
+
+    public ProjectAgentTool AssignTool(Guid toolId)
+    {
+        if (tools.Any(tool => tool.ToolId == toolId))
+        {
+            throw new InvalidOperationException("Tool is already assigned to this project agent.");
+        }
+
+        var assignment = ProjectAgentTool.Create(Id, toolId);
+        tools.Add(assignment);
+        MarkUpdated();
+        return assignment;
+    }
+
+    public void RemoveTool(Guid toolId)
+    {
+        var assignment = GetToolAssignment(toolId);
+        tools.Remove(assignment);
+        MarkUpdated();
+    }
+
+    public void SetToolStatus(Guid toolId, bool enabled)
+    {
+        var assignment = GetToolAssignment(toolId);
+
+        if (enabled)
+        {
+            assignment.Enable();
+        }
+        else
+        {
+            assignment.Disable();
+        }
+
+        MarkUpdated();
+    }
+
+    private ProjectAgentTool GetToolAssignment(Guid toolId)
+    {
+        return tools.SingleOrDefault(tool => tool.ToolId == toolId)
+            ?? throw new InvalidOperationException("Tool is not assigned to this project agent.");
     }
 
     public void Enable() => SetStatus(AgentStatus.Active);
