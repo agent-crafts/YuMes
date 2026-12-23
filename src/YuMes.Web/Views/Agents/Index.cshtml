@@ -89,12 +89,6 @@
                                 }
                             </div>
                             <div class="studio-card-actions">
-                                @if (User.IsInRole("Owner"))
-                                {
-                                <a class="btn studio-icon-button" asp-action="Versions" asp-route-id="@agent.Id" aria-label="Versions for @agent.Name" title="Versions">
-                                    @await Html.PartialAsync("_SidebarIcon", "versions")
-                                </a>
-                                }
                                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = agent.Id })" aria-haspopup="dialog" aria-controls="agent-playground-dialog" aria-label="Open Playground for @agent.Name" title="Open Playground">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
                             </div>
                         </div>
