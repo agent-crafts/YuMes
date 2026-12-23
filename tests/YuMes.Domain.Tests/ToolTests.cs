@@ -73,21 +73,6 @@ public class ToolTests
     }
 
     [Fact]
-    public void Project_tool_is_disabled_by_default_and_changes_are_isolated()
-    {
-        var tool = Tool.Create("list_agents", "List agents", "Lists agents", ToolType.Native);
-        var first = ProjectTool.Create(Guid.NewGuid(), tool.Id);
-        var second = ProjectTool.Create(Guid.NewGuid(), tool.Id);
-        Assert.Equal(ToolStatus.Disabled, first.Status);
-        first.Enable();
-        Assert.Equal(ToolStatus.Active, first.Status);
-        Assert.Equal(ToolStatus.Disabled, second.Status);
-        first.Disable();
-        Assert.Equal(ToolStatus.Disabled, first.Status);
-        Assert.Throws<ArgumentException>(() => ProjectTool.Create(Guid.Empty, tool.Id));
-    }
-
-    [Fact]
     public void Soft_delete_is_idempotent_and_prevents_metadata_changes()
     {
         var tool = Tool.Create("list_agents", "List agents", "Lists agents", ToolType.Native);

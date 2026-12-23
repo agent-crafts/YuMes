@@ -73,5 +73,12 @@ internal sealed class ProjectAgentRepository(YuMesDbContext context) : IProjectA
             .ToDictionary(group => group.Key, group => (IReadOnlyList<Guid>)group.Select(item => item.AgentId).ToArray());
     }
 
+    public async Task RemoveToolAssignmentsAsync(Guid toolId, CancellationToken token)
+    {
+        await context.ProjectAgentTools
+            .Where(assignment => assignment.ToolId == toolId)
+            .ExecuteDeleteAsync(token);
+    }
+
     public void Add(ProjectAgent agent) => context.ProjectAgents.Add(agent);
 }
