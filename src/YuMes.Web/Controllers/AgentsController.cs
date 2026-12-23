@@ -281,6 +281,7 @@ public sealed class AgentsController(ISender sender) : Controller
         if (result.Status != AgentSelectionStatus.Found) return SelectionFailure(result.Status);
         ViewData["AgentId"] = id;
         ViewData["VersionId"] = versionId;
+        ViewData["VersionProjectId"] = result.Agent!.ProjectId;
         SetDraftSource(result.Source);
         var form = new DraftForm { Instructions = result.Instructions, Model = result.Model, Temperature = result.Temperature };
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
@@ -291,22 +292,23 @@ public sealed class AgentsController(ISender sender) : Controller
 
     [HttpPost("{id:guid}/versions/new")]
     [HttpPost("{id:guid}/versions/{versionId:guid}/edit")]
-    public async Task<IActionResult> Draft([FromRoute] Guid id, [FromRoute] Guid? versionId, [FromForm] DraftForm form, [FromForm] Guid? sourceVersionId,
+    public async Task<IActionResult> Draft([FromRoute] Guid id, [FromRoute] Guid? versionId, [FromForm] DraftForm form, [FromForm] Guid? sourceVersionId, [FromForm] Guid? projectId,
         CancellationToken token)
     {
-        if (!IsOwner && await GetScopeAsync(token) is null) return NotFound();
+        var project = await GetScopeAsync(token);
+        if (project?.Id != projectId) return Conflict("The selected project changed. Reopen the editor.");
+        if (project is null && !IsOwner) return NotFound();
         if (!ModelState.IsValid)
         {
             var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
-                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: (await GetScopeAsync(token))?.Id), token);
+                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: projectId), token);
             if (draft.Status != AgentSelectionStatus.Found) return SelectionFailure(draft.Status);
             ViewData["AgentId"] = id;
             ViewData["VersionId"] = versionId;
+            ViewData["VersionProjectId"] = projectId;
             SetDraftSource(draft.Source);
             return await ShowProfileWithDraftAsync(draft.Agent!, form, token);
         }
-        var project = await GetScopeAsync(token);
-        if (project is null && !IsOwner) return NotFound();
         var result = project is not null
             ? versionId is Guid projectVersion
                 ? await sender.Send(new UpdateProjectAgentDraftCommand(project.Id, id, projectVersion, form.Instructions, form.Model, form.Temperature!.Value), token)
@@ -339,9 +341,11 @@ public sealed class AgentsController(ISender sender) : Controller
         ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token, versionId: versionId);
 
     [HttpPost("{id:guid}/versions/{versionId:guid}/activate"), ActionName(nameof(Activate))]
-    public async Task<IActionResult> ConfirmActivation([FromRoute] Guid id, [FromRoute] Guid versionId, [FromForm] string? confirmationName, CancellationToken token)
+    public async Task<IActionResult> ConfirmActivation([FromRoute] Guid id, [FromRoute] Guid versionId, [FromForm] string? confirmationName, [FromForm] Guid? projectId, CancellationToken token)
     {
+        if (!ModelState.IsValid) return BadRequest();
         var project = await GetScopeAsync(token);
+        if (project?.Id != projectId) return Conflict("The selected project changed. Reopen the confirmation.");
         if (project is null && !IsOwner) return NotFound();
         var result = project is not null
             ? await sender.Send(new ActivateProjectAgentVersionCommand(project.Id, id, versionId, confirmationName), token)

@@ -18,9 +18,12 @@
     if (Model.Version is { } version) routes["versionId"] = version.Id.ToString();
 }
 <form class="studio-form" asp-action="@action" asp-all-route-data="routes" method="post" data-agent-save>
-    @if (!delete && !activate)
+    @if (!delete)
     {
         <input type="hidden" name="projectId" value="@Model.Agent.ProjectId" />
+    }
+    @if (!delete && !activate)
+    {
         <input type="hidden" name="status" value="@(enable ? AgentStatus.Active : AgentStatus.Disabled)" />
     }
     <partial name="_ModalHeading" model='new ModalModel("agent-profile-title", activate ? $"{Model.ActionLabel}?" : $"{verb} {Model.Agent.Name}?", delete ? "trash" : "check")' />
