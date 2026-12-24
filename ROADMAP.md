@@ -48,8 +48,6 @@ This milestone covers the core agent components, runtime, lifecycle management a
 
 Versioning covers agent instructions and model settings. Tool assignments remain agent-scoped and are outside this component's versioning acceptance.
 
-**Dependency security follow-up:** Agent dependency validation is verified. Current Learning Hub and Web npm audits report no known vulnerabilities after targeted Docusaurus toolchain overrides. The generated Learning Hub lockfile is ignored by Git, so CI's `npm install` resolves a fresh transitive graph; reproducibility remains limited. The NuGet public-source audit reports no vulnerable packages, but vulnerability metadata from the configured private feed is unavailable (NU1900), leaving private-source coverage unverified. Learning Hub tests, typecheck, production build and dev-server smoke checks passed with the overrides; broader browser behavior was not revalidated. Track these supply-chain limitations separately from verified M01 agent dependency-management behavior.
-
 **Completion criteria:** Authorized users can define, configure, version, test and reliably execute specialized agents within authorized boundaries. All essential component gaps are resolved, and usability, security and reliability are validated.
 
 **Target release:** `v0.1.0`
