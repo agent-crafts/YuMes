@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using YuMes.Agentic.Mcp.Authentication;
 using YuMes.Agentic.Tools;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.McpServers;
 using YuMes.Application.McpServers.Queries;
 using YuMes.Application.Projects.Commands;
@@ -26,6 +27,7 @@ public static class DependencyInjection
             .AddScoped<ResolveGoogleUserHandler>().AddScoped<ListUsersHandler>().AddScoped<UpdateUserAccessHandler>()
             .AddScoped<IFunctionProvider, ListEngineeringAgentsTool>()
             .AddScoped<AuthorizedToolProvider>()
+            .AddScoped<AgentVersionScopeAccess>()
             .AddScoped<IMcpCredentialProvider, StoredMcpCredentialProvider>()
             .AddScoped<NativeToolDefinitions>()
             .AddScoped<ListMcpServersHandler>()

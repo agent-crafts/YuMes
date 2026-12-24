@@ -73,7 +73,7 @@ public sealed class GetAgentDraftHandler(
         var projectVersions = query.ProjectVersions || query.ProjectId.HasValue;
         var scope = await scopeAccess.ResolveAsync(projectVersions, token);
 
-        if (scope is null || !scope.MatchesExpectedProject(query.ProjectId))
+        if (scope is null || (query.Redisplay && !scope.MatchesExpectedProject(query.ProjectId)))
         {
             return null;
         }
