@@ -37,7 +37,7 @@ public sealed class GetConversationHandler(
             .Select(m => new ConversationMessageDetail(m.Sequence, m.Role, m.Content, m.CreatedAtUtc))
             .ToList();
         var pinned = scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId);
-        var newer = scope.Assignment.Versions.SingleOrDefault(v => v.Supersedes(pinned));
+        var newer = scope.Assignment.Versions.SingleOrDefault(v => v.CanUpgradeFrom(pinned));
         var detail = new ConversationDetail(
             conversation.Id,
             scope.Assignment.AgentId,

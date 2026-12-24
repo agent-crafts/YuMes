@@ -51,17 +51,17 @@ public sealed class ProjectAgentVersion : Base
 
     /// <summary>
     /// True when this version is the active, configured version of the same assignment and is newer than
-    /// <paramref name="pinned"/>, so a conversation pinned to <paramref name="pinned"/> may offer an upgrade.
+    /// <paramref name="version"/>, so a conversation pinned to <paramref name="version"/> may offer an upgrade.
     /// </summary>
-    public bool Supersedes(ProjectAgentVersion pinned)
+    public bool CanUpgradeFrom(ProjectAgentVersion version)
     {
-        ArgumentNullException.ThrowIfNull(pinned);
+        ArgumentNullException.ThrowIfNull(version);
 
         return Status == AgentVersionStatus.Active
             && HasConfiguredModel
             && !string.IsNullOrWhiteSpace(Instructions)
-            && ProjectAgentId == pinned.ProjectAgentId
-            && VersionNumber > pinned.VersionNumber;
+            && ProjectAgentId == version.ProjectAgentId
+            && VersionNumber > version.VersionNumber;
     }
 
     internal void UpdateDraft(string instructions, string model, decimal temperature)

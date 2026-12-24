@@ -54,7 +54,7 @@ public sealed class UpgradeConversationHandler(
 
                 var versions = source.Scope.Assignment.Versions;
                 var pinned = versions.Single(v => v.Id == source.Conversation.ProjectAgentVersionId);
-                target = versions.SingleOrDefault(v => v.Supersedes(pinned));
+                target = versions.SingleOrDefault(v => v.CanUpgradeFrom(pinned));
 
                 if (target is null)
                 {
