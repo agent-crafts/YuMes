@@ -221,10 +221,6 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<int>("LastMessageSequence")
-                        .HasColumnType("integer")
-                        .HasColumnName("last_message_sequence");
-
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_user_id");
@@ -251,10 +247,7 @@ namespace YuMes.Infrastructure.Migrations
                     b.HasIndex("OwnerUserId", "CreatedAtUtc")
                         .HasDatabaseName("ix_conversations_owner_created_at_utc");
 
-                    b.ToTable("conversations", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_conversations_last_message_sequence", "last_message_sequence >= 0");
-                        });
+                    b.ToTable("conversations", (string)null);
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.ConversationMessage", b =>
@@ -1124,7 +1117,7 @@ namespace YuMes.Infrastructure.Migrations
             modelBuilder.Entity("YuMes.Domain.Entities.ConversationMessage", b =>
                 {
                     b.HasOne("YuMes.Domain.Entities.Conversation", null)
-                        .WithMany("LoadedMessages")
+                        .WithMany()
                         .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
@@ -1265,11 +1258,6 @@ namespace YuMes.Infrastructure.Migrations
             modelBuilder.Entity("YuMes.Domain.Entities.Agent", b =>
                 {
                     b.Navigation("Versions");
-                });
-
-            modelBuilder.Entity("YuMes.Domain.Entities.Conversation", b =>
-                {
-                    b.Navigation("LoadedMessages");
                 });
 
             modelBuilder.Entity("YuMes.Domain.Entities.ProjectAgent", b =>

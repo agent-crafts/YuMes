@@ -40,7 +40,7 @@ public sealed class GetConversationHistoryHandler(
         }
 
         var conversation = authorized.Conversation;
-        var recent = await conversations.ListRecentMessagesAsync(
+        var recent = await conversations.GetRecentMessagesAsync(
             authorized.Scope.UserId,
             conversation.Id,
             ConversationHistory.ExecutionWindow,

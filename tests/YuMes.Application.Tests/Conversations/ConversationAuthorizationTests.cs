@@ -121,8 +121,8 @@ public class ConversationAuthorizationTests
         world.SignIn(member);
         var id = (await world.Create(agent.Id)).ConversationId!.Value;
         var conversation = world.Stored.Single();
-        conversation.AddMessage(ConversationMessageRole.User, "question");
-        conversation.AddMessage(ConversationMessageRole.Assistant, "answer");
+        world.Seed(conversation.Id, ConversationMessageRole.User, "question");
+        world.Seed(conversation.Id, ConversationMessageRole.Assistant, "answer");
 
         var result = await world.Get(agent.Id, id);
 
@@ -142,7 +142,7 @@ public class ConversationAuthorizationTests
         var agent = world.AddAgent();
         world.SignIn(owner);
         var id = (await world.Create(agent.Id)).ConversationId!.Value;
-        world.Stored.Single().AddMessage(ConversationMessageRole.User, "private content");
+        world.Seed(world.Stored.Single().Id, ConversationMessageRole.User, "private content");
 
         world.SignIn(other);
         var foreign = await world.Get(agent.Id, id);
@@ -228,7 +228,7 @@ public class ConversationAuthorizationTests
         world.SignIn(other);
         await world.Create(agent.Id);
         world.SignIn(member);
-        world.Stored.Single(c => c.Id == first).AddMessage(ConversationMessageRole.User, "hello");
+        world.Seed(first, ConversationMessageRole.User, "hello");
 
         var result = await world.List(agent.Id);
 

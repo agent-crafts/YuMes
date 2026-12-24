@@ -19,7 +19,15 @@ public sealed class ConversationMessage : Base
         Content = content;
     }
 
-    internal static ConversationMessage Create(Guid conversationId, int sequence, ConversationMessageRole role, string content)
+    /// <summary>
+    /// Creates a validated message. Callers number messages per conversation, contiguously from 1; the persistence
+    /// layer enforces uniqueness of (conversation, sequence).
+    /// </summary>
+    public static ConversationMessage Create(
+        Guid conversationId,
+        int sequence,
+        ConversationMessageRole role,
+        string content)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(sequence, 1);
         if (!Enum.IsDefined(role))

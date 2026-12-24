@@ -36,9 +36,31 @@ internal sealed class ConversationWorld
     public bool LoseClaimBeforePersist { get; set; }
     public WorldContext Context { get; }
     public List<Conversation> Stored { get; } = [];
+    private readonly Dictionary<Guid, List<ConversationMessage>> committedMessages = [];
+    private readonly List<ConversationMessage> stagedMessages = [];
     public int Commits { get; private set; }
     public List<CancellationToken> ObservedTokens { get; } = [];
     public List<int> RecentReads { get; } = [];
+
+    /// <summary>Committed messages of one conversation, oldest first.</summary>
+    public IReadOnlyList<ConversationMessage> HistoryOf(Guid conversationId) =>
+        committedMessages.TryGetValue(conversationId, out var messages) ? messages.AsReadOnly() : [];
+
+    /// <summary>Stores a message directly, as if an earlier turn had committed it.</summary>
+    public void Seed(Guid conversationId, ConversationMessageRole role, string content)
+    {
+        var history = committedMessages.TryGetValue(conversationId, out var existing)
+            ? existing
+            : committedMessages[conversationId] = [];
+        history.Add(ConversationMessage.Create(conversationId, history.Count + 1, role, content));
+    }
+
+    /// <summary>Seeds a complete turn: one user message followed by its assistant reply.</summary>
+    public void SeedTurn(Guid conversationId, string user, string assistant)
+    {
+        Seed(conversationId, ConversationMessageRole.User, user);
+        Seed(conversationId, ConversationMessageRole.Assistant, assistant);
+    }
 
     public User AddUser() => Register(User.CreateMember(NewSubject(), NewEmail()));
 
@@ -248,11 +270,6 @@ internal sealed class ConversationWorld
             return Task.FromResult(new ConversationTurnClaim(ConversationTurnClaimStatus.Claimed, turnId));
         }
 
-        public Task<bool> IsTurnHeldAsync(Guid conversationId, Guid turnId, CancellationToken token) =>
-            Task.FromResult(!world.LoseClaimBeforePersist
-                && world.ActiveTurns.TryGetValue(conversationId, out var held)
-                && held == turnId);
-
         public Task EndTurnAsync(Guid conversationId, Guid turnId, CancellationToken token)
         {
             if (world.ActiveTurns.TryGetValue(conversationId, out var held) && held == turnId)
@@ -263,10 +280,14 @@ internal sealed class ConversationWorld
             return Task.CompletedTask;
         }
 
-        public Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
-            GetForUpdateAsync(ownerUserId, conversationId, token);
+        public Task<Conversation?> GetByIdAsync(Guid ownerUserId, Guid conversationId, CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+            return Task.FromResult(
+                world.Stored.SingleOrDefault(c => c.Id == conversationId && c.OwnerUserId == ownerUserId));
+        }
 
-        public Task<IReadOnlyList<ConversationMessage>> ListRecentMessagesAsync(
+        public Task<IReadOnlyList<ConversationMessage>> GetRecentMessagesAsync(
             Guid ownerUserId,
             Guid conversationId,
             int take,
@@ -274,18 +295,46 @@ internal sealed class ConversationWorld
         {
             world.ObservedTokens.Add(token);
             world.RecentReads.Add(take);
-            var conversation = world.Stored.SingleOrDefault(c => c.Id == conversationId && c.OwnerUserId == ownerUserId);
-            IReadOnlyList<ConversationMessage> recent = conversation is null
-                ? []
-                : conversation.LoadedMessages.OrderByDescending(m => m.Sequence).Take(take).Reverse().ToList();
+            var owned = world.Stored.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId);
+            IReadOnlyList<ConversationMessage> recent = owned
+                ? world.HistoryOf(conversationId).OrderByDescending(m => m.Sequence).Take(take).Reverse().ToList()
+                : [];
             return Task.FromResult(recent);
         }
 
-        public Task<Conversation?> GetForUpdateAsync(Guid ownerUserId, Guid conversationId, CancellationToken token)
+        public Task<ConversationAppendStatus> AppendTurnAsync(
+            Guid ownerUserId,
+            Guid conversationId,
+            Guid turnId,
+            DateTimeOffset? expectedUpdatedAtUtc,
+            string userContent,
+            string assistantContent,
+            CancellationToken token)
         {
             world.ObservedTokens.Add(token);
-            return Task.FromResult(
-                world.Stored.SingleOrDefault(c => c.Id == conversationId && c.OwnerUserId == ownerUserId));
+
+            if (!world.Stored.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId))
+            {
+                return Task.FromResult(ConversationAppendStatus.NotFound);
+            }
+
+            var claimHeld = !world.LoseClaimBeforePersist
+                && world.ActiveTurns.TryGetValue(conversationId, out var held)
+                && held == turnId;
+
+            if (!claimHeld)
+            {
+                return Task.FromResult(ConversationAppendStatus.Conflict);
+            }
+
+            // Sequences continue from what is committed or already staged in this unit of work.
+            var last = world.HistoryOf(conversationId).Count
+                + world.stagedMessages.Count(m => m.ConversationId == conversationId);
+            world.stagedMessages.Add(
+                ConversationMessage.Create(conversationId, last + 1, ConversationMessageRole.User, userContent));
+            world.stagedMessages.Add(
+                ConversationMessage.Create(conversationId, last + 2, ConversationMessageRole.Assistant, assistantContent));
+            return Task.FromResult(ConversationAppendStatus.Appended);
         }
 
         public Task<IReadOnlyList<ConversationSummary>> ListByOwnerAsync(
@@ -315,7 +364,7 @@ internal sealed class ConversationWorld
             return Task.FromResult<IReadOnlyList<ConversationSummary>>(Summaries(matching, skip, take));
         }
 
-        private static List<ConversationSummary> Summaries(
+        private List<ConversationSummary> Summaries(
             IEnumerable<Conversation> conversations,
             int skip,
             int take) =>
@@ -326,7 +375,7 @@ internal sealed class ConversationWorld
                 .Select(c => new ConversationSummary(
                     c.Id,
                     c.ProjectAgentVersionId,
-                    c.LastMessageSequence,
+                    world.HistoryOf(c.Id).Count,
                     c.CreatedAtUtc,
                     c.UpdatedAtUtc))
                 .ToList();
@@ -342,6 +391,12 @@ internal sealed class ConversationWorld
                 throw new SaveConflictException();
             }
 
+            foreach (var message in world.stagedMessages)
+            {
+                world.Seed(message.ConversationId, message.Role, message.Content);
+            }
+
+            world.stagedMessages.Clear();
             world.Commits++;
             return Task.FromResult(1);
         }
@@ -362,12 +417,14 @@ internal sealed class ConversationWorld
             catch (SaveConflictException)
             {
                 world.Stored.RemoveRange(staged, world.Stored.Count - staged);
+                world.stagedMessages.Clear();
                 return onFailure(PersistenceFailure.Conflict);
             }
 
             if (!succeeded(result))
             {
                 world.Stored.RemoveRange(staged, world.Stored.Count - staged);
+                world.stagedMessages.Clear();
             }
 
             return result;

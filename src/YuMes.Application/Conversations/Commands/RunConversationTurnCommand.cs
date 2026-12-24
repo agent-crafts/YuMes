@@ -96,11 +96,18 @@ public sealed class RunConversationTurnHandler(
         Guid turnId,
         CancellationToken token)
     {
-        // Metadata only, tracked so the turn can be appended; the history is read separately, bounded, below.
-        var conversation = await conversations.GetForUpdateAsync(scope.UserId, command.ConversationId, token);
+        // Authorization is rechecked after the claim, from conversation metadata. No message is loaded here.
+        var authorized = await ConversationAccess.GetConversationAsync(
+            command.AgentId,
+            command.ConversationId,
+            context,
+            projectAgents,
+            conversations,
+            token);
 
         // The conversation must belong to this project's assignment of the requested agent, and runs on its pinned
         // version even when a newer one has been published since.
+        var conversation = authorized?.Conversation;
         var version = conversation is null
             ? null
             : scope.Assignment.Versions.SingleOrDefault(v => v.Id == conversation.ProjectAgentVersionId);
@@ -131,7 +138,7 @@ public sealed class RunConversationTurnHandler(
         var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token);
 
         // Only the newest messages are read, after the claim, so every committed turn is visible.
-        var recent = await conversations.ListRecentMessagesAsync(
+        var recent = await conversations.GetRecentMessagesAsync(
             scope.UserId,
             conversation.Id,
             ConversationHistory.ExecutionWindow,
@@ -160,13 +167,22 @@ public sealed class RunConversationTurnHandler(
             return new RunConversationTurnResult(ConversationStatus.InvalidResponse);
         }
 
-        return await PersistTurnAsync(command, conversation, prompt, answer, turnId, version.Id, token);
+        return await PersistTurnAsync(
+            command,
+            scope.UserId,
+            conversation.UpdatedAtUtc,
+            prompt,
+            answer,
+            turnId,
+            version.Id,
+            token);
     }
 
     // The user message and the assistant response are stored together, or not at all.
     private async Task<RunConversationTurnResult> PersistTurnAsync(
         RunConversationTurnCommand command,
-        Conversation conversation,
+        Guid ownerUserId,
+        DateTimeOffset? expectedUpdatedAtUtc,
         string prompt,
         string answer,
         Guid turnId,
@@ -176,20 +192,28 @@ public sealed class RunConversationTurnHandler(
         var status = await work.ExecuteAsync(
             async ct =>
             {
-                // Access may have been revoked, or the claim lost, while the model was running.
+                // Access may have been revoked while the model was running.
                 if (await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct) is null)
                 {
                     return ConversationStatus.NotFound;
                 }
 
-                if (!await conversations.IsTurnHeldAsync(command.ConversationId, turnId, ct))
-                {
-                    return ConversationStatus.Conflict;
-                }
+                // The append validates the claim in the same transaction, so a lost claim stores nothing.
+                var appended = await conversations.AppendTurnAsync(
+                    ownerUserId,
+                    command.ConversationId,
+                    turnId,
+                    expectedUpdatedAtUtc,
+                    prompt,
+                    answer,
+                    ct);
 
-                conversation.AddMessage(ConversationMessageRole.User, prompt);
-                conversation.AddMessage(ConversationMessageRole.Assistant, answer);
-                return ConversationStatus.Succeeded;
+                return appended switch
+                {
+                    ConversationAppendStatus.Appended => ConversationStatus.Succeeded,
+                    ConversationAppendStatus.NotFound => ConversationStatus.NotFound,
+                    _ => ConversationStatus.Conflict,
+                };
             },
             ConversationStatus.Succeeded,
             _ => ConversationStatus.Conflict,

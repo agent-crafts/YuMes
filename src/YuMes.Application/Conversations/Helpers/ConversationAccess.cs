@@ -51,7 +51,7 @@ internal static class ConversationAccess
             return null;
         }
 
-        var conversation = await conversations.GetAsync(scope.UserId, conversationId, token);
+        var conversation = await conversations.GetByIdAsync(scope.UserId, conversationId, token);
 
         if (conversation is null || !scope.Assignment.Versions.Any(v => v.Id == conversation.ProjectAgentVersionId))
         {

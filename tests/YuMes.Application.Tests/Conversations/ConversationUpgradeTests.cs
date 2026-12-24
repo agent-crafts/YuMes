@@ -25,8 +25,8 @@ public class ConversationUpgradeTests
     {
         var (world, agent, id) = await StartAsync();
         var original = world.Stored.Single();
-        original.AddMessage(ConversationMessageRole.User, "question");
-        original.AddMessage(ConversationMessageRole.Assistant, "answer");
+        world.Seed(original.Id, ConversationMessageRole.User, "question");
+        world.Seed(original.Id, ConversationMessageRole.Assistant, "answer");
         var originalVersion = original.ProjectAgentVersionId;
         var updatedBefore = original.UpdatedAtUtc;
         var newer = Publish(world, agent, "newer-model");
@@ -41,9 +41,9 @@ public class ConversationUpgradeTests
         var created = world.Stored.Single(c => c.Id == result.ConversationId);
         Assert.Equal(world.Caller!.Id, created.OwnerUserId);
         Assert.Equal(newer.Id, created.ProjectAgentVersionId);
-        Assert.Empty(created.LoadedMessages); // no history is transferred
+        Assert.Empty(world.HistoryOf(created.Id)); // no history is transferred
         Assert.Equal(originalVersion, original.ProjectAgentVersionId);
-        Assert.Equal(new[] { "question", "answer" }, original.LoadedMessages.Select(m => m.Content));
+        Assert.Equal(new[] { "question", "answer" }, world.HistoryOf(original.Id).Select(m => m.Content));
         Assert.Equal(updatedBefore, original.UpdatedAtUtc);
     }
 
@@ -149,7 +149,7 @@ public class ConversationUpgradeTests
 
         Assert.Equal(ConversationStatus.Conflict, result.Status);
         Assert.Equal(id, world.Stored.First().Id);
-        Assert.Empty(world.Stored.First().LoadedMessages);
+        Assert.Empty(world.HistoryOf(world.Stored.First().Id));
     }
 
     private static YuMes.Domain.Entities.ProjectAgentVersion Publish(

@@ -75,16 +75,23 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         await using (var scope = database.Services.CreateAsyncScope())
         {
             var id = (await Create(scope, context, setup.AgentId, token)).ConversationId!.Value;
-            var conversations = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
-            var conversation = (await conversations.GetForUpdateAsync(setup.MemberId, id, token))!;
+            var seeding = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
 
             for (var turn = 1; turn <= 25; turn++)
             {
-                conversation.AddMessage(ConversationMessageRole.User, $"question {turn}");
-                conversation.AddMessage(ConversationMessageRole.Assistant, $"answer {turn}");
+                seeding.ConversationMessages.Add(ConversationMessage.Create(
+                    id,
+                    turn * 2 - 1,
+                    ConversationMessageRole.User,
+                    $"question {turn}"));
+                seeding.ConversationMessages.Add(ConversationMessage.Create(
+                    id,
+                    turn * 2,
+                    ConversationMessageRole.Assistant,
+                    $"answer {turn}"));
             }
 
-            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(token);
+            await seeding.SaveChangesAsync(token);
             conversationId = id;
         }
 

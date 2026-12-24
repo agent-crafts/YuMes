@@ -42,19 +42,7 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
     public async Task Turns_on_a_large_conversation_read_a_bounded_history_and_continue_the_sequence()
     {
         var (setup, id) = await StartAsync();
-        await using (var scope = database.Services.CreateAsyncScope())
-        {
-            var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
-            var conversation = (await repository.GetForUpdateAsync(setup.MemberId, id, CancellationToken.None))!;
-
-            for (var turn = 1; turn <= 150; turn++)
-            {
-                conversation.AddMessage(ConversationMessageRole.User, $"question {turn}");
-                conversation.AddMessage(ConversationMessageRole.Assistant, $"answer {turn}");
-            }
-
-            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
-        }
+        await SeedTurnsAsync(id, 150);
 
         var runtime = new ScriptedRuntime { OnRun = (_, _) => Task.FromResult("answer 151") };
         var before = database.Commands.Snapshot().Count;
@@ -71,12 +59,12 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
         var tail = await ReadMessagesAsync(id);
         Assert.Equal(302, tail.Count);
         Assert.Equal(new[] { 301, 302 }, tail.TakeLast(2).Select(m => m.Sequence));
-        Assert.Equal(302, (await ReadConversationAsync(id)).LastMessageSequence);
 
         // The turn itself never selected stored messages without a database-side limit.
         var messageReads = turnCommands
             .Where(sql => sql.Contains("SELECT", StringComparison.Ordinal)
-                && sql.Contains("FROM conversation_messages", StringComparison.Ordinal))
+                && sql.Contains("FROM conversation_messages", StringComparison.Ordinal)
+                && !sql.Contains("MAX(", StringComparison.OrdinalIgnoreCase))
             .ToList();
         Assert.NotEmpty(messageReads);
         Assert.All(messageReads, sql => Assert.Contains("LIMIT", sql, StringComparison.Ordinal));
@@ -201,11 +189,12 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
         Assert.Equal(ConversationTurnClaimStatus.Claimed, first.Status);
         Assert.Equal(ConversationTurnClaimStatus.Busy, whileLive.Status);
         Assert.Equal(ConversationTurnClaimStatus.Claimed, afterExpiry.Status);
-        Assert.False(await repository.IsTurnHeldAsync(id, first.TurnId, token));
-        Assert.True(await repository.IsTurnHeldAsync(id, afterExpiry.TurnId, token));
+        Assert.Equal(
+            ConversationAppendStatus.Conflict,
+            await repository.AppendTurnAsync(setup.MemberId, id, first.TurnId, null, "stale", "stale", token));
 
         await repository.EndTurnAsync(id, first.TurnId, token);
-        Assert.True(await repository.IsTurnHeldAsync(id, afterExpiry.TurnId, token));
+        Assert.True(await HasActiveTurnAsync(id));
         await repository.EndTurnAsync(id, afterExpiry.TurnId, token);
         Assert.False(await HasActiveTurnAsync(id));
     }
@@ -384,6 +373,28 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             .Handle(new YuMes.Application.Conversations.Queries.GetConversationQuery(setup.AgentId, conversationId), CancellationToken.None);
 
         return result.Conversation!;
+    }
+
+    private async Task SeedTurnsAsync(Guid conversationId, int turns)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+
+        for (var turn = 1; turn <= turns; turn++)
+        {
+            context.ConversationMessages.Add(ConversationMessage.Create(
+                conversationId,
+                turn * 2 - 1,
+                ConversationMessageRole.User,
+                $"question {turn}"));
+            context.ConversationMessages.Add(ConversationMessage.Create(
+                conversationId,
+                turn * 2,
+                ConversationMessageRole.Assistant,
+                $"answer {turn}"));
+        }
+
+        await context.SaveChangesAsync();
     }
 
     private async Task<Conversation> ReadConversationAsync(Guid conversationId)

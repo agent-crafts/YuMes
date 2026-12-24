@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Repositories;
 using YuMes.Infrastructure.Persistence;
+using YuMes.Domain.Enums;
 using YuMes.Infrastructure.Persistence.Configurations;
 
 namespace YuMes.Infrastructure.Repositories;
@@ -11,16 +12,12 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
     private const int MaxPageSize = 100;
     private const int MaxRecentMessages = 500;
 
-    public Task<Conversation?> GetForUpdateAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
-        context.Conversations
-            .SingleOrDefaultAsync(c => c.Id == conversationId && c.OwnerUserId == ownerUserId, token);
-
-    public Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
+    public Task<Conversation?> GetByIdAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
         context.Conversations
             .AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == conversationId && c.OwnerUserId == ownerUserId, token);
 
-    public async Task<IReadOnlyList<ConversationMessage>> ListRecentMessagesAsync(
+    public async Task<IReadOnlyList<ConversationMessage>> GetRecentMessagesAsync(
         Guid ownerUserId,
         Guid conversationId,
         int take,
@@ -105,15 +102,52 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
         return new ConversationTurnClaim(status);
     }
 
-    public Task<bool> IsTurnHeldAsync(Guid conversationId, Guid turnId, CancellationToken token)
+    public async Task<ConversationAppendStatus> AppendTurnAsync(
+        Guid ownerUserId,
+        Guid conversationId,
+        Guid turnId,
+        DateTimeOffset? expectedUpdatedAtUtc,
+        string userContent,
+        string assistantContent,
+        CancellationToken token)
     {
         var now = DateTimeOffset.UtcNow;
+        DateTimeOffset? updatedAt = now;
 
-        return context.Conversations.AnyAsync(
-            c => c.Id == conversationId
-                && EF.Property<Guid?>(c, ConversationRepositoryColumns.ActiveTurnId) == turnId
-                && EF.Property<DateTimeOffset?>(c, ConversationRepositoryColumns.ActiveTurnExpiresAtUtc) > now,
-            token);
+        // The conditional UPDATE validates ownership, the unexpired claim and the history token, and takes the
+        // conversation row lock for the rest of the transaction. Concurrent appends to this conversation wait here, so
+        // the sequence read below cannot interleave with another append. It touches no message rows.
+        var appended = await context.Conversations
+            .Where(c => c.Id == conversationId && c.OwnerUserId == ownerUserId)
+            .Where(c => EF.Property<Guid?>(c, ConversationRepositoryColumns.ActiveTurnId) == turnId
+                && EF.Property<DateTimeOffset?>(c, ConversationRepositoryColumns.ActiveTurnExpiresAtUtc) > now
+                && c.UpdatedAtUtc == expectedUpdatedAtUtc)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.UpdatedAtUtc, updatedAt), token);
+
+        if (appended == 0)
+        {
+            var exists = await context.Conversations
+                .AnyAsync(c => c.Id == conversationId && c.OwnerUserId == ownerUserId, token);
+
+            return exists ? ConversationAppendStatus.Conflict : ConversationAppendStatus.NotFound;
+        }
+
+        // Only the newest sequence is read, through the unique (conversation_id, sequence) index.
+        var lastSequence = await context.ConversationMessages
+            .Where(m => m.ConversationId == conversationId)
+            .Select(m => (int?)m.Sequence)
+            .MaxAsync(token) ?? 0;
+
+        context.ConversationMessages.Add(
+            ConversationMessage.Create(conversationId, lastSequence + 1, ConversationMessageRole.User, userContent));
+        context.ConversationMessages.Add(
+            ConversationMessage.Create(
+                conversationId,
+                lastSequence + 2,
+                ConversationMessageRole.Assistant,
+                assistantContent));
+
+        return ConversationAppendStatus.Appended;
     }
 
     public async Task EndTurnAsync(Guid conversationId, Guid turnId, CancellationToken token)
@@ -136,7 +170,7 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
     private IQueryable<Conversation> OwnedBy(Guid ownerUserId) =>
         context.Conversations.AsNoTracking().Where(c => c.OwnerUserId == ownerUserId);
 
-    private static async Task<IReadOnlyList<ConversationSummary>> ListSummariesAsync(
+    private async Task<IReadOnlyList<ConversationSummary>> ListSummariesAsync(
         IQueryable<Conversation> conversations,
         int skip,
         int take,
@@ -154,7 +188,10 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
             .Select(c => new ConversationSummary(
                 c.Id,
                 c.ProjectAgentVersionId,
-                c.LastMessageSequence,
+                context.ConversationMessages
+                    .Where(m => m.ConversationId == c.Id)
+                    .Select(m => (int?)m.Sequence)
+                    .Max() ?? 0,
                 c.CreatedAtUtc,
                 c.UpdatedAtUtc))
             .ToListAsync(token);

@@ -26,8 +26,8 @@ public class ConversationHistoryTests
     {
         var (world, agent, id) = await StartAsync();
         var conversation = world.Stored.Single();
-        AddTurn(conversation, "first question", "first answer");
-        AddTurn(conversation, "second question", "second answer");
+        AddTurn(world, conversation, "first question", "first answer");
+        AddTurn(world, conversation, "second question", "second answer");
 
         var result = await world.History(agent.Id, id);
 
@@ -45,10 +45,10 @@ public class ConversationHistoryTests
     {
         var (world, agent, id) = await StartAsync();
         var conversation = world.Stored.Single();
-        AddTurn(conversation, "answered", "reply");
-        conversation.AddMessage(ConversationMessageRole.User, "reply never arrived");
-        AddTurn(conversation, "retried", "second reply");
-        conversation.AddMessage(ConversationMessageRole.User, "pending question");
+        AddTurn(world, conversation, "answered", "reply");
+        world.Seed(conversation.Id, ConversationMessageRole.User, "reply never arrived");
+        AddTurn(world, conversation, "retried", "second reply");
+        world.Seed(conversation.Id, ConversationMessageRole.User, "pending question");
 
         var result = await world.History(agent.Id, id);
 
@@ -75,7 +75,7 @@ public class ConversationHistoryTests
 
         for (var turn = 1; turn <= storedTurns; turn++)
         {
-            AddTurn(conversation, $"question {turn}", $"answer {turn}");
+            AddTurn(world, conversation, $"question {turn}", $"answer {turn}");
         }
 
         var result = await world.History(agent.Id, id);
@@ -83,7 +83,7 @@ public class ConversationHistoryTests
         Assert.Equal(expectedTurns, result.History.Count);
         Assert.Equal($"question {storedTurns}", result.History[^1].User);
         Assert.Equal($"question {storedTurns - expectedTurns + 1}", result.History[0].User);
-        Assert.Equal(storedTurns * 2, world.Stored.Single().LoadedMessages.Count);
+        Assert.Equal(storedTurns * 2, world.HistoryOf(world.Stored.Single().Id).Count);
         Assert.Equal(storedTurns * 2, (await world.Get(agent.Id, id)).Conversation!.Messages.Count);
     }
 
@@ -95,7 +95,7 @@ public class ConversationHistoryTests
 
         for (var turn = 1; turn <= 60; turn++)
         {
-            AddTurn(conversation, $"question {turn}", $"answer {turn}");
+            AddTurn(world, conversation, $"question {turn}", $"answer {turn}");
         }
 
         var history = await world.History(agent.Id, id);
@@ -115,11 +115,11 @@ public class ConversationHistoryTests
 
         for (var turn = 1; turn <= 21; turn++)
         {
-            AddTurn(conversation, $"question {turn}", $"answer {turn}");
+            AddTurn(world, conversation, $"question {turn}", $"answer {turn}");
         }
 
         // A dangling question (its reply never arrived) shifts the window so it starts on a reply, which is skipped.
-        conversation.AddMessage(ConversationMessageRole.User, "dangling question");
+        world.Seed(conversation.Id, ConversationMessageRole.User, "dangling question");
         var result = await world.History(agent.Id, id);
 
         Assert.Equal(20, result.History.Count);
@@ -137,7 +137,7 @@ public class ConversationHistoryTests
         // Each turn is exactly half the limit, so two fit and a third does not.
         for (var turn = 1; turn <= 3; turn++)
         {
-            AddTurn(conversation, $"{turn}", new string('a', halfLimit - 1));
+            AddTurn(world, conversation, $"{turn}", new string('a', halfLimit - 1));
         }
 
         var result = await world.History(agent.Id, id);
@@ -145,7 +145,7 @@ public class ConversationHistoryTests
         Assert.Equal(new[] { "2", "3" }, result.History.Select(t => t.User));
         var total = result.History.Sum(t => (long)t.User.Length + t.Assistant.Length);
         Assert.Equal(PlaygroundHistoryLimits.MaxTotalLength, total);
-        Assert.Equal(6, world.Stored.Single().LoadedMessages.Count);
+        Assert.Equal(6, world.HistoryOf(world.Stored.Single().Id).Count);
     }
 
     [Fact]
@@ -154,9 +154,9 @@ public class ConversationHistoryTests
         var (world, agent, id) = await StartAsync();
         var conversation = world.Stored.Single();
         var halfLimit = (int)(PlaygroundHistoryLimits.MaxTotalLength / 2);
-        AddTurn(conversation, "small old turn", "x");
-        AddTurn(conversation, "1", new string('a', halfLimit));
-        AddTurn(conversation, "2", new string('b', halfLimit));
+        AddTurn(world, conversation, "small old turn", "x");
+        AddTurn(world, conversation, "1", new string('a', halfLimit));
+        AddTurn(world, conversation, "2", new string('b', halfLimit));
 
         var result = await world.History(agent.Id, id);
 
@@ -171,23 +171,23 @@ public class ConversationHistoryTests
         var conversation = world.Stored.Single();
         var user = new string('u', PlaygroundHistoryLimits.MaxUserLength);
         var assistant = new string('a', PlaygroundHistoryLimits.MaxAssistantLength);
-        AddTurn(conversation, "tiny older turn", "x");
-        AddTurn(conversation, user, assistant);
-        AddTurn(conversation, user, assistant);
+        AddTurn(world, conversation, "tiny older turn", "x");
+        AddTurn(world, conversation, user, assistant);
+        AddTurn(world, conversation, user, assistant);
 
         var result = await world.History(agent.Id, id);
 
         // The two large turns total 152,000 characters, so only the newest fits; the tiny turn must not be pulled in.
         var turn = Assert.Single(result.History);
         Assert.Equal(user, turn.User);
-        Assert.Equal(6, world.Stored.Single().LoadedMessages.Count);
+        Assert.Equal(6, world.HistoryOf(world.Stored.Single().Id).Count);
     }
 
     [Fact]
     public async Task A_turn_at_the_per_message_maximums_is_included()
     {
         var (world, agent, id) = await StartAsync();
-        AddTurn(
+        AddTurn(world, 
             world.Stored.Single(),
             new string('u', PlaygroundHistoryLimits.MaxUserLength),
             new string('a', PlaygroundHistoryLimits.MaxAssistantLength));
@@ -224,7 +224,7 @@ public class ConversationHistoryTests
     public async Task Unauthorized_callers_receive_no_history()
     {
         var (world, agent, id) = await StartAsync();
-        AddTurn(world.Stored.Single(), "private question", "private answer");
+        AddTurn(world, world.Stored.Single(), "private question", "private answer");
         var other = world.AddMember();
         var outsider = world.AddUser();
 
@@ -249,7 +249,7 @@ public class ConversationHistoryTests
     public async Task Revoked_membership_denies_history()
     {
         var (world, agent, id) = await StartAsync();
-        AddTurn(world.Stored.Single(), "question", "answer");
+        AddTurn(world, world.Stored.Single(), "question", "answer");
         world.RemoveMember(world.Caller!);
 
         var result = await world.History(agent.Id, id);
@@ -285,9 +285,6 @@ public class ConversationHistoryTests
         return (world, agent, created.ConversationId!.Value);
     }
 
-    private static void AddTurn(Conversation conversation, string user, string assistant)
-    {
-        conversation.AddMessage(ConversationMessageRole.User, user);
-        conversation.AddMessage(ConversationMessageRole.Assistant, assistant);
-    }
+    private static void AddTurn(ConversationWorld world, Conversation conversation, string user, string assistant) =>
+        world.SeedTurn(conversation.Id, user, assistant);
 }

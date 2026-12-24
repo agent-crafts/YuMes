@@ -18,7 +18,6 @@ namespace YuMes.Infrastructure.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     owner_user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     project_agent_version_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    last_message_sequence = table.Column<int>(type: "integer", nullable: false),
                     active_turn_expires_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     active_turn_id = table.Column<Guid>(type: "uuid", nullable: true),
                     created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
@@ -29,7 +28,6 @@ namespace YuMes.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_conversations", x => x.id);
-                    table.CheckConstraint("ck_conversations_last_message_sequence", "last_message_sequence >= 0");
                     table.ForeignKey(
                         name: "fk_conversations_owner_user_id",
                         column: x => x.owner_user_id,

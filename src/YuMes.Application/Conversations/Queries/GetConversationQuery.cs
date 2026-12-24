@@ -33,7 +33,7 @@ public sealed class GetConversationHandler(
         }
 
         var (scope, conversation) = authorized;
-        var recent = await conversations.ListRecentMessagesAsync(
+        var recent = await conversations.GetRecentMessagesAsync(
             scope.UserId,
             conversation.Id,
             ConversationHistory.DisplayWindow,
