@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using YuMes.Agentic.Core;
 using YuMes.Application.Conversations.Commands;
 using YuMes.Application.Tests.Agents;
@@ -175,7 +176,8 @@ internal sealed class ConversationWorld
                     method.Name == "ListAuthorizedAsync"
                         ? Task.FromResult<IReadOnlyList<AuthorizedTool>>([])
                         : throw new NotSupportedException(method.Name)),
-                []),
+                [],
+                NullLogger<AuthorizedToolProvider>.Instance),
             Runtime,
             new WorldUnitOfWork(this),
             Context,

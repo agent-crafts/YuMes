@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Microsoft.Extensions.Logging.Abstractions;
 using YuMes.Agentic.Core;
 using YuMes.Agentic.Context;
 using YuMes.Agentic.Tools;
@@ -32,7 +33,8 @@ public class RunAgentPlaygroundTests
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
             new AuthorizedToolProvider(Catalog(allowed ? agent.Id : Guid.NewGuid()),
-                [new TestTool("list_engineering_agents"), new TestTool("create_agent_draft")]),
+                [new TestTool("list_engineering_agents"), new TestTool("create_agent_draft")],
+                NullLogger<AuthorizedToolProvider>.Instance),
             context, assignments, users, projects, new ProjectManagementAccess(context, projects, users));
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
@@ -68,7 +70,8 @@ public class RunAgentPlaygroundTests
                 : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
+            context, assignments, users, projects,
             new ProjectManagementAccess(context, projects, users));
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
@@ -100,7 +103,8 @@ public class RunAgentPlaygroundTests
                 : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(null!, runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
+            context, assignments, users, projects,
             new ProjectManagementAccess(context, projects, users));
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.2m);
@@ -143,7 +147,10 @@ public class RunAgentPlaygroundTests
                 : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), [new TestTool("list_engineering_agents")]),
+            new AuthorizedToolProvider(
+                Catalog(agent.Id),
+                [new TestTool("list_engineering_agents")],
+                NullLogger<AuthorizedToolProvider>.Instance),
             context, assignments, users, projects, new ProjectManagementAccess(context, projects, users));
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
@@ -172,7 +179,8 @@ public class RunAgentPlaygroundTests
                 : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
+            context, assignments, users, projects,
             new ProjectManagementAccess(context, projects, users));
         IReadOnlyList<AgentConversationTurn> history = withHistory
             ? [new AgentConversationTurn("Previous question", "Previous answer")]
@@ -209,7 +217,8 @@ public class RunAgentPlaygroundTests
         });
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
+            context, assignments, users, projects,
             new ProjectManagementAccess(context, projects, users));
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
 
@@ -235,7 +244,8 @@ public class RunAgentPlaygroundTests
                 : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
-            new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
+            context, assignments, users, projects,
             new ProjectManagementAccess(context, projects, users));
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
         var turns = new[] { new AgentConversationTurn("Previous question", "Previous answer") };
@@ -281,7 +291,9 @@ public class RunAgentPlaygroundTests
         });
         var runtime = new CapturingRuntime();
         var handler = new RunAgentPlaygroundHandler(
-            new TestRepository(agent), runtime, new AuthorizedToolProvider(Catalog(agent.Id), []),
+            new TestRepository(agent),
+            runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
             context, assignments, users, projects, new ProjectManagementAccess(context, projects, users));
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);

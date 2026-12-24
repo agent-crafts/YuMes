@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using YuMes.Agentic.Mcp;
 using YuMes.Agentic.Tools;
 using YuMes.Domain.Enums;
@@ -8,7 +9,8 @@ namespace YuMes.Application.Tools;
 /// <summary>Resolves application-authorized tools and supplies invocation-time authorization callbacks.</summary>
 public sealed class AuthorizedToolProvider(
     IToolRepository catalog,
-    IEnumerable<IFunctionProvider> nativeTools)
+    IEnumerable<IFunctionProvider> nativeTools,
+    ILogger<AuthorizedToolProvider> logger)
 {
     /// <summary>Returns the tools available to the specified agent and user.</summary>
     public async Task<IReadOnlyList<ToolDefinition>> ResolveAsync(
@@ -24,9 +26,17 @@ public sealed class AuthorizedToolProvider(
 
         foreach (var entry in allowed)
         {
-            var definition = ResolveDefinition(entry, native);
+            var definition = ResolveDefinition(entry, native, out var reason);
             if (definition is null)
+            {
+                logger.LogWarning(
+                    "Authorized tool {ToolId} ({ToolName}, {ToolType}) could not be resolved: {Reason}",
+                    entry.Id,
+                    entry.Name,
+                    entry.Type,
+                    reason);
                 continue;
+            }
 
             result.Add(definition with
             {
@@ -39,21 +49,65 @@ public sealed class AuthorizedToolProvider(
 
     private static ToolDefinition? ResolveDefinition(
         AuthorizedTool entry,
-        IReadOnlyDictionary<string, FunctionDefinition> native)
+        IReadOnlyDictionary<string, FunctionDefinition> native,
+        out string? reason)
     {
-        return entry.Type switch
+        reason = null;
+
+        if (entry.Type == ToolType.Native)
         {
-            ToolType.Native => native.GetValueOrDefault(entry.Name),
-            ToolType.Mcp when entry.Endpoint is not null && entry.RemoteName is not null &&
-                entry.ServerId is not null && entry.AuthenticationType == McpAuthenticationType.None =>
-                new McpToolDefinition(entry.Name, entry.RemoteName, entry.Description,
-                    new McpConnectionOptions(new Uri(entry.Endpoint))),
-            ToolType.Mcp when entry.Endpoint is not null && entry.RemoteName is not null &&
-                entry.ServerId is not null && entry.AuthenticationType is (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) =>
-                new McpToolDefinition(entry.Name, entry.RemoteName, entry.Description,
-                    new McpConnectionOptions(new Uri(entry.Endpoint), entry.ServerId.Value.ToString("D"))),
-            _ => null
-        };
+            if (native.TryGetValue(entry.Name, out var definition))
+            {
+                return definition;
+            }
+
+            reason = "No native implementation is registered.";
+            return null;
+        }
+
+        if (entry.Type != ToolType.Mcp)
+        {
+            reason = "Tool type is unsupported.";
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(entry.Endpoint))
+        {
+            reason = "MCP endpoint is missing.";
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(entry.RemoteName))
+        {
+            reason = "MCP remote tool name is missing.";
+            return null;
+        }
+
+        if (entry.ServerId is null)
+        {
+            reason = "MCP server identifier is missing.";
+            return null;
+        }
+
+        if (entry.AuthenticationType is not (
+            McpAuthenticationType.None
+            or McpAuthenticationType.BearerToken
+            or McpAuthenticationType.Basic
+            or McpAuthenticationType.ApiKey))
+        {
+            reason = "MCP authentication type is unsupported.";
+            return null;
+        }
+
+        var credentialReference = entry.AuthenticationType == McpAuthenticationType.None
+            ? null
+            : entry.ServerId.Value.ToString("D");
+
+        return new McpToolDefinition(
+            entry.Name,
+            entry.RemoteName,
+            entry.Description,
+            new McpConnectionOptions(new Uri(entry.Endpoint), credentialReference));
     }
 
     private async Task<bool> AuthorizeAsync(
