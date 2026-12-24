@@ -3,12 +3,12 @@ using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Services;
 
-namespace YuMes.Application.ProjectAgents.Queries;
+namespace YuMes.Application.Projects.Queries;
 
 public sealed record GetManageableProjectQuery(
     Guid? ProjectId = null) : IQuery<Project?>;
 
-public sealed class GetProjectAgentScopeHandler(
+public sealed class GetManageableProjectHandler(
     ProjectManagementAccess access,
     IApplicationContext application)
     : IQueryHandler<GetManageableProjectQuery, Project?>

@@ -15,6 +15,7 @@ using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
 using YuMes.Application.ProjectAgents.Queries;
+using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;

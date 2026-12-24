@@ -1,6 +1,6 @@
 using Mediator;
 using YuMes.Application.Agents.Queries;
-using YuMes.Application.ProjectAgents.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
@@ -12,15 +12,14 @@ public sealed record GetProjectAgentVersionsQuery(Guid ProjectId, Guid AgentId) 
 public sealed class GetProjectAgentVersionsHandler(
     IProjectAgentRepository assignments,
     IAgentRepository agents,
-    IUserRepository users,
+    ProjectManagementAccess access,
     IProjectRepository projects,
-    IApplicationContext context,
     IDisciplineRepository disciplines)
     : IQueryHandler<GetProjectAgentVersionsQuery, AgentDetails?>
 {
     public async ValueTask<AgentDetails?> Handle(GetProjectAgentVersionsQuery query, CancellationToken token)
     {
-        if (!await ProjectVersionAccess.CanManageAsync(query.ProjectId, context, users, projects, token))
+        if (!await access.CanManageCurrentProjectAsync(query.ProjectId, token))
         {
             return null;
         }

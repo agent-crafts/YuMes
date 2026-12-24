@@ -1,5 +1,6 @@
 using Mediator;
 using YuMes.Application.ProjectAgents.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Services;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Extensions;
@@ -16,9 +17,7 @@ public sealed record SetProjectAgentStatusCommand(
     bool IsOwner) : ICommand<AgentSaveResult>;
 
 public sealed class SetProjectAgentStatusHandler(
-    IApplicationContext context,
-    IUserRepository users,
-    IProjectRepository projects,
+    ProjectManagementAccess access,
     IAgentRepository agents,
     IProjectAgentRepository projectAgents,
     IUnitOfWork work)
@@ -34,7 +33,7 @@ public sealed class SetProjectAgentStatusHandler(
         return await work.ExecuteAsync(
             async ct =>
             {
-                if (!await ProjectVersionAccess.CanManageAsync(command.ProjectId, context, users, projects, ct))
+                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
                 {
                     return AgentSaveResult.NotFound;
                 }

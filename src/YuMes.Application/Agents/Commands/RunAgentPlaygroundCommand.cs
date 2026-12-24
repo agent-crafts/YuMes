@@ -3,7 +3,7 @@ using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Playground;
 using YuMes.Agentic.Core;
 using YuMes.Application.Tools;
-using YuMes.Application.ProjectAgents.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Services;
@@ -30,7 +30,8 @@ public sealed class RunAgentPlaygroundHandler(
     IApplicationContext context,
     IProjectAgentRepository projectAgents,
     IUserRepository users,
-    IProjectRepository projects)
+    IProjectRepository projects,
+    ProjectManagementAccess projectAccess)
     : ICommandHandler<RunAgentPlaygroundCommand, PlaygroundResult>
 {
     public async ValueTask<PlaygroundResult> Handle(RunAgentPlaygroundCommand command, CancellationToken token)
@@ -72,7 +73,7 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.Unavailable);
         }
 
-        if (!await ProjectVersionAccess.CanManageAsync(projectId, context, users, projects, token))
+        if (!await projectAccess.CanManageCurrentProjectAsync(projectId, token))
         {
             return new(PlaygroundResultStatus.Unavailable);
         }
