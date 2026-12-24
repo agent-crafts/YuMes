@@ -125,10 +125,10 @@
             return ++selection;
         }
 
-        function append(role, value) {
+        // Builds one message without placing it, so pages can be appended or prepended by the caller.
+        function createBubble(role, value) {
             const bubble = document.createElement('div');
             bubble.className = 'studio-playground-message studio-playground-' + role;
-            messages.querySelector('.playground-welcome')?.remove();
             const label = document.createElement('span');
             label.className = 'playground-avatar';
             label.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14v12H5z M12 3v4m-4 5h1m6 0h1m-7 4h6 M2 11v4m20-4v4"/></svg>';
@@ -138,6 +138,12 @@
             if (role === 'assistant') bubble.append(label);
             body.className = 'playground-message-body';
             bubble.append(body);
+            return bubble;
+        }
+
+        function append(role, value) {
+            messages.querySelector('.playground-welcome')?.remove();
+            const bubble = createBubble(role, value);
             messages.append(bubble);
             messages.scrollTop = messages.scrollHeight;
             return bubble;
@@ -188,6 +194,7 @@
             history.length = 0;
             conversationVersion = null;
             conversationId = null;
+            oldestSequence = null;
             showVersion(null);
             showUpgrade(null);
             if (picker) picker.value = '';
@@ -276,6 +283,20 @@
             }
         }
 
+        // Lowest sequence on screen; older pages are requested before it. Null when nothing older exists.
+        let oldestSequence = null;
+
+        function renderOlderControl(hasOlder) {
+            messages.querySelector('.playground-load-older')?.remove();
+            if (!hasOlder) return;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'playground-load-older';
+            button.textContent = 'Load older messages';
+            button.addEventListener('click', () => loadOlderMessages(button));
+            messages.prepend(button);
+        }
+
         function render(detail) {
             messages.replaceChildren();
             detail.messages.forEach(message => {
@@ -283,9 +304,55 @@
                 if (message.role === 'assistant') finishAssistant(bubble, message.content, message.html);
             });
             if (!detail.messages.length) messages.replaceChildren(welcome.cloneNode(true));
+            oldestSequence = detail.messages[0]?.sequence ?? null;
+            renderOlderControl(!!detail.hasOlderMessages);
+            messages.scrollTop = messages.scrollHeight;
             conversationId = detail.id;
             showVersion(detail.versionNumber, detail.model);
             showUpgrade(detail.newerVersion, detail.versionNumber);
+        }
+
+        // Fetches the page before the oldest message on screen and prepends it. The scroll offset is measured against
+        // the content height before and after, so the message the reader was looking at stays in place.
+        async function loadOlderMessages(button) {
+            if (current || loadingConversation || oldestSequence === null || !conversationId) return;
+            const mine = selection;
+            const source = conversationId;
+            const controller = new AbortController();
+            setLoading(controller);
+            button.disabled = true;
+            status.textContent = 'Loading older messages…';
+
+            try {
+                const url = conversationsUrl + '/' + source + '?before=' + oldestSequence;
+                const response = await fetch(url, {
+                    credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal
+                });
+                const page = await response.json().catch(() => ({}));
+                if (mine !== selection || controller.signal.aborted || source !== conversationId || !messages.isConnected) return;
+                if (!response.ok || !Array.isArray(page.messages)) throw new Error('Unable to load older messages.');
+
+                const previousTop = messages.scrollTop;
+                const previousHeight = messages.scrollHeight;
+                const fragment = document.createDocumentFragment();
+                page.messages.forEach(message => {
+                    const bubble = createBubble(message.role, message.content);
+                    if (message.role === 'assistant') finishAssistant(bubble, message.content, message.html);
+                    fragment.append(bubble);
+                });
+
+                button.remove();
+                messages.prepend(fragment);
+                if (page.messages.length) oldestSequence = page.messages[0].sequence;
+                renderOlderControl(!!page.hasOlderMessages);
+                messages.scrollTop = previousTop + (messages.scrollHeight - previousHeight);
+                status.textContent = idleStatus;
+            } catch (error) {
+                if (!controller.signal.aborted) status.textContent = error.message || 'Unable to load older messages.';
+                button.disabled = false;
+            } finally {
+                if (mine === selection) setLoading(null);
+            }
         }
 
         if (persistent && picker) {

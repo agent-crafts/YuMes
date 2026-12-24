@@ -189,9 +189,13 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
         Assert.Equal(ConversationTurnClaimStatus.Claimed, first.Status);
         Assert.Equal(ConversationTurnClaimStatus.Busy, whileLive.Status);
         Assert.Equal(ConversationTurnClaimStatus.Claimed, afterExpiry.Status);
-        Assert.Equal(
-            ConversationAppendStatus.Conflict,
-            await repository.AppendTurnAsync(setup.MemberId, id, first.TurnId, null, "stale", "stale", token));
+        var work = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var stale = await work.ExecuteInTransactionAsync(
+            ct => repository.AppendTurnAsync(setup.MemberId, id, first.TurnId, null, "stale", "stale", ct),
+            status => status == ConversationAppendStatus.Appended,
+            _ => ConversationAppendStatus.Conflict,
+            token);
+        Assert.Equal(ConversationAppendStatus.Conflict, stale);
 
         await repository.EndTurnAsync(id, first.TurnId, token);
         Assert.True(await HasActiveTurnAsync(id));

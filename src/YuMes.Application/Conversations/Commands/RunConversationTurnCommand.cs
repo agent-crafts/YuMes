@@ -138,9 +138,10 @@ public sealed class RunConversationTurnHandler(
         var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token);
 
         // Only the newest messages are read, after the claim, so every committed turn is visible.
-        var recent = await conversations.GetRecentMessagesAsync(
+        var recent = await conversations.GetMessagesAsync(
             scope.UserId,
             conversation.Id,
+            beforeSequence: null,
             ConversationHistory.ExecutionWindow,
             token);
 

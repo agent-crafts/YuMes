@@ -10,35 +10,46 @@ namespace YuMes.Infrastructure.Repositories;
 internal sealed class ConversationRepository(YuMesDbContext context) : IConversationRepository
 {
     private const int MaxPageSize = 100;
-    private const int MaxRecentMessages = 500;
+    private const int MaxMessagePageSize = 500;
 
     public Task<Conversation?> GetByIdAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
         context.Conversations
             .AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == conversationId && c.OwnerUserId == ownerUserId, token);
 
-    public async Task<IReadOnlyList<ConversationMessage>> GetRecentMessagesAsync(
+    public async Task<IReadOnlyList<ConversationMessage>> GetMessagesAsync(
         Guid ownerUserId,
         Guid conversationId,
+        int? beforeSequence,
         int take,
         CancellationToken token)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(take);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxRecentMessages);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxMessagePageSize);
+        if (beforeSequence is < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(beforeSequence), "A cursor must be a positive sequence.");
+        }
 
-        // The owner check is part of the same query, so another user's messages are never returned. The newest
-        // messages are selected and limited by the database, then put back in chronological order.
-        var recent = await context.ConversationMessages
+        // The owner check is part of the same query, so another user's messages are never returned.
+        var messages = context.ConversationMessages
             .AsNoTracking()
             .Where(m => m.ConversationId == conversationId
-                && context.Conversations.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId))
+                && context.Conversations.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId));
+
+        if (beforeSequence is { } cursor)
+        {
+            messages = messages.Where(m => m.Sequence < cursor);
+        }
+
+        var page = await messages
             .OrderByDescending(m => m.Sequence)
             .Take(take)
             .ToListAsync(token);
 
-        recent.Reverse();
+        page.Reverse();
 
-        return recent;
+        return page;
     }
 
     public Task<IReadOnlyList<ConversationSummary>> ListByOwnerAsync(
@@ -111,6 +122,12 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
         string assistantContent,
         CancellationToken token)
     {
+        // Fails before any mutation: the row lock and sequence allocation are only safe inside the unit of work.
+        if (context.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Appending a turn requires an active database transaction.");
+        }
+
         var now = DateTimeOffset.UtcNow;
         DateTimeOffset? updatedAt = now;
 

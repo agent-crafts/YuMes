@@ -287,19 +287,25 @@ internal sealed class ConversationWorld
                 world.Stored.SingleOrDefault(c => c.Id == conversationId && c.OwnerUserId == ownerUserId));
         }
 
-        public Task<IReadOnlyList<ConversationMessage>> GetRecentMessagesAsync(
+        public Task<IReadOnlyList<ConversationMessage>> GetMessagesAsync(
             Guid ownerUserId,
             Guid conversationId,
+            int? beforeSequence,
             int take,
             CancellationToken token)
         {
             world.ObservedTokens.Add(token);
             world.RecentReads.Add(take);
             var owned = world.Stored.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId);
-            IReadOnlyList<ConversationMessage> recent = owned
-                ? world.HistoryOf(conversationId).OrderByDescending(m => m.Sequence).Take(take).Reverse().ToList()
+            IReadOnlyList<ConversationMessage> page = owned
+                ? world.HistoryOf(conversationId)
+                    .Where(m => beforeSequence is not { } cursor || m.Sequence < cursor)
+                    .OrderByDescending(m => m.Sequence)
+                    .Take(take)
+                    .Reverse()
+                    .ToList()
                 : [];
-            return Task.FromResult(recent);
+            return Task.FromResult(page);
         }
 
         public Task<ConversationAppendStatus> AppendTurnAsync(

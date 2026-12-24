@@ -201,10 +201,10 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            repository.GetRecentMessagesAsync(owner, Guid.NewGuid(), 0, CancellationToken.None));
+            repository.GetMessagesAsync(owner, Guid.NewGuid(), null, 0, CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            repository.GetRecentMessagesAsync(owner, Guid.NewGuid(), 501, CancellationToken.None));
-        Assert.Empty(await repository.GetRecentMessagesAsync(owner, Guid.NewGuid(), 10, CancellationToken.None));
+            repository.GetMessagesAsync(owner, Guid.NewGuid(), null, 501, CancellationToken.None));
+        Assert.Empty(await repository.GetMessagesAsync(owner, Guid.NewGuid(), null, 10, CancellationToken.None));
     }
 
     [PostgresFact]
@@ -235,8 +235,8 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
 
         Assert.Null(await repository.GetByIdAsync(other, id, CancellationToken.None));
-        Assert.Empty(await repository.GetRecentMessagesAsync(other, id, 10, CancellationToken.None));
-        Assert.Single(await repository.GetRecentMessagesAsync(owner, id, 10, CancellationToken.None));
+        Assert.Empty(await repository.GetMessagesAsync(other, id, null, 10, CancellationToken.None));
+        Assert.Single(await repository.GetMessagesAsync(owner, id, null, 10, CancellationToken.None));
         Assert.Empty(await repository.ListByOwnerAsync(other, 0, 10, CancellationToken.None));
         Assert.Single(await repository.ListByOwnerAsync(owner, 0, 10, CancellationToken.None));
     }
@@ -348,6 +348,91 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         Assert.Equal("ux_conversation_messages_conversation_sequence", failure.ConstraintName);
     }
 
+    [PostgresFact]
+    public async Task Pages_walk_backwards_from_the_newest_message_without_gaps_or_duplicates()
+    {
+        var owner = await CreateUserAsync();
+        var (_, version) = await CreateProjectAgentAsync();
+        var id = await StartConversationAsync(
+            owner,
+            version,
+            Enumerable.Range(1, 10).Select(n => $"message {n}").ToArray());
+
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        var newest = await repository.GetMessagesAsync(owner, id, null, 4, CancellationToken.None);
+        var middle = await repository.GetMessagesAsync(owner, id, newest[0].Sequence, 4, CancellationToken.None);
+        var oldest = await repository.GetMessagesAsync(owner, id, middle[0].Sequence, 4, CancellationToken.None);
+        var beyond = await repository.GetMessagesAsync(owner, id, oldest[0].Sequence, 4, CancellationToken.None);
+
+        Assert.Equal(new[] { 7, 8, 9, 10 }, newest.Select(m => m.Sequence));
+        Assert.Equal(new[] { 3, 4, 5, 6 }, middle.Select(m => m.Sequence));
+        Assert.Equal(new[] { 1, 2 }, oldest.Select(m => m.Sequence));
+        Assert.Empty(beyond);
+
+        var all = oldest.Concat(middle).Concat(newest).Select(m => m.Sequence).ToList();
+        Assert.Equal(Enumerable.Range(1, 10), all);
+        Assert.Equal(all.Distinct().Count(), all.Count);
+    }
+
+    [PostgresFact]
+    public async Task Cursor_is_strictly_exclusive_and_returns_chronological_messages()
+    {
+        var owner = await CreateUserAsync();
+        var (_, version) = await CreateProjectAgentAsync();
+        var id = await StartConversationAsync(owner, version, "one", "two", "three");
+
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        // The cursor itself is excluded, even when it is the newest message.
+        var beforeNewest = await repository.GetMessagesAsync(owner, id, 3, 10, CancellationToken.None);
+        Assert.Equal(new[] { "one", "two" }, beforeNewest.Select(m => m.Content));
+        Assert.Equal(new[] { 1, 2 }, beforeNewest.Select(m => m.Sequence));
+    }
+
+    [PostgresFact]
+    public async Task Paged_retrieval_is_scoped_to_the_owning_user_and_validates_arguments()
+    {
+        var owner = await CreateUserAsync();
+        var other = await CreateUserAsync();
+        var (_, version) = await CreateProjectAgentAsync();
+        var id = await StartConversationAsync(owner, version, "one", "two", "three");
+
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        Assert.Empty(await repository.GetMessagesAsync(other, id, 3, 10, CancellationToken.None));
+        Assert.Empty(await repository.GetMessagesAsync(other, id, null, 10, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            repository.GetMessagesAsync(owner, id, null, 0, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            repository.GetMessagesAsync(owner, id, null, 501, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            repository.GetMessagesAsync(owner, id, 0, 10, CancellationToken.None));
+    }
+
+    [PostgresFact]
+    public async Task Append_outside_a_transaction_is_refused_before_anything_is_changed()
+    {
+        var owner = await CreateUserAsync();
+        var (_, version) = await CreateProjectAgentAsync();
+        var id = await StartConversationAsync(owner, version, "one", "two");
+        var claim = await ClaimTurnAsync(owner, id);
+
+        await using (var scope = database.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                repository.AppendTurnAsync(owner, id, claim, null, "three", "four", CancellationToken.None));
+        }
+
+        Assert.Equal(2, (await ReadMessagesAsync(owner, id)).Count);
+        Assert.Null((await ReadAsync(owner, id)).UpdatedAtUtc);
+        Assert.Equal(ConversationAppendStatus.Appended, await AppendAsync(owner, id, claim, "three", "four"));
+    }
+
     private async Task<Guid> StartConversationAsync(
         Guid ownerUserId,
         ProjectAgentVersion version,
@@ -447,7 +532,7 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
     {
         await using var scope = database.Services.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
-        return await repository.GetRecentMessagesAsync(ownerUserId, conversationId, take, CancellationToken.None);
+        return await repository.GetMessagesAsync(ownerUserId, conversationId, null, take, CancellationToken.None);
     }
 
     private async Task<Guid> CreateUserAsync()

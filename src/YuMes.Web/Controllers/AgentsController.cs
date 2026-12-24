@@ -440,10 +440,20 @@ public sealed class AgentsController(ISender sender) : Controller
     }
 
     [HttpGet("{id:guid}/playground/conversations/{conversationId:guid}")]
-    public async Task<IActionResult> GetPlaygroundConversation(Guid id, Guid conversationId, CancellationToken token)
+    public async Task<IActionResult> GetPlaygroundConversation(
+        Guid id,
+        Guid conversationId,
+        [FromQuery] int? before,
+        CancellationToken token)
     {
         Response.Headers.CacheControl = "no-store";
-        var result = await sender.Send(new GetConversationQuery(id, conversationId), token);
+
+        if (before is < 1)
+        {
+            return BadRequest(new { error = "The 'before' cursor must be a positive message sequence." });
+        }
+
+        var result = await sender.Send(new GetConversationQuery(id, conversationId, before), token);
 
         if (result.Conversation is null)
         {
@@ -461,8 +471,10 @@ public sealed class AgentsController(ISender sender) : Controller
                 number = result.Conversation.NewerVersion.Number,
                 model = result.Conversation.NewerVersion.Model
             },
+            hasOlderMessages = result.Conversation.HasOlderMessages,
             messages = result.Conversation.Messages.Select(message => new
             {
+                sequence = message.Sequence,
                 role = message.Role.ToString().ToLowerInvariant(),
                 content = message.Content,
                 html = message.Role == ConversationMessageRole.Assistant

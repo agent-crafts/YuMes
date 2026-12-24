@@ -14,13 +14,17 @@ public interface IConversationRepository
     Task<Conversation?> GetByIdAsync(Guid ownerUserId, Guid conversationId, CancellationToken token);
 
     /// <summary>
-    /// Returns at most <paramref name="take"/> of the newest messages of the owner's conversation, oldest first,
-    /// for reading only. The limit is applied by the database. Returns an empty list when the conversation does
-    /// not exist or belongs to another user.
+    /// Reads one page of the owner's conversation messages, for reading only. Executes immediately against the
+    /// database; it never stages changes. With <paramref name="beforeSequence"/> null the page holds the newest
+    /// messages. Otherwise it holds only messages whose sequence is strictly lower than the cursor, so the caller
+    /// can page backwards with the lowest sequence it already has. Filtering, descending order and the limit are
+    /// applied by the database, and the page is returned in chronological order. <paramref name="take"/> must be
+    /// between 1 and 500. Returns an empty list when the conversation does not exist or belongs to another user.
     /// </summary>
-    Task<IReadOnlyList<ConversationMessage>> GetRecentMessagesAsync(
+    Task<IReadOnlyList<ConversationMessage>> GetMessagesAsync(
         Guid ownerUserId,
         Guid conversationId,
+        int? beforeSequence,
         int take,
         CancellationToken token);
 
@@ -52,10 +56,13 @@ public interface IConversationRepository
         CancellationToken token);
 
     /// <summary>
-    /// Stores the user message and the assistant reply as one append, in the caller's unit of work. One statement
+    /// Stages the user message and the assistant reply, to be stored by the caller's unit of work. The statements
+    /// that check and mutate the database run immediately, so the call requires an active database transaction and
+    /// throws InvalidOperationException otherwise, before anything is changed. Inside that transaction one statement
     /// validates ownership, the unexpired turn claim and <paramref name="expectedUpdatedAtUtc"/> (the conversation's
-    /// UpdatedAtUtc when the turn read it), then allocates the next sequences. A stale execution, or a history change
-    /// made since the turn read the conversation, stores nothing. Existing messages are not loaded.
+    /// UpdatedAtUtc when the turn read it), locks the conversation row, and updates UpdatedAtUtc. Next sequences are
+    /// then read from the newest stored message. A stale execution, or a history change made since the turn read the
+    /// conversation, returns Conflict and stages nothing. Existing messages are never loaded or tracked.
     /// </summary>
     Task<ConversationAppendStatus> AppendTurnAsync(
         Guid ownerUserId,

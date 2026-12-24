@@ -103,7 +103,8 @@ public class ConversationHistoryTests
 
         Assert.Equal(20, history.History.Count);
         Assert.Equal(
-            new[] { PlaygroundHistoryLimits.MaxTurns * 2 + 2, 200 },
+            // 201 is the display window plus one row that detects older messages.
+            new[] { PlaygroundHistoryLimits.MaxTurns * 2 + 2, 201 },
             world.RecentReads);
     }
 

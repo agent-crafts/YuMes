@@ -10,7 +10,8 @@ public sealed record ConversationDetail(
     ConversationVersionInfo? NewerVersion,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
-    IReadOnlyList<ConversationMessageDetail> Messages);
+    IReadOnlyList<ConversationMessageDetail> Messages,
+    bool HasOlderMessages = false);
 
 public sealed record ConversationMessageDetail(
     int Sequence,

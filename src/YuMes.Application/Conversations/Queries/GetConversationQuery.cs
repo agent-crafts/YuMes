@@ -7,7 +7,9 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Conversations.Queries;
 
-public sealed record GetConversationQuery(Guid AgentId, Guid ConversationId) : IQuery<GetConversationResult>;
+// BeforeSequence null returns the newest page; otherwise the page holds messages older than that sequence.
+public sealed record GetConversationQuery(Guid AgentId, Guid ConversationId, int? BeforeSequence = null)
+    : IQuery<GetConversationResult>;
 
 public sealed record GetConversationResult(ConversationStatus Status, ConversationDetail? Conversation = null);
 
@@ -33,12 +35,16 @@ public sealed class GetConversationHandler(
         }
 
         var (scope, conversation) = authorized;
-        var recent = await conversations.GetRecentMessagesAsync(
+        // One extra message tells whether older messages exist without a separate count query.
+        var page = await conversations.GetMessagesAsync(
             scope.UserId,
             conversation.Id,
-            ConversationHistory.DisplayWindow,
+            query.BeforeSequence,
+            ConversationHistory.DisplayWindow + 1,
             token);
-        var messages = recent
+        var hasOlder = page.Count > ConversationHistory.DisplayWindow;
+        var messages = page
+            .Skip(hasOlder ? 1 : 0)
             .Select(m => new ConversationMessageDetail(m.Sequence, m.Role, m.Content, m.CreatedAtUtc))
             .ToList();
         var pinned = scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId);
@@ -51,7 +57,8 @@ public sealed class GetConversationHandler(
             newer is null ? null : ToInfo(newer),
             conversation.CreatedAtUtc,
             conversation.UpdatedAtUtc,
-            messages);
+            messages,
+            hasOlder);
 
         return new GetConversationResult(ConversationStatus.Succeeded, detail);
     }
