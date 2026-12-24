@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using YuMes.Domain.Entities;
-using YuMes.Domain.Queries;
 using YuMes.Domain.Repositories;
 using YuMes.Infrastructure.Persistence;
 using YuMes.Infrastructure.Persistence.Configurations;

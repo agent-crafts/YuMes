@@ -2,7 +2,6 @@ using Mediator;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
 using YuMes.Application.Conversations.Models;
-using YuMes.Domain.Queries;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
 

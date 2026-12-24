@@ -5,7 +5,6 @@ using YuMes.Application.Tools;
 using YuMes.Application.Conversations.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
-using YuMes.Domain.Queries;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
 

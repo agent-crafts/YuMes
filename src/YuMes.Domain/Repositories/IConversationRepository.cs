@@ -1,5 +1,4 @@
 using YuMes.Domain.Entities;
-using YuMes.Domain.Queries;
 
 namespace YuMes.Domain.Repositories;
 
@@ -57,3 +56,11 @@ public interface IConversationRepository
 public enum ConversationTurnClaimStatus { Claimed, Busy, NotFound }
 
 public readonly record struct ConversationTurnClaim(ConversationTurnClaimStatus Status, Guid TurnId = default);
+
+/// <summary>Conversation header for listings, without the message history.</summary>
+public sealed record ConversationSummary(
+    Guid Id,
+    Guid ProjectAgentVersionId,
+    int MessageCount,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? UpdatedAtUtc);
