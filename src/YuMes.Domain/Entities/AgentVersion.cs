@@ -32,7 +32,9 @@ public sealed class AgentVersion : Base
     public string Model { get; private set; }
     public decimal Temperature { get; private set; }
     public DateTimeOffset? ActivatedAtUtc { get; private set; }
-    public bool HasConfiguredModel => !string.Equals(Model, UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
+    public bool HasConfiguredModel =>
+        !string.IsNullOrWhiteSpace(Model) &&
+        !string.Equals(Model, UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
 
     internal void UpdateDraft(string instructions, string model, decimal temperature)
     {

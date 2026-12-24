@@ -47,7 +47,9 @@ public sealed class ProjectAgentVersion : Base
     public string Model { get; private set; }
     public decimal Temperature { get; private set; }
     public DateTimeOffset? ActivatedAtUtc { get; private set; }
-    public bool HasConfiguredModel => !string.Equals(Model, AgentVersion.UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
+    public bool HasConfiguredModel =>
+        !string.IsNullOrWhiteSpace(Model) &&
+        !string.Equals(Model, AgentVersion.UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// True when this version is the active, configured version of the same assignment and is newer than
