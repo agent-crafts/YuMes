@@ -1,7 +1,6 @@
 using Mediator;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.ProjectAgents.Queries;
-using YuMes.Application.Projects.Helpers;
-using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
 
@@ -10,9 +9,7 @@ namespace YuMes.Application.Agents.Queries;
 public sealed record GetAgentVersionScopeQuery(Guid AgentId, bool ProjectVersions = false) : IQuery<AgentDetails?>;
 
 public sealed class GetAgentVersionScopeHandler(
-    IApplicationContext context,
-    IUserRepository users,
-    ProjectManagementAccess access,
+    AgentVersionScopeAccess scopeAccess,
     IAgentRepository agents,
     IProjectAgentRepository assignments,
     IDisciplineRepository disciplines,
@@ -21,21 +18,16 @@ public sealed class GetAgentVersionScopeHandler(
 {
     public async ValueTask<AgentDetails?> Handle(GetAgentVersionScopeQuery query, CancellationToken token)
     {
-        if (context.UserId is not Guid userId ||
-            await users.GetByIdAsync(userId, token) is not { IsActive: true } user)
+        var scope = await scopeAccess.ResolveAsync(query.ProjectVersions, token);
+
+        if (scope is null)
         {
             return null;
         }
 
-        if (user.Role == UserRole.Owner && !query.ProjectVersions)
+        if (scope.Project is null)
         {
             return await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: true), token);
-        }
-
-        if (context.ProjectId is not Guid projectId ||
-            await access.GetAsync(projectId, user, token) is not { } project)
-        {
-            return null;
         }
 
         var agent = await agents.GetIdentityByIdAsync(query.AgentId, token);
@@ -45,8 +37,8 @@ public sealed class GetAgentVersionScopeHandler(
             return null;
         }
 
-        var assignment = await assignments.GetTrackedAsync(project.Id, agent.Id, token);
+        var assignment = await assignments.GetTrackedAsync(scope.Project.Id, agent.Id, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
-        return ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
+        return ProjectAgentDetails.From(agent, scope.Project, assignment, discipline?.Name);
     }
 }

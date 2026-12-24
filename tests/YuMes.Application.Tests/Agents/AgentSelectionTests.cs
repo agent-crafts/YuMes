@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Linq.Expressions;
 using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Queries;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -26,9 +27,8 @@ public sealed class AgentSelectionTests
         var handler = new GetAgentDraftHandler(
             CreateSender(agent),
             new Config(),
-            context,
-            users,
-            new ProjectManagementAccess(context, null!, users),
+            new AgentVersionScopeAccess(context, users,
+                new ProjectManagementAccess(context, null!, users)),
             null!,
             null!,
             null!);

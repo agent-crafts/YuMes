@@ -1,5 +1,6 @@
 using Mediator;
 using YuMes.Application.Agents.Commands;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.ProjectAgents.Commands;
 using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
@@ -84,7 +85,8 @@ public sealed class ActivateAgentVersionScopedTests
                 Commands.Add(command);
                 return ValueTask.FromResult(AgentSaveResult.Saved);
             });
-            Handler = new(sender, Context, users, new ProjectManagementAccess(Context, projects, users));
+            Handler = new(sender, new AgentVersionScopeAccess(Context, users,
+                new ProjectManagementAccess(Context, projects, users)));
         }
     }
 

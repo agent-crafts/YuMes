@@ -1,4 +1,5 @@
 using Mediator;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.Agents.Enums;
 using YuMes.Application.Projects.Helpers;
@@ -28,9 +29,7 @@ public sealed record AgentDraftResult(
 public sealed class GetAgentDraftHandler(
     ISender sender,
     IConfigService config,
-    IApplicationContext context,
-    IUserRepository users,
-    ProjectManagementAccess access,
+    AgentVersionScopeAccess scopeAccess,
     IAgentRepository agents,
     IProjectAgentRepository assignments,
     IDisciplineRepository disciplines)
@@ -71,25 +70,17 @@ public sealed class GetAgentDraftHandler(
 
     private async Task<AgentDetails?> ResolveAgentAsync(GetAgentDraftQuery query, CancellationToken token)
     {
-        if (context.UserId is not Guid userId ||
-            await users.GetByIdAsync(userId, token) is not { IsActive: true } user)
+        var projectVersions = query.ProjectVersions || query.ProjectId.HasValue;
+        var scope = await scopeAccess.ResolveAsync(projectVersions, token);
+
+        if (scope is null || !scope.MatchesExpectedProject(query.ProjectId))
         {
             return null;
         }
 
-        var projectVersions = query.ProjectVersions || query.ProjectId.HasValue;
-
-        if (user.Role == UserRole.Owner && !projectVersions)
+        if (scope.Project is null)
         {
             return await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: true), token);
-        }
-
-        if (!projectVersions ||
-            context.ProjectId is not Guid projectId ||
-            (query.ProjectId.HasValue && query.ProjectId != projectId) ||
-            await access.GetAsync(projectId, user, token) is not { } project)
-        {
-            return null;
         }
 
         var agent = await agents.GetIdentityByIdAsync(query.AgentId, token);
@@ -99,8 +90,8 @@ public sealed class GetAgentDraftHandler(
             return null;
         }
 
-        var assignment = await assignments.GetTrackedAsync(project.Id, agent.Id, token);
+        var assignment = await assignments.GetTrackedAsync(scope.Project.Id, agent.Id, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
-        return ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
+        return ProjectAgentDetails.From(agent, scope.Project, assignment, discipline?.Name);
     }
 }

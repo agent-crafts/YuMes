@@ -209,7 +209,9 @@ public class ConversationAuthorizationTests
         Assert.Null(get.Conversation);
         Assert.Equal(ConversationStatus.NotFound, list.Status);
         Assert.Empty(list.Items);
-        Assert.Equal(ConversationStatus.NotFound, create.Status);
+        Assert.Equal(
+            revoked == "user" ? ConversationStatus.ProjectChanged : ConversationStatus.NotFound,
+            create.Status);
         Assert.Single(world.Stored);
     }
 

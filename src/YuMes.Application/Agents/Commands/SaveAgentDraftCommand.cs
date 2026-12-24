@@ -1,9 +1,7 @@
 using Mediator;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.ProjectAgents.Commands;
-using YuMes.Application.Projects.Helpers;
-using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
-using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Commands;
 
@@ -20,36 +18,24 @@ public sealed record SaveAgentDraftResult(AgentSaveResult Status, bool ProjectCh
 
 public sealed class SaveAgentDraftHandler(
     ISender sender,
-    IApplicationContext context,
-    IUserRepository users,
-    ProjectManagementAccess access)
+    AgentVersionScopeAccess scopeAccess)
     : ICommandHandler<SaveAgentDraftCommand, SaveAgentDraftResult>
 {
     public async ValueTask<SaveAgentDraftResult> Handle(SaveAgentDraftCommand command, CancellationToken token)
     {
-        if (context.UserId is not Guid userId ||
-            await users.GetByIdAsync(userId, token) is not { IsActive: true } user)
+        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token);
+
+        if (scope is null)
         {
             return new(AgentSaveResult.NotFound);
         }
 
-        Guid? projectId = null;
-        if (user.Role != UserRole.Owner || command.ProjectVersions)
-        {
-            if (context.ProjectId is not Guid currentProjectId ||
-                await access.GetAsync(currentProjectId, user, token) is null)
-            {
-                return new(AgentSaveResult.NotFound);
-            }
-
-            projectId = currentProjectId;
-        }
-
-        if (projectId != command.ExpectedProjectId)
+        if (!scope.MatchesExpectedProject(command.ExpectedProjectId))
         {
             return new(AgentSaveResult.Conflict, ProjectChanged: true);
         }
 
+        var projectId = scope.Project?.Id;
         var (agentId, versionId, instructions, model, temperature, _, _) = command;
         ICommand<AgentSaveResult> save = (projectId, versionId) switch
         {

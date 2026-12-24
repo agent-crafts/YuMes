@@ -1,5 +1,6 @@
 using Mediator;
 using YuMes.Application.Agents.Queries;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -153,7 +154,7 @@ public sealed class GetAgentProfileTests
             });
             var access = new ProjectManagementAccess(Context, projects, users);
             Handler = new(Context, users, access, agents, assignments, disciplines, sender);
-            VersionHandler = new(Context, users, access, agents, assignments, disciplines, sender);
+            VersionHandler = new(new AgentVersionScopeAccess(Context, users, access), agents, assignments, disciplines, sender);
         }
     }
 }

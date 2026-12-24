@@ -1,5 +1,6 @@
 using Mediator;
 using YuMes.Application.Agents.Commands;
+using YuMes.Application.Agents.Helpers;
 using YuMes.Application.ProjectAgents.Commands;
 using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
@@ -83,7 +84,9 @@ public sealed class SaveAgentDraftTests
                     _ => AgentSaveResult.Saved
                 });
             });
-            Handler = new SaveAgentDraftHandler(sender, Context, users, new ProjectManagementAccess(Context, projects, users));
+            Handler = new SaveAgentDraftHandler(
+                sender,
+                new AgentVersionScopeAccess(Context, users, new ProjectManagementAccess(Context, projects, users)));
         }
     }
 
