@@ -1,6 +1,7 @@
 using Mediator;
 using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.Agents.Enums;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
@@ -13,7 +14,8 @@ public sealed record GetAgentDraftQuery(
     Guid? VersionId,
     Guid? SourceVersionId,
     bool Redisplay = false,
-    Guid? ProjectId = null) : IQuery<AgentDraftResult>;
+    Guid? ProjectId = null,
+    bool ProjectVersions = false) : IQuery<AgentDraftResult>;
 
 public sealed record AgentDraftResult(
     AgentSelectionStatus Status,
@@ -23,7 +25,15 @@ public sealed record AgentDraftResult(
     string Model = "",
     decimal Temperature = AgentVersion.DefaultTemperature);
 
-public sealed class GetAgentDraftHandler(ISender sender, IConfigService config)
+public sealed class GetAgentDraftHandler(
+    ISender sender,
+    IConfigService config,
+    IApplicationContext context,
+    IUserRepository users,
+    ProjectManagementAccess access,
+    IAgentRepository agents,
+    IProjectAgentRepository assignments,
+    IDisciplineRepository disciplines)
     : IQueryHandler<GetAgentDraftQuery, AgentDraftResult>
 {
     public async ValueTask<AgentDraftResult> Handle(GetAgentDraftQuery query, CancellationToken token)
@@ -33,9 +43,7 @@ public sealed class GetAgentDraftHandler(ISender sender, IConfigService config)
             return new(AgentSelectionStatus.InvalidSelection);
         }
 
-        var agent = query.ProjectId is Guid projectId
-            ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token)
-            : await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: true), token);
+        var agent = await ResolveAgentAsync(query, token);
 
         if (agent is null)
         {
@@ -59,5 +67,40 @@ public sealed class GetAgentDraftHandler(ISender sender, IConfigService config)
             version?.Instructions ?? "",
             version is null ? config.DefaultModel ?? "" : version.HasConfiguredModel ? version.Model : "",
             version?.Temperature ?? AgentVersion.DefaultTemperature);
+    }
+
+    private async Task<AgentDetails?> ResolveAgentAsync(GetAgentDraftQuery query, CancellationToken token)
+    {
+        if (context.UserId is not Guid userId ||
+            await users.GetByIdAsync(userId, token) is not { IsActive: true } user)
+        {
+            return null;
+        }
+
+        var projectVersions = query.ProjectVersions || query.ProjectId.HasValue;
+
+        if (user.Role == UserRole.Owner && !projectVersions)
+        {
+            return await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: true), token);
+        }
+
+        if (!projectVersions ||
+            context.ProjectId is not Guid projectId ||
+            (query.ProjectId.HasValue && query.ProjectId != projectId) ||
+            await access.GetAsync(projectId, user, token) is not { } project)
+        {
+            return null;
+        }
+
+        var agent = await agents.GetIdentityByIdAsync(query.AgentId, token);
+
+        if (agent is null)
+        {
+            return null;
+        }
+
+        var assignment = await assignments.GetTrackedAsync(project.Id, agent.Id, token);
+        var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
+        return ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
     }
 }

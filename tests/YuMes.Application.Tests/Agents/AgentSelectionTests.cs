@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Linq.Expressions;
 using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Queries;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
@@ -19,7 +20,18 @@ public sealed class AgentSelectionTests
         var published = agent.AddDraft("Published instructions", "published-model", 0.35m);
         agent.Activate(published);
         var draft = agent.AddDraft("Draft instructions", "draft-model", 0.25m);
-        var handler = new GetAgentDraftHandler(CreateSender(agent), new Config());
+        var owner = User.CreateOwner("owner", "owner@example.com");
+        var context = new DraftContext(owner.Id);
+        var users = TestProxy<IUserRepository>.Create((_, _) => Task.FromResult<User?>(owner));
+        var handler = new GetAgentDraftHandler(
+            CreateSender(agent),
+            new Config(),
+            context,
+            users,
+            new ProjectManagementAccess(context, null!, users),
+            null!,
+            null!,
+            null!);
 
         var empty = await handler.Handle(new(agent.Id, null, null), default);
         Assert.Equal(AgentSelectionStatus.Found, empty.Status);
@@ -105,6 +117,12 @@ public sealed class AgentSelectionTests
     }
 
     private sealed class Context : IApplicationContext { public Guid? UserId => null; }
+
+    private sealed class DraftContext(Guid userId) : IApplicationContext
+    {
+        public Guid? UserId => userId;
+        public Guid? ProjectId => null;
+    }
 
     private sealed class Config : IConfigService
     {

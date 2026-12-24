@@ -43,20 +43,6 @@ public sealed class AgentsController(ISender sender) : Controller
         return RequiresProjectVersions(projectVersions) ? await GetScopeAsync(token) : null;
     }
 
-    private async Task<AgentDetails?> GetVersionScopeAsync(
-        Guid id,
-        bool projectVersions,
-        CancellationToken token)
-    {
-        if (!RequiresProjectVersions(projectVersions))
-        {
-            return await sender.Send(new GetAgentQuery(id, CatalogOnly: true), token);
-        }
-
-        var project = await GetScopeAsync(token);
-        return project is null ? null : await sender.Send(new GetProjectAgentVersionsQuery(project.Id, id), token);
-    }
-
     private async Task<AgentDetails?> GetProfileScopeAsync(Guid id, CancellationToken token)
     {
         var project = await GetScopeAsync(token);
@@ -641,7 +627,7 @@ public sealed class AgentsController(ISender sender) : Controller
         bool projectVersions = false)
     {
         Response.Headers.CacheControl = "no-store";
-        var agent = await GetVersionScopeAsync(id, projectVersions, token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions), token);
 
         return agent is null ? NotFound() : PartialView("_AgentVersions", agent);
     }
@@ -649,7 +635,7 @@ public sealed class AgentsController(ISender sender) : Controller
     [HttpGet("{id:guid}/versions")]
     public async Task<IActionResult> Versions(Guid id, CancellationToken token, bool projectVersions = false)
     {
-        var agent = await GetVersionScopeAsync(id, projectVersions, token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions), token);
 
         return agent is null
             ? NotFound()
@@ -670,14 +656,11 @@ public sealed class AgentsController(ISender sender) : Controller
             return BadRequest();
         }
 
-        var project = await GetVersionProjectAsync(projectVersions, token);
-
-        if (RequiresProjectVersions(projectVersions) && project is null)
-        {
-            return NotFound();
-        }
-
-        var query = new GetAgentDraftQuery(id, versionId, sourceVersionId, ProjectId: project?.Id);
+        var query = new GetAgentDraftQuery(
+            id,
+            versionId,
+            sourceVersionId,
+            ProjectVersions: RequiresProjectVersions(projectVersions));
         var result = await sender.Send(query, token);
 
         if (result.Status != AgentSelectionStatus.Found)
@@ -717,25 +700,25 @@ public sealed class AgentsController(ISender sender) : Controller
         [FromForm] bool projectVersions,
         CancellationToken token)
     {
-        var project = await GetVersionProjectAsync(projectVersions, token);
-
-        if (RequiresProjectVersions(projectVersions) && project is null)
-        {
-            return NotFound();
-        }
-
-        if (project?.Id != projectId)
-        {
-            return Conflict("The selected project changed. Reopen the editor.");
-        }
-
-        if (ModelState.TryGetValue(nameof(projectVersions), out var scopeState) && scopeState.Errors.Count > 0)
-        {
-            return BadRequest();
-        }
-
         if (!ModelState.IsValid)
         {
+            var project = await GetVersionProjectAsync(projectVersions, token);
+
+            if (RequiresProjectVersions(projectVersions) && project is null)
+            {
+                return NotFound();
+            }
+
+            if (project?.Id != projectId)
+            {
+                return Conflict("The selected project changed. Reopen the editor.");
+            }
+
+            if (ModelState.TryGetValue(nameof(projectVersions), out var scopeState) && scopeState.Errors.Count > 0)
+            {
+                return BadRequest();
+            }
+
             var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
                 versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: projectId), token);
 
@@ -751,26 +734,12 @@ public sealed class AgentsController(ISender sender) : Controller
             return await ShowProfileWithDraftAsync(draft.Agent!, form, token);
         }
 
-        AgentSaveResult result;
+        var result = await sender.Send(new SaveAgentDraftCommand(
+            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, projectVersions, projectId), token);
 
-        if (project is not null)
-        {
-            result = versionId is Guid projectVersion
-                ? await sender.Send(new UpdateProjectAgentDraftCommand(
-                    project.Id, id, projectVersion, form.Instructions, form.Model, form.Temperature!.Value), token)
-                : await sender.Send(new AddProjectAgentDraftCommand(
-                    project.Id, id, form.Instructions, form.Model, form.Temperature!.Value), token);
-        }
-        else
-        {
-            result = versionId is Guid version
-                ? await sender.Send(new UpdateAgentDraftCommand(
-                    id, version, form.Instructions, form.Model, form.Temperature!.Value), token)
-                : await sender.Send(new AddAgentDraftCommand(
-                    id, form.Instructions, form.Model, form.Temperature!.Value), token);
-        }
-
-        return VersionResult(result, id, "Draft saved.", projectId);
+        return result.ProjectChanged
+            ? Conflict("The selected project changed. Reopen the editor.")
+            : VersionResult(result.Status, id, "Draft saved.", projectId);
     }
 
     private async Task<IActionResult> ShowProfileWithDraftAsync(
@@ -818,26 +787,18 @@ public sealed class AgentsController(ISender sender) : Controller
             return BadRequest();
         }
 
-        var project = await GetVersionProjectAsync(projectVersions, token);
+        var result = await sender.Send(new ActivateAgentVersionScopedCommand(
+            id, versionId, confirmationName, RequiresProjectVersions(projectVersions), projectId), token);
 
-        if (RequiresProjectVersions(projectVersions) && project is null)
-        {
-            return NotFound();
-        }
-
-        if (project?.Id != projectId)
+        if (result.ProjectChanged)
         {
             return Conflict("The selected project changed. Reopen the confirmation.");
         }
 
-        var result = project is not null
-            ? await sender.Send(new ActivateProjectAgentVersionCommand(project.Id, id, versionId, confirmationName), token)
-            : await sender.Send(new ActivateAgentVersionCommand(id, versionId, confirmationName), token);
-
-        return result == AgentSaveResult.ConfirmationMismatch
+        return result.Status == AgentSaveResult.ConfirmationMismatch
             ? await ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
                 mismatch: true, versionId: versionId, projectVersions: projectVersions)
-            : VersionResult(result, id, "Version activated.", projectId);
+            : VersionResult(result.Status, id, "Version activated.", projectId);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]

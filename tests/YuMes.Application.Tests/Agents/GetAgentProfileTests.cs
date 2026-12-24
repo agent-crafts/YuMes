@@ -11,6 +11,38 @@ namespace YuMes.Application.Tests.Agents;
 public sealed class GetAgentProfileTests
 {
     [Theory]
+    [InlineData(true, true, false, false, false, false, "catalog")]
+    [InlineData(true, true, true, false, false, false, "project")]
+    [InlineData(false, true, false, true, false, false, "project")]
+    [InlineData(false, true, false, false, false, false, null)]
+    [InlineData(false, true, false, true, true, false, null)]
+    [InlineData(true, false, true, false, false, false, null)]
+    [InlineData(false, false, false, true, false, false, null)]
+    [InlineData(false, true, true, true, false, true, null)]
+    public async Task Version_scope_requires_authorization_without_falling_back_from_project_mode(
+        bool owner, bool selected, bool projectVersions, bool manager, bool inactive, bool missingAgent,
+        string? expectedModel)
+    {
+        var fixture = new Fixture(owner, selected, manager, inactive);
+        var id = missingAgent ? Guid.NewGuid() : fixture.Agent.Id;
+        var result = await fixture.VersionHandler.Handle(new(id, projectVersions), default);
+
+        if (expectedModel is null)
+        {
+            Assert.Null(result);
+        }
+        else
+        {
+            Assert.NotNull(result);
+            Assert.Equal(expectedModel, result.ActiveVersion?.Model);
+            Assert.Equal(expectedModel == "project" ? fixture.Context.ProjectId : null, result.ProjectId);
+        }
+
+        Assert.Equal(selected && !inactive && (owner ? projectVersions : manager) ? 1 : 0, fixture.ProjectReads);
+        Assert.Equal(0, fixture.ToolReads);
+    }
+
+    [Theory]
     [InlineData(true, false, false, "catalog")]
     [InlineData(true, true, false, "catalog")]
     [InlineData(true, true, true, "project")]
@@ -55,6 +87,7 @@ public sealed class GetAgentProfileTests
         public AgentToolSummary Tool { get; } = new(Guid.NewGuid(), "tool", "Tool", "Description", ToolType.Native);
         public Context Context { get; }
         public GetAgentProfileHandler Handler { get; }
+        public GetAgentVersionScopeHandler VersionHandler { get; }
         public int ProjectReads { get; private set; }
         public int ToolReads { get; private set; }
 
@@ -118,8 +151,9 @@ public sealed class GetAgentProfileTests
                         throw new NotSupportedException(method.Name);
                 }
             });
-            Handler = new(Context, users, new ProjectManagementAccess(Context, projects, users),
-                agents, assignments, disciplines, sender);
+            var access = new ProjectManagementAccess(Context, projects, users);
+            Handler = new(Context, users, access, agents, assignments, disciplines, sender);
+            VersionHandler = new(Context, users, access, agents, assignments, disciplines, sender);
         }
     }
 }
