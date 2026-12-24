@@ -1,0 +1,212 @@
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using YuMes.Agentic.Core;
+using YuMes.Agentic.Mcp;
+using YuMes.Agentic.Providers;
+using YuMes.Agentic.Providers.OpenAI;
+using YuMes.Agentic.Tools;
+
+namespace YuMes.Agentic.Tests.Runtime;
+
+public sealed class DependencyResolutionOrderTests
+{
+    public sealed record Decision(string Recommendation);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Invalid_local_model_configuration_fails_before_mcp_initialization(bool structured)
+    {
+        var authorizationCalls = 0;
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new OpenAIChatClientFactory(null, null));
+        services.AddAgenticAI(options => options.UseOpenAI(null));
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request(
+            model: null,
+            tools:
+            [
+                new McpToolDefinition(
+                    "remote_tool",
+                    "remote_tool",
+                    "A remote tool.",
+                    new McpConnectionOptions(new Uri("https://example.invalid/mcp")))
+                {
+                    Authorize = _ =>
+                    {
+                        authorizationCalls++;
+                        return Task.FromResult(true);
+                    }
+                }
+            ]);
+
+        InvalidOperationException error;
+        if (structured)
+        {
+            error = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => runtime.RunAsync<Decision>(request));
+        }
+        else
+        {
+            error = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => runtime.RunAsync(request));
+        }
+
+        Assert.Equal("OpenAI model is not configured.", error.Message);
+        Assert.Equal("ModelSetup", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(0, authorizationCalls);
+    }
+
+    [Fact]
+    public async Task Valid_model_resolves_and_executes_tools_before_disposing_the_client()
+    {
+        var toolInvocations = 0;
+        var client = new TrackingChatClient((call, _) => Task.FromResult(
+            call == 0
+                ? new ChatResponse(new ChatMessage(
+                    ChatRole.Assistant,
+                    [new FunctionCallContent("call-1", "lookup", new Dictionary<string, object?>())]))
+                : new ChatResponse(new ChatMessage(ChatRole.Assistant, "completed"))));
+        var factory = new TrackingChatClientFactory(client);
+
+        using var root = CreateProvider(factory);
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request(
+            "test-model",
+            [
+                new FunctionDefinition(
+                    "lookup",
+                    "Looks up a value.",
+                    (Func<string>)(() =>
+                    {
+                        toolInvocations++;
+                        return "found";
+                    }))
+            ]);
+
+        var response = await runtime.RunAsync(request);
+
+        Assert.Equal("completed", response.Output);
+        Assert.Equal(1, toolInvocations);
+        Assert.Equal("test-model", factory.LastRequestedModel);
+        Assert.Equal(2, client.Calls);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Tool_resolution_failures_keep_their_stage_and_dispose_the_model_client()
+    {
+        var authorizationCalls = 0;
+        var client = new TrackingChatClient((_, _) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "unused"))));
+        var factory = new TrackingChatClientFactory(client);
+
+        using var root = CreateProvider(factory);
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var tool = new McpToolDefinition(
+            "remote_tool",
+            "remote_tool",
+            "A remote tool.",
+            new McpConnectionOptions(new Uri("https://10.0.0.1/mcp")))
+        {
+            Authorize = _ =>
+            {
+                authorizationCalls++;
+                return Task.FromResult(true);
+            }
+        };
+
+        var error = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => runtime.RunAsync(Request("test-model", [tool])));
+
+        Assert.Equal("ToolResolution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(1, authorizationCalls);
+        Assert.Equal(1, factory.CreateCalls);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_is_preserved_and_disposes_the_model_client()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var client = new TrackingChatClient((_, token) =>
+        {
+            cancellation.Cancel();
+            return Task.FromCanceled<ChatResponse>(token);
+        });
+        var factory = new TrackingChatClientFactory(client);
+
+        using var root = CreateProvider(factory);
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => runtime.RunAsync(Request("test-model"), cancellation.Token));
+
+        Assert.Equal(1, factory.CreateCalls);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
+    private static ServiceProvider CreateProvider(IChatClientFactory factory)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(factory);
+        services.AddAgenticAI(options => options.UseOpenAI(null, "default-model"));
+        return services.BuildServiceProvider();
+    }
+
+    private static AgentRunRequest Request(
+        string? model,
+        IReadOnlyList<ToolDefinition>? tools = null) =>
+        new()
+        {
+            Agent = new AgentDefinition("Atlas", "Plan engineering work.", model),
+            Input = "Plan a task.",
+            Tools = tools
+        };
+
+    private sealed class TrackingChatClientFactory(TrackingChatClient client) : IChatClientFactory
+    {
+        public int CreateCalls { get; private set; }
+        public string? LastRequestedModel { get; private set; }
+
+        public IChatClient Create(string? model = null)
+        {
+            CreateCalls++;
+            LastRequestedModel = model;
+            return client;
+        }
+    }
+
+    private sealed class TrackingChatClient(
+        Func<int, CancellationToken, Task<ChatResponse>> getResponse) : IChatClient
+    {
+        public int Calls { get; private set; }
+        public int DisposeCount { get; private set; }
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return getResponse(Calls++, cancellationToken);
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) =>
+            serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;
+
+        public void Dispose() => DisposeCount++;
+    }
+}

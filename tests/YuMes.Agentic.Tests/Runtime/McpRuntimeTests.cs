@@ -28,7 +28,7 @@ public sealed class McpRuntimeTests
     public async Task Runtime_MissingOrDeniedAuthorization_RejectsBeforeConnection(bool callback)
     {
         var services = new ServiceCollection();
-        services.AddAgenticAI(options => options.UseOpenAI(null));
+        services.AddAgenticAI(options => options.UseOpenAI("test-api-key", "test-model"));
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();

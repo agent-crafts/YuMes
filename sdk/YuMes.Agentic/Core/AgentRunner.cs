@@ -85,40 +85,42 @@ internal sealed class AgentRunner(
             deadline.Cancel();
         }
 
-        var stage = "ToolResolution";
+        var stage = "ModelSetup";
         var started = Stopwatch.GetTimestamp();
         var runId = Guid.NewGuid();
         _logger.LogInformation("Agent {AgentName} run {RunId} started", request.Agent.Name, runId);
 
         try
         {
-            TResponse response;
-            {
-                // Isolate scoped dependencies, including stateful middleware, for each run.
-                await using var runScope = scopeFactory.CreateAsyncScope();
-                // Resolve factories within the run scope, which owns their resources.
-                var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
-                var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
-                _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
+            deadline.Token.ThrowIfCancellationRequested();
+            using var chatClient = _chatClientFactory.Create(request.Agent.Model);
 
-                stage = "ModelSetup";
-                var agent = BuildAgent(
-                    request,
-                    context,
-                    tools,
-                    runScope.ServiceProvider,
-                    AbortRun,
-                    deadline.Token);
-                var messages = BuildMessages(request, context);
-                _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
+            stage = "ToolResolution";
+            // Isolate scoped dependencies, including stateful middleware, for each run.
+            await using var runScope = scopeFactory.CreateAsyncScope();
+            // Resolve factories within the run scope, which owns their resources.
+            var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
+            var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
+            _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
-                stage = "AgentExecution";
-                response = await execute(agent, messages, deadline.Token);
-                deadline.Token.ThrowIfCancellationRequested();
+            stage = "ModelSetup";
+            var agent = BuildAgent(
+                chatClient,
+                request,
+                context,
+                tools,
+                runScope.ServiceProvider,
+                AbortRun,
+                deadline.Token);
+            var messages = BuildMessages(request, context);
+            _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
-                // Leaving this block disposes run-scoped resources, including remote clients.
-                stage = "ToolCleanup";
-            }
+            stage = "AgentExecution";
+            var response = await execute(agent, messages, deadline.Token);
+            deadline.Token.ThrowIfCancellationRequested();
+
+            // Leaving the try block disposes run-scoped resources and the model client.
+            stage = "ToolCleanup";
             _logger.LogInformation("Agent run {RunId} completed in {ElapsedMilliseconds} ms", runId, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             return response;
         }
@@ -169,6 +171,7 @@ internal sealed class AgentRunner(
     }
 
     private AIAgent BuildAgent(
+        IChatClient chatClient,
         AgentRunRequest request,
         string context,
         IReadOnlyList<AITool> tools,
@@ -176,7 +179,7 @@ internal sealed class AgentRunner(
         Action<string> abortRun,
         CancellationToken cancellationToken)
     {
-        var builder = CreateAgent(request, context, tools).AsBuilder();
+        var builder = CreateAgent(chatClient, request, context, tools).AsBuilder();
 
         // Adapt framework-independent middleware to the MAF function invocation pipeline.
         foreach (var middleware in services.GetServices<IToolMiddleware>())
@@ -188,15 +191,17 @@ internal sealed class AgentRunner(
         return builder.Build();
     }
 
-    private AIAgent CreateAgent(AgentRunRequest request, string context, IReadOnlyList<AITool> tools)
+    private static AIAgent CreateAgent(
+        IChatClient chatClient,
+        AgentRunRequest request,
+        string context,
+        IReadOnlyList<AITool> tools)
     {
-        var client = _chatClientFactory.Create(request.Agent.Model);
-
         var instructions = string.IsNullOrEmpty(context)
             ? request.Agent.Instructions
             : request.Agent.Instructions + "\n\n" + ContextPromptConstants.ContextDataHandlingInstruction;
 
-        return client.AsAIAgent(new ChatClientAgentOptions
+        return chatClient.AsAIAgent(new ChatClientAgentOptions
         {
             Name = request.Agent.Name,
             ChatOptions = new ChatOptions
