@@ -92,4 +92,18 @@ public class ProjectAgentVersionTests
         Assert.False(projectVersion.HasConfiguredModel);
         Assert.Throws<InvalidOperationException>(() => assignment.Activate(projectVersion));
     }
+
+    [Theory]
+    [InlineData("model\nidentifier")]
+    [InlineData("model\tidentifier")]
+    public void Project_draft_creation_rejects_control_characters_in_model_identifiers(string model)
+    {
+        var agent = Agent.Create("Architect", null, Guid.NewGuid());
+        var source = agent.AddDraft("Source", "model", 0.2m);
+        agent.Activate(source);
+        var assignment = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        assignment.InitializeVersion(source);
+
+        Assert.Throws<ArgumentException>(() => assignment.AddDraft("Instructions", model, 0.2m));
+    }
 }

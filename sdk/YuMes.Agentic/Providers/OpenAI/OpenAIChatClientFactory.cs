@@ -11,7 +11,9 @@ internal sealed class OpenAIChatClientFactory(string? apiKey, string? defaultMod
         var selectedModel = ResolveModel(model, defaultModel);
 
         if (string.IsNullOrWhiteSpace(apiKey))
+        {
             throw new InvalidOperationException("OpenAI API key is not configured.");
+        }
 
         var client = new OpenAIClient(apiKey);
 

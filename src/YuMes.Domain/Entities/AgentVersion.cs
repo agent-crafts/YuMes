@@ -64,6 +64,12 @@ public sealed class AgentVersion : Base
     private static string ValidateModel(string model)
     {
         var value = Agent.ValidateText(model, ModelLimit, nameof(model));
+
+        if (value.Any(char.IsControl))
+        {
+            throw new ArgumentException("Model identifiers cannot contain control characters.", nameof(model));
+        }
+
         return !string.Equals(value, UnconfiguredModel, StringComparison.OrdinalIgnoreCase) ? value
             : throw new ArgumentException("Enter a model identifier.", nameof(model));
     }

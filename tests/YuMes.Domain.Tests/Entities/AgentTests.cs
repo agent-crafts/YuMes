@@ -129,6 +129,16 @@ public class AgentTests
         Assert.Equal(0.40m, draft.Temperature);
     }
 
+    [Theory]
+    [InlineData("model\nidentifier")]
+    [InlineData("model\tidentifier")]
+    public void Draft_creation_rejects_control_characters_in_model_identifiers(string model)
+    {
+        var agent = Agent.Create("Mira", null, Guid.NewGuid());
+
+        Assert.Throws<ArgumentException>(() => agent.AddDraft("Instructions", model, 0.20m));
+    }
+
     [Fact]
     public void Versions_are_monotonic_and_archived_versions_can_be_reactivated()
     {
