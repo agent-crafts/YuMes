@@ -15,6 +15,7 @@ using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
 using YuMes.Application.ProjectAgents.Queries;
+using YuMes.Application.ProjectTools.Commands;
 using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -114,21 +115,18 @@ public sealed class AgentsController(ISender sender) : Controller
             return BadRequest();
         }
 
-        var project = await GetScopeAsync(token);
+        var result = await sender.Send(
+            new SetProjectToolStatusCommand(projectId, toolId, operation, confirmationName, AgentId: id), token);
 
-        if (project is null || project.Id != projectId)
+        if (result == ToolManagementResult.ProjectChanged)
         {
             return Conflict("Select the original project and retry.");
         }
 
-        var assigned = await sender.Send(new GetAgentToolsQuery(id, projectId), token);
-
-        if (!assigned.Any(tool => tool.Id == toolId))
+        if (result == ToolManagementResult.AgentToolNotFound)
         {
             return NotFound();
         }
-
-        var result = await sender.Send(new YuMes.Application.ProjectTools.Commands.SetProjectToolStatusCommand(projectId, toolId, operation, confirmationName, IsOwner), token);
 
         if (result == ToolManagementResult.Forbidden)
         {
@@ -182,11 +180,6 @@ public sealed class AgentsController(ISender sender) : Controller
         if (!ModelState.IsValid)
         {
             return BadRequest();
-        }
-
-        if (await sender.Send(new GetAgentQuery(id), token) is null)
-        {
-            return NotFound();
         }
 
         var result = await sender.Send(new RemoveToolAgentCommand(toolId, id, confirmationName), token);
