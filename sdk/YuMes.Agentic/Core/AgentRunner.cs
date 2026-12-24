@@ -92,35 +92,40 @@ internal sealed class AgentRunner(
 
         try
         {
-            deadline.Token.ThrowIfCancellationRequested();
-            using var chatClient = _chatClientFactory.Create(request.Agent.Model);
+            TResponse response;
+            {
+                deadline.Token.ThrowIfCancellationRequested();
+                using var chatClient = _chatClientFactory.Create(request.Agent.Model);
 
-            stage = "ToolResolution";
-            // Isolate scoped dependencies, including stateful middleware, for each run.
-            await using var runScope = scopeFactory.CreateAsyncScope();
-            // Resolve factories within the run scope, which owns their resources.
-            var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
-            var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
-            _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
+                {
+                    stage = "ToolResolution";
+                    // Isolate scoped dependencies, including stateful middleware, for each run.
+                    await using var runScope = scopeFactory.CreateAsyncScope();
+                    // Resolve factories within the run scope, which owns their resources.
+                    var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
+                    var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
+                    _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
-            stage = "ModelSetup";
-            var agent = BuildAgent(
-                chatClient,
-                request,
-                context,
-                tools,
-                runScope.ServiceProvider,
-                AbortRun,
-                deadline.Token);
-            var messages = BuildMessages(request, context);
-            _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
+                    stage = "ModelSetup";
+                    var agent = BuildAgent(
+                        chatClient,
+                        request,
+                        context,
+                        tools,
+                        runScope.ServiceProvider,
+                        AbortRun,
+                        deadline.Token);
+                    var messages = BuildMessages(request, context);
+                    _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
-            stage = "AgentExecution";
-            var response = await execute(agent, messages, deadline.Token);
-            deadline.Token.ThrowIfCancellationRequested();
+                    stage = "AgentExecution";
+                    response = await execute(agent, messages, deadline.Token);
+                    deadline.Token.ThrowIfCancellationRequested();
 
-            // Leaving the try block disposes run-scoped resources and the model client.
-            stage = "ToolCleanup";
+                    stage = "ToolCleanup";
+                }
+            }
+
             _logger.LogInformation("Agent run {RunId} completed in {ElapsedMilliseconds} ms", runId, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             return response;
         }

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using YuMes.Agentic.Core;
+using YuMes.Agentic.Middleware;
 using YuMes.Agentic.Mcp;
 using YuMes.Agentic.Providers;
 using YuMes.Agentic.Providers.OpenAI;
@@ -152,6 +154,36 @@ public sealed class DependencyResolutionOrderTests
         Assert.Equal(1, client.DisposeCount);
     }
 
+    [Fact]
+    public async Task Cleanup_failure_does_not_log_successful_completion()
+    {
+        var client = new TrackingChatClient((_, _) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "completed"))));
+        var logger = new RecordingLogger();
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddSingleton<ILogger<AgentRunner>>(logger);
+        services.AddScoped<IToolMiddleware, ThrowingDisposeMiddleware>();
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null, "default-model");
+            options.UseLogging();
+        });
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runtime.RunAsync(Request("test-model")));
+
+        Assert.Equal("ToolCleanup", error.Data["YuMes.ExecutionStage"]);
+        Assert.DoesNotContain(
+            logger.Messages,
+            message => message.Contains("completed in", StringComparison.Ordinal));
+        Assert.Equal(1, client.DisposeCount);
+    }
+
     private static ServiceProvider CreateProvider(IChatClientFactory factory)
     {
         var services = new ServiceCollection();
@@ -208,5 +240,35 @@ public sealed class DependencyResolutionOrderTests
             serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;
 
         public void Dispose() => DisposeCount++;
+    }
+
+    private sealed class ThrowingDisposeMiddleware : IToolMiddleware, IDisposable
+    {
+        public ValueTask<object?> InvokeAsync(
+            ToolInvocationContext context,
+            Func<CancellationToken, ValueTask<object?>> next,
+            CancellationToken cancellationToken) =>
+            next(cancellationToken);
+
+        public void Dispose() => throw new InvalidOperationException("Scoped cleanup failed.");
+    }
+
+    private sealed class RecordingLogger : ILogger<AgentRunner>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            Messages.Add(formatter(state, exception));
+        }
     }
 }
