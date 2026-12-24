@@ -1,6 +1,7 @@
 using Mediator;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.Projects.Helpers;
+using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
@@ -13,27 +14,34 @@ public sealed class GetProjectAgentVersionsHandler(
     IProjectAgentRepository assignments,
     IAgentRepository agents,
     ProjectManagementAccess access,
-    IProjectRepository projects,
+    IApplicationContext context,
     IDisciplineRepository disciplines)
     : IQueryHandler<GetProjectAgentVersionsQuery, AgentDetails?>
 {
     public async ValueTask<AgentDetails?> Handle(GetProjectAgentVersionsQuery query, CancellationToken token)
     {
-        if (!await access.CanManageCurrentProjectAsync(query.ProjectId, token))
+        if (context.ProjectId != query.ProjectId ||
+            await access.GetAsync(query.ProjectId, token) is not { } project)
         {
             return null;
         }
 
         var agent = await agents.GetIdentityByIdAsync(query.AgentId, token);
-        var project = await projects.GetByIdAsync(query.ProjectId, token);
-
-        if (agent is null || project is null)
+        if (agent is null)
         {
             return null;
         }
 
         var assignment = await assignments.GetTrackedAsync(query.ProjectId, query.AgentId, token);
         var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
+        return ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
+    }
+}
+
+internal static class ProjectAgentDetails
+{
+    internal static AgentDetails From(Agent agent, Project project, ProjectAgent? assignment, string? disciplineName)
+    {
         var versions = assignment?.Versions
             .OrderByDescending(v => v.VersionNumber)
             .Select(v => new AgentVersionDetails(
@@ -60,7 +68,7 @@ public sealed class GetProjectAgentVersionsHandler(
             project.Id,
             project.Name,
             agent.DisciplineId,
-            discipline?.Name,
+            disciplineName,
             active is null
                 ? null
                 : new AgentVersionSummaryDetails(

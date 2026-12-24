@@ -72,67 +72,51 @@ public sealed class AgentsController(ISender sender) : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token)
     {
-        var project = await GetScopeAsync(token);
+        var listing = await sender.Send(new GetAgentListingQuery(), token);
 
-        if (!IsOwner && project is null)
+        if (listing.CatalogAgents is null)
         {
             return NotFound();
         }
 
-        ViewData["AgentProject"] = project;
+        ViewData["AgentProject"] = listing.Project;
 
-        if (project is not null)
+        if (listing.ProjectAgentToolCounts is { } toolCounts)
         {
-            var summaries = await sender.Send(new YuMes.Application.ProjectAgents.Queries.ListProjectAgentsQuery(project.Id, IsOwner), token);
-
-            if (summaries is null)
-            {
-                return NotFound();
-            }
-            ViewData["ProjectAgentToolCounts"] = summaries.ToDictionary(a => a.Id, a => a.ActiveToolCount);
+            ViewData["ProjectAgentToolCounts"] = toolCounts;
         }
 
-        return View(await sender.Send(new ListAgentsQuery(), token));
+        return View(listing.CatalogAgents);
     }
 
     [HttpGet("{id:guid}")]
     public Task<IActionResult> Profile(Guid id, CancellationToken token) =>
-        ShowAgentProfileAsync(id, IsProjectProfile, token);
+        ShowAgentProfileAsync(
+            id,
+            bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions,
+            token);
 
     private async Task<IActionResult> ShowAgentProfileAsync(
         Guid id,
         bool projectVersions,
         CancellationToken token)
     {
-        var agent = await GetProfileScopeAsync(id, token);
+        var profile = await sender.Send(new GetAgentProfileQuery(id, projectVersions), token);
 
-        if (agent is null || (projectVersions && agent.ProjectId is null))
+        if (profile is null)
         {
             return NotFound();
         }
 
-        if (!projectVersions && agent.ProjectId.HasValue)
+        ViewData["ProjectVersions"] = profile.ProjectVersions;
+        ViewData["AgentTools"] = profile.Tools;
+
+        if (profile.AssignmentCatalog is { } catalog)
         {
-            var catalog = await sender.Send(new GetAgentQuery(id, IncludeVersions: false, CatalogOnly: true), token);
-
-            if (catalog is null)
-            {
-                return NotFound();
-            }
-
-            agent = agent with { ActiveVersion = catalog.ActiveVersion };
+            ViewData["AgentToolAssignmentCatalog"] = catalog;
         }
 
-        ViewData["ProjectVersions"] = projectVersions;
-        ViewData["AgentTools"] = await sender.Send(new GetAgentToolsQuery(id, agent.ProjectId), token);
-
-        if (IsOwner)
-        {
-            ViewData["AgentToolAssignmentCatalog"] = await sender.Send(
-                new GetAgentToolAssignmentCatalogQuery(id, agent.ProjectId), token);
-        }
-
-        return View("Profile", agent);
+        return View("Profile", profile.Agent);
     }
 
     [HttpPost("{id:guid}/tools/{toolId:guid}/status")]

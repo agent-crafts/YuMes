@@ -20,14 +20,18 @@ public sealed class ProjectManagementAccess(
         }
 
         var user = await users.GetByIdAsync(userId, token);
+        return await GetAsync(projectId, user, token);
+    }
 
-        if (user is null || !user.IsActive)
+    internal async Task<Project?> GetAsync(Guid projectId, User? user, CancellationToken token)
+    {
+        if (user is null || !user.IsActive || application.UserId != user.Id)
         {
             return null;
         }
 
         if (user.Role != UserRole.Owner &&
-            !await projects.IsManagerAsync(projectId, userId, token))
+            !await projects.IsManagerAsync(projectId, user.Id, token))
         {
             return null;
         }
