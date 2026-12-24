@@ -3,6 +3,7 @@ using YuMes.Agentic.Core;
 using YuMes.Application.Agents.Playground;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Application.Tools;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -13,7 +14,11 @@ using YuMes.Domain.Services;
 namespace YuMes.Application.Conversations.Commands;
 
 // Deliberately has no history member: persistent executions always use the server-stored history.
-public sealed record RunConversationTurnCommand(Guid AgentId, Guid ConversationId, string? Prompt)
+public sealed record RunConversationTurnCommand(
+    Guid AgentId,
+    Guid ConversationId,
+    string? Prompt,
+    Guid? ExpectedProjectId)
     : ICommand<RunConversationTurnResult>;
 
 public sealed record RunConversationTurnResult(
@@ -30,7 +35,8 @@ public sealed class RunConversationTurnHandler(
     AuthorizedToolProvider toolProvider,
     IAgentRunner runtime,
     IUnitOfWork work,
-    IApplicationContext context)
+    IApplicationContext context,
+    ProjectManagementAccess projectAccess)
     : ICommandHandler<RunConversationTurnCommand, RunConversationTurnResult>
 {
     /// <summary>Deadline the web layer enforces on one execution (model and tools).</summary>
@@ -43,6 +49,12 @@ public sealed class RunConversationTurnHandler(
         RunConversationTurnCommand command,
         CancellationToken token)
     {
+        if (command.ExpectedProjectId is not Guid expectedProjectId ||
+            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+        {
+            return new RunConversationTurnResult(ConversationStatus.ProjectChanged);
+        }
+
         if (!ConversationMessage.TryNormalizeContent(ConversationMessageRole.User, command.Prompt, out var prompt))
         {
             return new RunConversationTurnResult(ConversationStatus.InvalidInput);

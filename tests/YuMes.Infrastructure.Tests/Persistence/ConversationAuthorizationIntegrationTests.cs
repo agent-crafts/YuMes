@@ -36,7 +36,7 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         var revokedCreate = await Create(afterRevocation, context, setup.AgentId, token);
         Assert.Equal(ConversationStatus.NotFound, revokedGet.Status);
         Assert.Empty(revokedList.Items);
-        Assert.Equal(ConversationStatus.NotFound, revokedCreate.Status);
+        Assert.Equal(ConversationStatus.ProjectChanged, revokedCreate.Status);
 
         await RestoreMembershipAndDisableAgentAsync(setup);
 
@@ -118,7 +118,12 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
             scope.ServiceProvider.GetRequiredService<IConversationRepository>(),
             scope.ServiceProvider.GetRequiredService<IProjectAgentRepository>(),
             scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
-            context).Handle(new CreateConversationCommand(agentId), token);
+            context,
+            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
+                context,
+                scope.ServiceProvider.GetRequiredService<IProjectRepository>(),
+                scope.ServiceProvider.GetRequiredService<IUserRepository>()))
+            .Handle(new CreateConversationCommand(agentId, context.ProjectId), token);
 
     private static ValueTask<GetConversationResult> Get(
         AsyncServiceScope scope,

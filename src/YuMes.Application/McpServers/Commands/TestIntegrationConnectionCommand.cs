@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 using YuMes.Application.McpServers.Models;
 using YuMes.Application.McpServers.Queries;
 using YuMes.Application.ProjectMcpServers.Commands;
-using YuMes.Application.ProjectMcpServers.Helpers;
 using YuMes.Application.ProjectMcpServers.Models;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Application.Tools.Mcp.Queries;
 using YuMes.Domain.Services;
 
@@ -18,7 +18,7 @@ public sealed record TestIntegrationConnectionCommand(Guid ServerId, Guid? Proje
 
 public sealed record IntegrationConnectionResult(Guid? ProjectId, ProjectMcpOperationResult Result, bool ProjectTest = false);
 
-public sealed class TestIntegrationConnectionHandler(ISender sender, IApplicationContext application, ProjectMcpAccess access,
+public sealed class TestIntegrationConnectionHandler(ISender sender, IApplicationContext application, ProjectManagementAccess access,
     ILogger<TestIntegrationConnectionHandler> logger)
     : ICommandHandler<TestIntegrationConnectionCommand, IntegrationConnectionResult>
 {
@@ -31,7 +31,7 @@ public sealed class TestIntegrationConnectionHandler(ISender sender, IApplicatio
         if (!command.IsOwner)
         {
             projectId ??= application.ProjectId;
-            if (projectId is not Guid project || await access.GetAsync(project, false, token) is null)
+            if (projectId is not Guid project || await access.GetAsync(project, token) is null)
                 return new(projectId, ProjectMcpOperationResult.Missing());
             if (!command.Temporary)
                 return new(projectId, await sender.Send(new TestProjectMcpConnectionCommand(project, command.ServerId, false), token), true);

@@ -3,6 +3,7 @@ using YuMes.Application.Conversations.Commands;
 using YuMes.Application.Tests.Agents;
 using YuMes.Application.Tools;
 using YuMes.Application.Conversations.Queries;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
@@ -34,6 +35,7 @@ internal sealed class ConversationWorld
     public Dictionary<Guid, Guid> ActiveTurns { get; } = [];
     public bool FailNextSave { get; set; }
     public bool LoseClaimBeforePersist { get; set; }
+    public bool CanManageProject { get; set; } = true;
     public WorldContext Context { get; }
     public List<Conversation> Stored { get; } = [];
     private readonly Dictionary<Guid, List<ConversationMessage>> committedMessages = [];
@@ -100,46 +102,73 @@ internal sealed class ConversationWorld
     public ProjectAgentVersion ActiveVersion(Agent agent) =>
         Assignment(agent).Versions.Single(v => v.Status == AgentVersionStatus.Active);
 
-    public async Task<CreateConversationResult> Create(Guid agentId, CancellationToken token = default) =>
+    public Task<CreateConversationResult> Create(Guid agentId, CancellationToken token = default) =>
+        Create(agentId, ProjectId, token);
+
+    public async Task<CreateConversationResult> Create(
+        Guid agentId,
+        Guid? expectedProjectId,
+        CancellationToken token = default) =>
         await new CreateConversationHandler(
-            new WorldConversations(this),
-            new WorldProjectAgents(this),
-            new WorldUnitOfWork(this),
-            Context).Handle(new CreateConversationCommand(agentId), token);
+                new WorldConversations(this),
+                new WorldProjectAgents(this),
+                new WorldUnitOfWork(this),
+                Context,
+                CreateProjectManagementAccess())
+            .Handle(new CreateConversationCommand(agentId, expectedProjectId), token);
+
+    public Task<UpgradeConversationResult> Upgrade(
+        Guid agentId,
+        Guid sourceConversationId,
+        CancellationToken token = default) =>
+        Upgrade(agentId, sourceConversationId, ProjectId, token);
 
     public async Task<UpgradeConversationResult> Upgrade(
         Guid agentId,
         Guid sourceConversationId,
+        Guid? expectedProjectId,
         CancellationToken token = default) =>
         await new UpgradeConversationHandler(
-            new WorldConversations(this),
-            new WorldProjectAgents(this),
-            new WorldUnitOfWork(this),
-            Context).Handle(new UpgradeConversationCommand(agentId, sourceConversationId), token);
+                new WorldConversations(this),
+                new WorldProjectAgents(this),
+                new WorldUnitOfWork(this),
+                Context,
+                CreateProjectManagementAccess())
+            .Handle(
+                new UpgradeConversationCommand(agentId, sourceConversationId, expectedProjectId),
+                token);
+
+    public Task<RunConversationTurnResult> RunTurn(
+        Guid agentId,
+        Guid conversationId,
+        string? prompt,
+        CancellationToken token = default) =>
+        RunTurn(agentId, conversationId, prompt, ProjectId, token);
 
     public async Task<RunConversationTurnResult> RunTurn(
         Guid agentId,
         Guid conversationId,
         string? prompt,
+        Guid? expectedProjectId,
         CancellationToken token = default) =>
-        await new RunConversationTurnHandler(
+        await CreateRunConversationTurnHandler().Handle(
+            new RunConversationTurnCommand(agentId, conversationId, prompt, expectedProjectId),
+            token);
+
+    private RunConversationTurnHandler CreateRunConversationTurnHandler()
+    {
+        var users = CreateUserRepository();
+        var projects = CreateProjectRepository();
+
+        return new RunConversationTurnHandler(
             new WorldConversations(this),
             new WorldProjectAgents(this),
             TestProxy<YuMes.Domain.Repositories.IAgentRepository>.Create((method, args) =>
                 method.Name == "GetByIdAsync"
                     ? Task.FromResult<Agent?>(catalog.GetValueOrDefault((Guid)args![0]!))
                     : throw new NotSupportedException(method.Name)),
-            TestProxy<IUserRepository>.Create((method, args) =>
-                method.Name == "GetByIdAsync"
-                    ? Task.FromResult<User?>(users.GetValueOrDefault((Guid)args![0]!))
-                    : throw new NotSupportedException(method.Name)),
-            TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
-            {
-                "GetByIdAsync" => Task.FromResult<Project?>(project),
-                "IsAssignedAsync" => Task.FromResult(members.Contains(((Guid)args![0]!, (Guid)args![1]!))),
-                "IsManagerAsync" => Task.FromResult(false),
-                _ => throw new NotSupportedException(method.Name)
-            }),
+            users,
+            projects,
             new AuthorizedToolProvider(
                 TestProxy<IToolRepository>.Create((method, args) =>
                     method.Name == "ListAuthorizedAsync"
@@ -148,7 +177,31 @@ internal sealed class ConversationWorld
                 []),
             Runtime,
             new WorldUnitOfWork(this),
-            Context).Handle(new RunConversationTurnCommand(agentId, conversationId, prompt), token);
+            Context,
+            new ProjectManagementAccess(Context, projects, users));
+    }
+
+    private ProjectManagementAccess CreateProjectManagementAccess()
+    {
+        var users = CreateUserRepository();
+        var projects = CreateProjectRepository();
+        return new ProjectManagementAccess(Context, projects, users);
+    }
+
+    private IUserRepository CreateUserRepository() =>
+        TestProxy<IUserRepository>.Create((method, args) =>
+            method.Name == "GetByIdAsync"
+                ? Task.FromResult<User?>(users.GetValueOrDefault((Guid)args![0]!))
+                : throw new NotSupportedException(method.Name));
+
+    private IProjectRepository CreateProjectRepository() =>
+        TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
+        {
+            "GetByIdAsync" => Task.FromResult<Project?>((Guid)args![0]! == ProjectId ? project : null),
+            "IsAssignedAsync" => Task.FromResult(members.Contains(((Guid)args![0]!, (Guid)args![1]!))),
+            "IsManagerAsync" => Task.FromResult(CanManageProject),
+            _ => throw new NotSupportedException(method.Name)
+        });
 
     public async Task<GetConversationResult> Get(
         Guid agentId,

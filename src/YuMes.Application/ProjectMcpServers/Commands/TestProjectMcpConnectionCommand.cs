@@ -1,21 +1,21 @@
+using Mediator;
+using Microsoft.Extensions.Logging;
 using YuMes.Application.McpServers;
+using YuMes.Application.ProjectMcpServers.Models;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Application.Tools.Mcp.Queries;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
-using Microsoft.Extensions.Logging;
-using Mediator;
-using YuMes.Application.ProjectMcpServers.Helpers;
-using YuMes.Application.ProjectMcpServers.Models;
 namespace YuMes.Application.ProjectMcpServers.Commands;
 
 public sealed record TestProjectMcpConnectionCommand(Guid ProjectId, Guid ServerId, bool IsOwner) : ICommand<ProjectMcpOperationResult>;
-public sealed class TestProjectMcpConnectionHandler(ProjectMcpAccess access, IProjectMcpServerRepository projects, IMcpServerRepository servers, ISecretProtector protector, ISender sender, ILogger<TestProjectMcpConnectionHandler> logger)
+public sealed class TestProjectMcpConnectionHandler(ProjectManagementAccess access, IProjectMcpServerRepository projects, IMcpServerRepository servers, ISecretProtector protector, ISender sender, ILogger<TestProjectMcpConnectionHandler> logger)
     : ICommandHandler<TestProjectMcpConnectionCommand, ProjectMcpOperationResult>
 {
     public async ValueTask<ProjectMcpOperationResult> Handle(TestProjectMcpConnectionCommand command, CancellationToken token)
     {
-        if (await access.GetAsync(command.ProjectId, command.IsOwner, token) is null) return ProjectMcpOperationResult.Missing();
+        if (await access.GetAsync(command.ProjectId, token) is null) return ProjectMcpOperationResult.Missing();
         try
         {
             var item = await projects.GetAsync(command.ProjectId, command.ServerId, token);

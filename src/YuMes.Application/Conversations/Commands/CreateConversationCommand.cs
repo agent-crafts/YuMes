@@ -1,6 +1,7 @@
 using Mediator;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Extensions;
@@ -9,7 +10,8 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Conversations.Commands;
 
-public sealed record CreateConversationCommand(Guid AgentId) : ICommand<CreateConversationResult>;
+public sealed record CreateConversationCommand(Guid AgentId, Guid? ExpectedProjectId)
+    : ICommand<CreateConversationResult>;
 
 public sealed record CreateConversationResult(
     ConversationStatus Status,
@@ -20,11 +22,18 @@ public sealed class CreateConversationHandler(
     IConversationRepository conversations,
     IProjectAgentRepository projectAgents,
     IUnitOfWork work,
-    IApplicationContext context)
+    IApplicationContext context,
+    ProjectManagementAccess projectAccess)
     : ICommandHandler<CreateConversationCommand, CreateConversationResult>
 {
     public async ValueTask<CreateConversationResult> Handle(CreateConversationCommand command, CancellationToken token)
     {
+        if (command.ExpectedProjectId is not Guid expectedProjectId ||
+            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+        {
+            return new CreateConversationResult(ConversationStatus.ProjectChanged);
+        }
+
         Conversation? created = null;
 
         var status = await work.ExecuteAsync(

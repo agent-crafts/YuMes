@@ -20,5 +20,7 @@ public enum ConversationStatus
     InvalidResponse,
 
     // Upgrade only: the conversation already runs on the newest active version, so there is nothing to upgrade to.
-    UpToDate
+    UpToDate,
+
+    ProjectChanged
 }

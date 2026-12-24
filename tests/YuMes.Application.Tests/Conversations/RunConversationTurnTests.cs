@@ -67,6 +67,7 @@ public class RunConversationTurnTests
             {
                 nameof(RunConversationTurnCommand.AgentId),
                 nameof(RunConversationTurnCommand.ConversationId),
+                nameof(RunConversationTurnCommand.ExpectedProjectId),
                 nameof(RunConversationTurnCommand.Prompt),
             }.Order(),
             members);

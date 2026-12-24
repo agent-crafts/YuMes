@@ -102,11 +102,11 @@ public class ConversationAuthorizationTests
         Assert.Equal(ConversationStatus.NotFound, (await world.Create(Guid.Empty)).Status);
 
         world.Context.ProjectId = null;
-        Assert.Equal(ConversationStatus.NotFound, (await world.Create(agent.Id)).Status);
+        Assert.Equal(ConversationStatus.ProjectChanged, (await world.Create(agent.Id)).Status);
 
         world.Context.ProjectId = world.ProjectId;
         world.Context.UserId = null;
-        Assert.Equal(ConversationStatus.NotFound, (await world.Create(agent.Id)).Status);
+        Assert.Equal(ConversationStatus.ProjectChanged, (await world.Create(agent.Id)).Status);
 
         Assert.Empty(world.Stored);
         Assert.Equal(0, world.Commits);

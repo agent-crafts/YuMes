@@ -30,7 +30,7 @@ public sealed class AgentsController(ISender sender) : Controller
     private bool IsOwner => User.IsInRole(nameof(UserRole.Owner));
 
     private async Task<Project?> GetScopeAsync(CancellationToken token) =>
-        await sender.Send(new GetProjectAgentScopeQuery(null, IsOwner), token);
+        await sender.Send(new GetManageableProjectQuery(null), token);
 
     private bool RequiresProjectVersions(bool projectVersions) => !IsOwner || projectVersions;
 
@@ -389,12 +389,7 @@ public sealed class AgentsController(ISender sender) : Controller
     {
         Response.Headers.CacheControl = "no-store";
 
-        if (!await IsCurrentProjectAsync(projectId, token))
-        {
-            return Conflict(new { error = ProjectChangedMessage });
-        }
-
-        var result = await sender.Send(new CreateConversationCommand(id), token);
+        var result = await sender.Send(new CreateConversationCommand(id, projectId), token);
 
         return result.Status switch
         {
@@ -403,6 +398,7 @@ public sealed class AgentsController(ISender sender) : Controller
                 conversationId = result.ConversationId,
                 versionId = result.ProjectAgentVersionId
             }),
+            ConversationStatus.ProjectChanged => Conflict(new { error = ProjectChangedMessage }),
             ConversationStatus.NotFound => NotFound(new { error = "Agent not found." }),
             _ => Conflict(new { error = "The agent must be enabled in the selected project and have a configured active version." })
         };
@@ -418,12 +414,7 @@ public sealed class AgentsController(ISender sender) : Controller
     {
         Response.Headers.CacheControl = "no-store";
 
-        if (!await IsCurrentProjectAsync(projectId, token))
-        {
-            return Conflict(new { error = ProjectChangedMessage });
-        }
-
-        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId), token);
+        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, projectId), token);
 
         return result.Status switch
         {
@@ -434,6 +425,7 @@ public sealed class AgentsController(ISender sender) : Controller
                 versionNumber = result.VersionNumber,
                 model = result.Model
             }),
+            ConversationStatus.ProjectChanged => Conflict(new { error = ProjectChangedMessage }),
             ConversationStatus.NotFound => NotFound(new { error = "Conversation not found." }),
             ConversationStatus.UpToDate => Conflict(new { error = "This conversation already uses the latest version." }),
             _ => Conflict(new { error = "The conversation could not be upgraded. Reopen Playground and try again." })
@@ -500,17 +492,14 @@ public sealed class AgentsController(ISender sender) : Controller
             return BadRequest(new { error = "Invalid request." });
         }
 
-        if (!await IsCurrentProjectAsync(projectId, token))
-        {
-            return Conflict(new { error = ProjectChangedMessage });
-        }
-
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(RunConversationTurnHandler.ExecutionDeadline);
 
         try
         {
-            var result = await sender.Send(new RunConversationTurnCommand(id, conversationId, prompt), timeout.Token);
+            var result = await sender.Send(
+                new RunConversationTurnCommand(id, conversationId, prompt, projectId),
+                timeout.Token);
 
             return result.Status switch
             {
@@ -520,6 +509,7 @@ public sealed class AgentsController(ISender sender) : Controller
                     html = RenderPlaygroundMarkdown(result.Output ?? string.Empty),
                     activeVersionId = result.ProjectAgentVersionId
                 }),
+                ConversationStatus.ProjectChanged => Conflict(new { error = ProjectChangedMessage }),
                 ConversationStatus.NotFound => NotFound(new { error = "Conversation not found." }),
                 ConversationStatus.Busy => Conflict(new { error = "A response is still being generated for this conversation. Wait for it to finish." }),
                 ConversationStatus.Conflict => Conflict(new { error = "The conversation changed while the response was generated. Nothing was saved. Reload it and try again." }),
@@ -539,12 +529,6 @@ public sealed class AgentsController(ISender sender) : Controller
     }
 
     private const string ProjectChangedMessage = "The selected project changed. Reopen Playground and start a new chat.";
-
-    private async Task<bool> IsCurrentProjectAsync(Guid? projectId, CancellationToken token)
-    {
-        var project = await GetScopeAsync(token);
-        return project is not null && project.Id == projectId;
-    }
 
     private static string RenderPlaygroundMarkdown(string markdown)
     {

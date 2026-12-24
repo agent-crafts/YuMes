@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using YuMes.Domain.Entities;
+using YuMes.Domain.Enums;
 using YuMes.Domain.Services;
 using YuMes.Infrastructure.Persistence;
 
@@ -31,7 +32,7 @@ internal static class ConversationSeeding
         var source = agent.AddDraft("Base instructions", "model", 0.2m);
         agent.Activate(source);
         context.Agents.Add(agent);
-        context.ProjectMembers.Add(ProjectMember.Create(project.Id, member.Id));
+        context.ProjectMembers.Add(ProjectMember.Create(project.Id, member.Id, UserRole.ProjectManager));
         await context.SaveChangesAsync();
 
         var projectAgent = ProjectAgent.Create(project.Id, agent.Id);
@@ -49,7 +50,7 @@ internal static class ConversationSeeding
         var user = User.CreateMember($"subject-{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@example.test");
         context.Users.Add(user);
         await context.SaveChangesAsync();
-        context.ProjectMembers.Add(ProjectMember.Create(projectId, user.Id));
+        context.ProjectMembers.Add(ProjectMember.Create(projectId, user.Id, UserRole.ProjectManager));
         await context.SaveChangesAsync();
         return user.Id;
     }

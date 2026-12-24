@@ -1,9 +1,8 @@
 using Mediator;
-using YuMes.Application.ProjectAgents.Helpers;
-using YuMes.Domain.Extensions;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Enums;
+using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
-using YuMes.Domain.Services;
 
 namespace YuMes.Application.ProjectAgents.Commands;
 
@@ -16,9 +15,7 @@ public sealed record ActivateProjectAgentVersionCommand(
 public sealed class ActivateProjectAgentVersionHandler(
     IProjectAgentRepository assignments,
     IAgentRepository agents,
-    IUserRepository users,
-    IProjectRepository projects,
-    IApplicationContext context,
+    ProjectManagementAccess access,
     IUnitOfWork work)
     : ICommandHandler<ActivateProjectAgentVersionCommand, AgentSaveResult>
 {
@@ -28,7 +25,7 @@ public sealed class ActivateProjectAgentVersionHandler(
         => await work.ExecuteAsync(
             async ct =>
             {
-                if (!await ProjectVersionAccess.CanManageAsync(command.ProjectId, context, users, projects, ct))
+                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
                 {
                     return AgentSaveResult.NotFound;
                 }

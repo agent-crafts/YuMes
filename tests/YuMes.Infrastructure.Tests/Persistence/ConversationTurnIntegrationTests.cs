@@ -322,8 +322,12 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             scope.ServiceProvider.GetRequiredService<IConversationRepository>(),
             scope.ServiceProvider.GetRequiredService<IProjectAgentRepository>(),
             scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
-            new TestApplicationContext(setup.MemberId, setup.ProjectId))
-            .Handle(new CreateConversationCommand(setup.AgentId), CancellationToken.None);
+            new TestApplicationContext(setup.MemberId, setup.ProjectId),
+            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
+                new TestApplicationContext(setup.MemberId, setup.ProjectId),
+                scope.ServiceProvider.GetRequiredService<IProjectRepository>(),
+                scope.ServiceProvider.GetRequiredService<IUserRepository>()))
+            .Handle(new CreateConversationCommand(setup.AgentId, setup.ProjectId), CancellationToken.None);
 
         return (setup, created.ConversationId!.Value);
     }
@@ -346,9 +350,15 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             new AuthorizedToolProvider(services.GetRequiredService<IToolRepository>(), []),
             runtime,
             services.GetRequiredService<IUnitOfWork>(),
-            new TestApplicationContext(setup.MemberId, setup.ProjectId));
+            new TestApplicationContext(setup.MemberId, setup.ProjectId),
+            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
+                new TestApplicationContext(setup.MemberId, setup.ProjectId),
+                services.GetRequiredService<IProjectRepository>(),
+                services.GetRequiredService<IUserRepository>()));
 
-        return await handler.Handle(new RunConversationTurnCommand(setup.AgentId, conversationId, prompt), token);
+        return await handler.Handle(
+            new RunConversationTurnCommand(setup.AgentId, conversationId, prompt, setup.ProjectId),
+            token);
     }
 
     private async Task<UpgradeConversationResult> UpgradeAsync(ConversationSeed setup, Guid conversationId)
@@ -360,8 +370,14 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             services.GetRequiredService<IConversationRepository>(),
             services.GetRequiredService<IProjectAgentRepository>(),
             services.GetRequiredService<IUnitOfWork>(),
-            new TestApplicationContext(setup.MemberId, setup.ProjectId))
-            .Handle(new UpgradeConversationCommand(setup.AgentId, conversationId), CancellationToken.None);
+            new TestApplicationContext(setup.MemberId, setup.ProjectId),
+            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
+                new TestApplicationContext(setup.MemberId, setup.ProjectId),
+                services.GetRequiredService<IProjectRepository>(),
+                services.GetRequiredService<IUserRepository>()))
+            .Handle(
+                new UpgradeConversationCommand(setup.AgentId, conversationId, setup.ProjectId),
+                CancellationToken.None);
     }
 
     private async Task<YuMes.Application.Conversations.Models.ConversationDetail> GetAsync(

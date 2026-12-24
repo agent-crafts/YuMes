@@ -1,12 +1,12 @@
+using Mediator;
+using YuMes.Agentic.Mcp.Authentication;
 using YuMes.Application.McpServers.Helpers;
+using YuMes.Application.ProjectMcpServers.Models;
+using YuMes.Application.Projects.Helpers;
+using YuMes.Domain.Enums;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
 using YuMes.Domain.Services;
-using YuMes.Agentic.Mcp.Authentication;
-using YuMes.Domain.Enums;
-using Mediator;
-using YuMes.Application.ProjectMcpServers.Helpers;
-using YuMes.Application.ProjectMcpServers.Models;
 namespace YuMes.Application.ProjectMcpServers.Commands;
 
 public sealed record SaveProjectMcpCredentialCommand(Guid ProjectId, Guid ServerId, bool IsOwner, string? BearerToken,
@@ -14,12 +14,12 @@ public sealed record SaveProjectMcpCredentialCommand(Guid ProjectId, Guid Server
 {
     public override string ToString() => nameof(SaveProjectMcpCredentialCommand);
 }
-public sealed class SaveProjectMcpCredentialHandler(ProjectMcpAccess access, IProjectMcpServerRepository projects, IMcpServerRepository servers, ISecretProtector protector, IUnitOfWork work)
+public sealed class SaveProjectMcpCredentialHandler(ProjectManagementAccess access, IProjectMcpServerRepository projects, IMcpServerRepository servers, ISecretProtector protector, IUnitOfWork work)
     : ICommandHandler<SaveProjectMcpCredentialCommand, ProjectMcpOperationResult>
 {
     public async ValueTask<ProjectMcpOperationResult> Handle(SaveProjectMcpCredentialCommand command, CancellationToken token)
     {
-        if (await access.GetAsync(command.ProjectId, command.IsOwner, token) is null) return ProjectMcpOperationResult.Missing();
+        if (await access.GetAsync(command.ProjectId, token) is null) return ProjectMcpOperationResult.Missing();
         var item = await projects.GetAsync(command.ProjectId, command.ServerId, token);
         if (item is null) return ProjectMcpOperationResult.Missing();
         McpCredential? credential = item.AuthenticationType switch

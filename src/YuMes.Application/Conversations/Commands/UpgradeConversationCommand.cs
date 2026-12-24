@@ -1,6 +1,7 @@
 using Mediator;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
@@ -12,7 +13,10 @@ namespace YuMes.Application.Conversations.Commands;
 /// Starts a NEW conversation on the agent's latest active version, on behalf of an existing one. The source
 /// conversation, its messages and its pinned version are never modified, and no history is copied.
 /// </summary>
-public sealed record UpgradeConversationCommand(Guid AgentId, Guid SourceConversationId)
+public sealed record UpgradeConversationCommand(
+    Guid AgentId,
+    Guid SourceConversationId,
+    Guid? ExpectedProjectId)
     : ICommand<UpgradeConversationResult>;
 
 public sealed record UpgradeConversationResult(
@@ -26,11 +30,18 @@ public sealed class UpgradeConversationHandler(
     IConversationRepository conversations,
     IProjectAgentRepository projectAgents,
     IUnitOfWork work,
-    IApplicationContext context)
+    IApplicationContext context,
+    ProjectManagementAccess projectAccess)
     : ICommandHandler<UpgradeConversationCommand, UpgradeConversationResult>
 {
     public async ValueTask<UpgradeConversationResult> Handle(UpgradeConversationCommand command, CancellationToken token)
     {
+        if (command.ExpectedProjectId is not Guid expectedProjectId ||
+            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+        {
+            return new UpgradeConversationResult(ConversationStatus.ProjectChanged);
+        }
+
         Conversation? created = null;
         ProjectAgentVersion? target = null;
 
