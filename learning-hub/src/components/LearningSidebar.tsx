@@ -25,7 +25,7 @@ export default function LearningSidebar({topic,onSelect,onHome,theory,onBack,onA
  const [expanded,setExpanded]=useState<string[]>(()=>activeSection?[activeSection]:[]);
  useEffect(()=>{if(activeSection)setExpanded(current=>current.includes(activeSection)?current:[...current,activeSection]);},[activeSection,topic?.slug,theory]);
  const toggle=(id:string)=>setExpanded(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id]);
- return <nav aria-label="Learning path" className="learning-path"><a className="brand" href={base} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onHome()}}}><span className="brand-mark"><img src={base+"img/favicon.svg"} width="36" height="36" alt="" /></span><div><strong>YuMes</strong><small>Learning Hub</small></div></a><div className="sidebar-scroll">{theory&&topic?<TheoryContents key={topic.slug} slug={topic.slug} onBack={onBack} onAnchor={onAnchor}/>:sections.map(section=>{
+ return <nav id="learning-path" aria-label="Learning path" className="learning-path"><a className="brand" href={base} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onHome()}}}><span className="brand-mark"><img src={base+"img/favicon.svg"} width="36" height="36" alt="" /></span><div><strong>YuMes</strong><small>Learning Hub</small></div></a><div className="sidebar-scroll">{theory&&topic?<TheoryContents key={topic.slug} slug={topic.slug} onBack={onBack} onAnchor={onAnchor}/>:sections.map(section=>{
  const open=expanded.includes(section.id);
  const headingId='sidebar-'+section.id;
  const itemsId=headingId+'-items';
