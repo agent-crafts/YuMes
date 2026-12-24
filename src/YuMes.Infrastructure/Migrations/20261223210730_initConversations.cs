@@ -18,6 +18,8 @@ namespace YuMes.Infrastructure.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     owner_user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     project_agent_version_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    active_turn_expires_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    active_turn_id = table.Column<Guid>(type: "uuid", nullable: true),
                     created_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at_utc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     created_by = table.Column<Guid>(type: "uuid", nullable: true),

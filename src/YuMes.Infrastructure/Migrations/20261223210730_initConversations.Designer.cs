@@ -208,6 +208,14 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ActiveTurnExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("active_turn_expires_at_utc");
+
+                    b.Property<Guid?>("ActiveTurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("active_turn_id");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
