@@ -22,6 +22,7 @@ internal sealed class AgentRunner(
     private const string ExecutionStageMetadataKey = "YuMes.ExecutionStage";
     private const string ModelSetupStage = "ModelSetup";
     private const string ToolResolutionStage = "ToolResolution";
+    private const string AgentSetupStage = "AgentSetup";
     private const string AgentExecutionStage = "AgentExecution";
     private const string ToolCleanupStage = "ToolCleanup";
 
@@ -110,7 +111,7 @@ internal sealed class AgentRunner(
                 var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
                 _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
-                executionStage = ModelSetupStage;
+                executionStage = AgentSetupStage;
                 var agent = BuildAgent(
                     chatClient,
                     request,

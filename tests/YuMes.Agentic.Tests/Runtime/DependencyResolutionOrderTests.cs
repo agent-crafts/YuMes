@@ -133,6 +133,30 @@ public sealed class DependencyResolutionOrderTests
     }
 
     [Fact]
+    public async Task Agent_setup_failures_keep_their_stage_and_dispose_the_model_client()
+    {
+        var client = new TrackingChatClient((_, _) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "unused"))));
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddScoped<IToolMiddleware>(
+            _ => throw new InvalidOperationException("Middleware setup failed."));
+        services.AddAgenticAI(options => options.UseOpenAI(null, "default-model"));
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runtime.RunAsync(Request("test-model")));
+
+        Assert.Equal("Middleware setup failed.", error.Message);
+        Assert.Equal("AgentSetup", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(0, client.Calls);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
+    [Fact]
     public async Task Caller_cancellation_is_preserved_and_disposes_the_model_client()
     {
         using var cancellation = new CancellationTokenSource();
