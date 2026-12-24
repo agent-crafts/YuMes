@@ -250,15 +250,13 @@
                 if (mine !== listRequest || !picker.isConnected) return;
                 picker.replaceChildren(new Option('New conversation', ''));
                 items.forEach(item => {
-                    const turns = Math.floor(item.messageCount / 2);
-                    const when = new Date(item.createdAtUtc).toLocaleString() + ' · ' + turns + (turns === 1 ? ' turn' : ' turns');
                     // The preview is plain text (Option text is never parsed as HTML). The server cuts it to 80
                     // characters, so a full-length preview is marked with an ellipsis.
                     const preview = item.firstMessagePreview;
-                    const title = preview
+                    const label = preview
                         ? (preview.length >= 80 ? preview + '…' : preview)
                         : 'New conversation';
-                    picker.append(new Option(title + ' — ' + when, item.id));
+                    picker.append(new Option(label, item.id));
                 });
                 picker.value = selectedId && items.some(item => item.id === selectedId) ? selectedId : '';
                 picker.disabled = !!current || !!loadingConversation;
