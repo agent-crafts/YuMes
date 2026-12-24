@@ -8,16 +8,27 @@ namespace YuMes.Domain.Repositories;
 public interface IConversationRepository
 {
     /// <summary>
-    /// Returns the owner's conversation with its complete history in sequence order, tracked for appending messages.
+    /// Returns the owner's conversation without any messages, tracked so messages can be appended to it.
     /// Returns null when the conversation does not exist or belongs to another user.
     /// </summary>
-    Task<Conversation?> GetTrackedAsync(Guid ownerUserId, Guid conversationId, CancellationToken token);
+    Task<Conversation?> GetForUpdateAsync(Guid ownerUserId, Guid conversationId, CancellationToken token);
 
     /// <summary>
-    /// Returns the owner's conversation with its complete history in sequence order, for reading only.
+    /// Returns the owner's conversation without any messages, for reading only.
     /// Returns null when the conversation does not exist or belongs to another user.
     /// </summary>
     Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token);
+
+    /// <summary>
+    /// Returns at most <paramref name="take"/> of the newest messages of the owner's conversation, oldest first,
+    /// for reading only. The limit is applied by the database. Returns an empty list when the conversation does
+    /// not exist or belongs to another user.
+    /// </summary>
+    Task<IReadOnlyList<ConversationMessage>> ListRecentMessagesAsync(
+        Guid ownerUserId,
+        Guid conversationId,
+        int take,
+        CancellationToken token);
 
     /// <summary>Lists the owner's conversations, newest first.</summary>
     Task<IReadOnlyList<ConversationSummary>> ListByOwnerAsync(

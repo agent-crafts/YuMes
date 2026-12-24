@@ -15,7 +15,7 @@ public class ConversationTests
 
         Assert.Equal(owner, conversation.OwnerUserId);
         Assert.Equal(version.Id, conversation.ProjectAgentVersionId);
-        Assert.Empty(conversation.Messages);
+        Assert.Empty(conversation.LoadedMessages);
         Assert.Null(conversation.UpdatedAtUtc);
     }
 
@@ -42,6 +42,21 @@ public class ConversationTests
     }
 
     [Fact]
+    public void Last_message_sequence_advances_with_each_message_and_ignores_rejected_ones()
+    {
+        var (_, _, version) = ActiveProjectVersion();
+        var conversation = Conversation.Create(Guid.NewGuid(), version);
+        Assert.Equal(0, conversation.LastMessageSequence);
+
+        conversation.AddMessage(ConversationMessageRole.User, "one");
+        Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.Assistant, " "));
+        var next = conversation.AddMessage(ConversationMessageRole.Assistant, "two");
+
+        Assert.Equal(2, next.Sequence);
+        Assert.Equal(2, conversation.LastMessageSequence);
+    }
+
+    [Fact]
     public void Messages_are_appended_in_order_with_user_and_assistant_roles()
     {
         var (_, _, version) = ActiveProjectVersion();
@@ -50,12 +65,12 @@ public class ConversationTests
         var question = conversation.AddMessage(ConversationMessageRole.User, "  What changed?  ");
         var answer = conversation.AddMessage(ConversationMessageRole.Assistant, "The scope narrowed.");
 
-        Assert.Equal(new[] { question, answer }, conversation.Messages);
-        Assert.Equal(new[] { 1, 2 }, conversation.Messages.Select(m => m.Sequence));
+        Assert.Equal(new[] { question, answer }, conversation.LoadedMessages);
+        Assert.Equal(new[] { 1, 2 }, conversation.LoadedMessages.Select(m => m.Sequence));
         Assert.Equal(
             new[] { ConversationMessageRole.User, ConversationMessageRole.Assistant },
-            conversation.Messages.Select(m => m.Role));
-        Assert.All(conversation.Messages, m => Assert.Equal(conversation.Id, m.ConversationId));
+            conversation.LoadedMessages.Select(m => m.Role));
+        Assert.All(conversation.LoadedMessages, m => Assert.Equal(conversation.Id, m.ConversationId));
         Assert.Equal("What changed?", question.Content);
         Assert.NotNull(conversation.UpdatedAtUtc);
     }
@@ -68,7 +83,7 @@ public class ConversationTests
         var conversation = NewConversation();
 
         Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.User, content));
-        Assert.Empty(conversation.Messages);
+        Assert.Empty(conversation.LoadedMessages);
         Assert.Null(conversation.UpdatedAtUtc);
     }
 
@@ -79,7 +94,7 @@ public class ConversationTests
 
         Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.User, "bad\0text"));
         Assert.Throws<ArgumentException>(() => conversation.AddMessage(ConversationMessageRole.Assistant, "bad\0text"));
-        Assert.Empty(conversation.Messages);
+        Assert.Empty(conversation.LoadedMessages);
     }
 
     [Fact]
@@ -91,7 +106,7 @@ public class ConversationTests
         Assert.Equal(ConversationMessage.UserContentLimit, accepted.Content.Length);
         Assert.Throws<ArgumentException>(() =>
             conversation.AddMessage(ConversationMessageRole.User, new string('x', ConversationMessage.UserContentLimit + 1)));
-        Assert.Single(conversation.Messages);
+        Assert.Single(conversation.LoadedMessages);
     }
 
     [Fact]
@@ -103,7 +118,7 @@ public class ConversationTests
         Assert.Equal(ConversationMessage.AssistantContentLimit, accepted.Content.Length);
         Assert.Throws<ArgumentException>(() =>
             conversation.AddMessage(ConversationMessageRole.Assistant, new string('x', ConversationMessage.AssistantContentLimit + 1)));
-        Assert.Single(conversation.Messages);
+        Assert.Single(conversation.LoadedMessages);
     }
 
     [Theory]
@@ -143,7 +158,7 @@ public class ConversationTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             conversation.AddMessage((ConversationMessageRole)99, "Hello"));
-        Assert.Empty(conversation.Messages);
+        Assert.Empty(conversation.LoadedMessages);
     }
 
     [Fact]
@@ -161,7 +176,7 @@ public class ConversationTests
         Assert.Equal(AgentVersionStatus.Active, newer.Status);
         Assert.Equal(initial.Id, existing.ProjectAgentVersionId);
         Assert.Equal(owner, existing.OwnerUserId);
-        Assert.Single(existing.Messages);
+        Assert.Single(existing.LoadedMessages);
 
         var later = Conversation.Create(owner, newer);
         Assert.Equal(newer.Id, later.ProjectAgentVersionId);

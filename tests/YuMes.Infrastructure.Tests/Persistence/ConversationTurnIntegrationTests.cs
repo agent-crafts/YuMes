@@ -39,6 +39,50 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
     }
 
     [PostgresFact]
+    public async Task Turns_on_a_large_conversation_read_a_bounded_history_and_continue_the_sequence()
+    {
+        var (setup, id) = await StartAsync();
+        await using (var scope = database.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+            var conversation = (await repository.GetForUpdateAsync(setup.MemberId, id, CancellationToken.None))!;
+
+            for (var turn = 1; turn <= 150; turn++)
+            {
+                conversation.AddMessage(ConversationMessageRole.User, $"question {turn}");
+                conversation.AddMessage(ConversationMessageRole.Assistant, $"answer {turn}");
+            }
+
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        var runtime = new ScriptedRuntime { OnRun = (_, _) => Task.FromResult("answer 151") };
+        var before = database.Commands.Snapshot().Count;
+
+        var result = await RunTurnAsync(setup, id, "question 151", runtime);
+        var turnCommands = database.Commands.Snapshot().Skip(before).ToList();
+
+        Assert.Equal(ConversationStatus.Succeeded, result.Status);
+        var history = runtime.Requests.Single().History!;
+        Assert.Equal(20, history.Count);
+        Assert.Equal(new AgentConversationTurn("question 131", "answer 131"), history[0]);
+        Assert.Equal(new AgentConversationTurn("question 150", "answer 150"), history[^1]);
+
+        var tail = await ReadMessagesAsync(id);
+        Assert.Equal(302, tail.Count);
+        Assert.Equal(new[] { 301, 302 }, tail.TakeLast(2).Select(m => m.Sequence));
+        Assert.Equal(302, (await ReadConversationAsync(id)).LastMessageSequence);
+
+        // The turn itself never selected stored messages without a database-side limit.
+        var messageReads = turnCommands
+            .Where(sql => sql.Contains("SELECT", StringComparison.Ordinal)
+                && sql.Contains("FROM conversation_messages", StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(messageReads);
+        Assert.All(messageReads, sql => Assert.Contains("LIMIT", sql, StringComparison.Ordinal));
+    }
+
+    [PostgresFact]
     public async Task Concurrent_requests_run_the_model_once_and_the_second_is_busy()
     {
         var (setup, id) = await StartAsync();

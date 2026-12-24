@@ -9,14 +9,40 @@ namespace YuMes.Infrastructure.Repositories;
 internal sealed class ConversationRepository(YuMesDbContext context) : IConversationRepository
 {
     private const int MaxPageSize = 100;
+    private const int MaxRecentMessages = 500;
 
-    public Task<Conversation?> GetTrackedAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
-        WithOrderedMessages(context.Conversations)
+    public Task<Conversation?> GetForUpdateAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
+        context.Conversations
             .SingleOrDefaultAsync(c => c.Id == conversationId && c.OwnerUserId == ownerUserId, token);
 
     public Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
-        WithOrderedMessages(context.Conversations.AsNoTracking())
+        context.Conversations
+            .AsNoTracking()
             .SingleOrDefaultAsync(c => c.Id == conversationId && c.OwnerUserId == ownerUserId, token);
+
+    public async Task<IReadOnlyList<ConversationMessage>> ListRecentMessagesAsync(
+        Guid ownerUserId,
+        Guid conversationId,
+        int take,
+        CancellationToken token)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(take);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxRecentMessages);
+
+        // The owner check is part of the same query, so another user's messages are never returned. The newest
+        // messages are selected and limited by the database, then put back in chronological order.
+        var recent = await context.ConversationMessages
+            .AsNoTracking()
+            .Where(m => m.ConversationId == conversationId
+                && context.Conversations.Any(c => c.Id == conversationId && c.OwnerUserId == ownerUserId))
+            .OrderByDescending(m => m.Sequence)
+            .Take(take)
+            .ToListAsync(token);
+
+        recent.Reverse();
+
+        return recent;
+    }
 
     public Task<IReadOnlyList<ConversationSummary>> ListByOwnerAsync(
         Guid ownerUserId,
@@ -107,10 +133,6 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
                 token);
     }
 
-    // One round trip loads the whole aggregate; the explicit order makes history deterministic.
-    private static IQueryable<Conversation> WithOrderedMessages(IQueryable<Conversation> conversations) =>
-        conversations.Include(c => c.Messages.OrderBy(m => m.Sequence));
-
     private IQueryable<Conversation> OwnedBy(Guid ownerUserId) =>
         context.Conversations.AsNoTracking().Where(c => c.OwnerUserId == ownerUserId);
 
@@ -132,7 +154,7 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
             .Select(c => new ConversationSummary(
                 c.Id,
                 c.ProjectAgentVersionId,
-                c.Messages.Count(),
+                c.LastMessageSequence,
                 c.CreatedAtUtc,
                 c.UpdatedAtUtc))
             .ToListAsync(token);

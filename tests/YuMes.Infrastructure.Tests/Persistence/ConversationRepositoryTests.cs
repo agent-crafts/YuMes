@@ -10,7 +10,7 @@ namespace YuMes.Infrastructure.Tests.Persistence;
 public class ConversationRepositoryTests(PostgresFixture database) : IClassFixture<PostgresFixture>
 {
     [PostgresFact]
-    public async Task Added_conversation_round_trips_with_messages_in_sequence_order()
+    public async Task Recent_messages_come_back_in_sequence_order()
     {
         var owner = await CreateUserAsync();
         var (_, version) = await CreateProjectAgentAsync();
@@ -18,7 +18,7 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
 
         // Row ids and insert order both run opposite to sequence order. PostgreSQL may still satisfy the query from
         // the (conversation_id, sequence) index, so this documents the contract rather than proving the ORDER BY;
-        // the explicit OrderBy in the repository is what guarantees it at any size.
+        // the explicit ordering in the repository is what guarantees it at any size.
         var user = ConversationMessageRole.User;
         var assistant = ConversationMessageRole.Assistant;
         await InsertMessageAsync(id, 3, user, "third", "00000000-0000-0000-0000-000000000001");
@@ -28,42 +28,109 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         await using var scope = database.Services.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
         var conversation = await repository.GetAsync(owner, id, CancellationToken.None);
+        var messages = await repository.ListRecentMessagesAsync(owner, id, 10, CancellationToken.None);
 
         Assert.NotNull(conversation);
         Assert.Equal(owner, conversation.OwnerUserId);
         Assert.Equal(version.Id, conversation.ProjectAgentVersionId);
-        Assert.Equal(new[] { 1, 2, 3 }, conversation.Messages.Select(m => m.Sequence));
-        Assert.Equal(new[] { "first", "second", "third" }, conversation.Messages.Select(m => m.Content));
+        Assert.Equal(new[] { 1, 2, 3 }, messages.Select(m => m.Sequence));
+        Assert.Equal(new[] { "first", "second", "third" }, messages.Select(m => m.Content));
         Assert.Equal(
             new[] { ConversationMessageRole.User, ConversationMessageRole.Assistant, ConversationMessageRole.User },
-            conversation.Messages.Select(m => m.Role));
-        Assert.All(conversation.Messages, m => Assert.Equal(id, m.ConversationId));
+            messages.Select(m => m.Role));
+        Assert.All(messages, m => Assert.Equal(id, m.ConversationId));
     }
 
     [PostgresFact]
-    public async Task Tracked_conversation_loads_complete_history_so_appends_continue_the_sequence()
+    public async Task Appends_continue_the_sequence_without_loading_existing_messages()
     {
         var owner = await CreateUserAsync();
         var (_, version) = await CreateProjectAgentAsync();
         var id = await StartConversationAsync(owner, version, "one", "two");
+        var before = database.Commands.Snapshot().Count;
 
         await using (var scope = database.Services.CreateAsyncScope())
         {
             var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
             var work = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-            var conversation = await repository.GetTrackedAsync(owner, id, CancellationToken.None);
+            var conversation = await repository.GetForUpdateAsync(owner, id, CancellationToken.None);
 
             Assert.NotNull(conversation);
-            Assert.Equal(2, conversation.Messages.Count);
+            Assert.Empty(conversation.LoadedMessages);
+            Assert.Equal(2, conversation.LastMessageSequence);
             var appended = conversation.AddMessage(ConversationMessageRole.User, "three");
             await work.SaveChangesAsync();
             Assert.Equal(3, appended.Sequence);
         }
 
+        // Neither the load nor the save read any stored message.
+        Assert.DoesNotContain(
+            database.Commands.Snapshot().Skip(before),
+            sql => sql.Contains("SELECT", StringComparison.Ordinal)
+                && sql.Contains("FROM conversation_messages", StringComparison.Ordinal));
+
         var stored = await ReadAsync(owner, id);
-        Assert.Equal(new[] { 1, 2, 3 }, stored.Messages.Select(m => m.Sequence));
-        Assert.Equal("three", stored.Messages[2].Content);
+        var messages = await ReadMessagesAsync(owner, id);
+        Assert.Equal(3, stored.LastMessageSequence);
+        Assert.Equal(new[] { 1, 2, 3 }, messages.Select(m => m.Sequence));
+        Assert.Equal("three", messages[2].Content);
         Assert.NotNull(stored.UpdatedAtUtc);
+    }
+
+    [PostgresFact]
+    public async Task Recent_retrieval_is_bounded_by_the_database_for_large_conversations()
+    {
+        var owner = await CreateUserAsync();
+        var (_, version) = await CreateProjectAgentAsync();
+        var id = await StartConversationAsync(
+            owner,
+            version,
+            Enumerable.Range(1, 300).Select(n => $"message {n}").ToArray());
+
+        var before = database.Commands.Snapshot().Count;
+        var recent = await ReadMessagesAsync(owner, id, 10);
+
+        Assert.Equal(Enumerable.Range(291, 10), recent.Select(m => m.Sequence));
+        Assert.Equal("message 300", recent[^1].Content);
+
+        var select = Assert.Single(
+            database.Commands.Snapshot().Skip(before),
+            sql => sql.Contains("FROM conversation_messages", StringComparison.Ordinal)
+                && sql.Contains("LIMIT", StringComparison.Ordinal));
+        Assert.Contains("ORDER BY", select, StringComparison.Ordinal);
+        Assert.Contains("DESC", select, StringComparison.Ordinal);
+        Assert.Equal(300, (await ReadAsync(owner, id)).LastMessageSequence);
+    }
+
+    [PostgresFact]
+    public async Task Recent_retrieval_rejects_invalid_limits_and_unknown_conversations()
+    {
+        var owner = await CreateUserAsync();
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            repository.ListRecentMessagesAsync(owner, Guid.NewGuid(), 0, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            repository.ListRecentMessagesAsync(owner, Guid.NewGuid(), 501, CancellationToken.None));
+        Assert.Empty(await repository.ListRecentMessagesAsync(owner, Guid.NewGuid(), 10, CancellationToken.None));
+    }
+
+    [PostgresFact]
+    public async Task Metadata_retrieval_does_not_read_messages()
+    {
+        var owner = await CreateUserAsync();
+        var (_, version) = await CreateProjectAgentAsync();
+        var id = await StartConversationAsync(owner, version, "one", "two", "three");
+        var before = database.Commands.Snapshot().Count;
+
+        var conversation = await ReadAsync(owner, id);
+
+        Assert.Equal(3, conversation.LastMessageSequence);
+        Assert.Empty(conversation.LoadedMessages);
+        Assert.DoesNotContain(
+            database.Commands.Snapshot().Skip(before),
+            sql => sql.Contains("conversation_messages", StringComparison.Ordinal));
     }
 
     [PostgresFact]
@@ -78,7 +145,9 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
 
         Assert.Null(await repository.GetAsync(other, id, CancellationToken.None));
-        Assert.Null(await repository.GetTrackedAsync(other, id, CancellationToken.None));
+        Assert.Null(await repository.GetForUpdateAsync(other, id, CancellationToken.None));
+        Assert.Empty(await repository.ListRecentMessagesAsync(other, id, 10, CancellationToken.None));
+        Assert.Single(await repository.ListRecentMessagesAsync(owner, id, 10, CancellationToken.None));
         Assert.Empty(await repository.ListByOwnerAsync(other, 0, 10, CancellationToken.None));
         Assert.Single(await repository.ListByOwnerAsync(owner, 0, 10, CancellationToken.None));
     }
@@ -164,9 +233,10 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
 
         Assert.True(firstSaved);
         Assert.False(secondSaved);
-        var stored = await ReadAsync(owner, id);
-        Assert.Equal(new[] { 1, 2, 3 }, stored.Messages.Select(m => m.Sequence));
-        Assert.Equal("writer one", stored.Messages[2].Content);
+        var messages = await ReadMessagesAsync(owner, id);
+        Assert.Equal(new[] { 1, 2, 3 }, messages.Select(m => m.Sequence));
+        Assert.Equal("writer one", messages[2].Content);
+        Assert.Equal(3, (await ReadAsync(owner, id)).LastMessageSequence);
     }
 
     [PostgresFact]
@@ -247,13 +317,23 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         return conversation ?? throw new InvalidOperationException("Conversation was not found.");
     }
 
+    private async Task<IReadOnlyList<ConversationMessage>> ReadMessagesAsync(
+        Guid ownerUserId,
+        Guid conversationId,
+        int take = 100)
+    {
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+        return await repository.ListRecentMessagesAsync(ownerUserId, conversationId, take, CancellationToken.None);
+    }
+
     private static async Task<Conversation> LoadTrackedAsync(
         AsyncServiceScope scope,
         Guid ownerUserId,
         Guid conversationId)
     {
         var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
-        var conversation = await repository.GetTrackedAsync(ownerUserId, conversationId, CancellationToken.None);
+        var conversation = await repository.GetForUpdateAsync(ownerUserId, conversationId, CancellationToken.None);
         return conversation ?? throw new InvalidOperationException("Conversation was not found.");
     }
 

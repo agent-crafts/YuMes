@@ -96,7 +96,8 @@ public sealed class RunConversationTurnHandler(
         Guid turnId,
         CancellationToken token)
     {
-        var conversation = await conversations.GetTrackedAsync(scope.UserId, command.ConversationId, token);
+        // Metadata only, tracked so the turn can be appended; the history is read separately, bounded, below.
+        var conversation = await conversations.GetForUpdateAsync(scope.UserId, command.ConversationId, token);
 
         // The conversation must belong to this project's assignment of the requested agent, and runs on its pinned
         // version even when a newer one has been published since.
@@ -129,6 +130,13 @@ public sealed class RunConversationTurnHandler(
 
         var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token);
 
+        // Only the newest messages are read, after the claim, so every committed turn is visible.
+        var recent = await conversations.ListRecentMessagesAsync(
+            scope.UserId,
+            conversation.Id,
+            ConversationHistory.ExecutionWindow,
+            token);
+
         // Runtime failures and cancellation propagate: nothing has been stored yet, so history stays consistent.
         var response = await runtime.RunAsync(
             new AgentRunRequest
@@ -139,7 +147,7 @@ public sealed class RunConversationTurnHandler(
                     version.Model,
                     (float)version.Temperature),
                 Input = prompt,
-                History = ConversationHistory.SelectRecentTurns(conversation.Messages),
+                History = ConversationHistory.SelectRecentTurns(recent),
                 Context = executionContext,
                 Tools = tools
             },

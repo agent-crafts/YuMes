@@ -33,7 +33,12 @@ public sealed class GetConversationHandler(
         }
 
         var (scope, conversation) = authorized;
-        var messages = conversation.Messages
+        var recent = await conversations.ListRecentMessagesAsync(
+            scope.UserId,
+            conversation.Id,
+            ConversationHistory.DisplayWindow,
+            token);
+        var messages = recent
             .Select(m => new ConversationMessageDetail(m.Sequence, m.Role, m.Content, m.CreatedAtUtc))
             .ToList();
         var pinned = scope.Assignment.Versions.Single(v => v.Id == conversation.ProjectAgentVersionId);

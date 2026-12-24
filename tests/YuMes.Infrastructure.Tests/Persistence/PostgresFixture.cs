@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using YuMes.Infrastructure;
 using YuMes.Infrastructure.Persistence;
@@ -22,6 +24,9 @@ public sealed class PostgresFixture : IAsyncLifetime
         Environment.GetEnvironmentVariable(ConnectionVariable));
 
     public ServiceProvider Services { get; private set; } = null!;
+
+    /// <summary>The SQL text of every command EF Core executed, so tests can assert what reaches the database.</summary>
+    public SqlCommandLog Commands { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -49,7 +54,7 @@ public sealed class PostgresFixture : IAsyncLifetime
             })
             .Build();
         Services = new ServiceCollection()
-            .AddLogging()
+            .AddLogging(logging => logging.SetMinimumLevel(LogLevel.Information).AddProvider(Commands))
             .AddInfrastructure(configuration)
             .BuildServiceProvider();
 
@@ -87,5 +92,33 @@ public sealed class PostgresFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();
+    }
+}
+
+public sealed class SqlCommandLog : ILoggerProvider
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> commands = new();
+
+    public IReadOnlyList<string> Snapshot() => [.. commands];
+
+    public ILogger CreateLogger(string categoryName) =>
+        categoryName == "Microsoft.EntityFrameworkCore.Database.Command" ? new Capture(commands) : NullLogger.Instance;
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Capture(System.Collections.Concurrent.ConcurrentQueue<string> commands) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) => commands.Enqueue(formatter(state, exception));
     }
 }

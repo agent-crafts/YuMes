@@ -7,6 +7,13 @@ namespace YuMes.Application.Conversations.Helpers;
 
 internal static class ConversationHistory
 {
+    // Enough stored messages to always yield the most recent MaxTurns complete turns: two messages per turn, plus
+    // one spare in case the window starts on a reply whose question falls outside it.
+    internal const int ExecutionWindow = PlaygroundHistoryLimits.MaxTurns * 2 + 2;
+
+    // Messages returned when a conversation is opened for display. Older messages stay stored but are not sent.
+    internal const int DisplayWindow = 200;
+
     // Persisted messages are the authoritative history and are never altered here. The runtime receives only the most
     // recent complete turns that fit the Playground limits; older turns stay stored but are not sent.
     internal static IReadOnlyList<AgentConversationTurn> SelectRecentTurns(IEnumerable<ConversationMessage> messages)

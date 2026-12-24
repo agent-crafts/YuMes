@@ -83,8 +83,48 @@ public class ConversationHistoryTests
         Assert.Equal(expectedTurns, result.History.Count);
         Assert.Equal($"question {storedTurns}", result.History[^1].User);
         Assert.Equal($"question {storedTurns - expectedTurns + 1}", result.History[0].User);
-        Assert.Equal(storedTurns * 2, world.Stored.Single().Messages.Count);
+        Assert.Equal(storedTurns * 2, world.Stored.Single().LoadedMessages.Count);
         Assert.Equal(storedTurns * 2, (await world.Get(agent.Id, id)).Conversation!.Messages.Count);
+    }
+
+    [Fact]
+    public async Task History_is_read_through_a_bounded_window_never_the_whole_conversation()
+    {
+        var (world, agent, id) = await StartAsync();
+        var conversation = world.Stored.Single();
+
+        for (var turn = 1; turn <= 60; turn++)
+        {
+            AddTurn(conversation, $"question {turn}", $"answer {turn}");
+        }
+
+        var history = await world.History(agent.Id, id);
+        await world.Get(agent.Id, id);
+
+        Assert.Equal(20, history.History.Count);
+        Assert.Equal(
+            new[] { PlaygroundHistoryLimits.MaxTurns * 2 + 2, 200 },
+            world.RecentReads);
+    }
+
+    [Fact]
+    public async Task A_window_that_starts_on_a_reply_still_yields_the_full_set_of_complete_turns()
+    {
+        var (world, agent, id) = await StartAsync();
+        var conversation = world.Stored.Single();
+
+        for (var turn = 1; turn <= 21; turn++)
+        {
+            AddTurn(conversation, $"question {turn}", $"answer {turn}");
+        }
+
+        // A dangling question (its reply never arrived) shifts the window so it starts on a reply, which is skipped.
+        conversation.AddMessage(ConversationMessageRole.User, "dangling question");
+        var result = await world.History(agent.Id, id);
+
+        Assert.Equal(20, result.History.Count);
+        Assert.Equal("question 2", result.History[0].User);
+        Assert.Equal("answer 21", result.History[^1].Assistant);
     }
 
     [Fact]
@@ -105,7 +145,7 @@ public class ConversationHistoryTests
         Assert.Equal(new[] { "2", "3" }, result.History.Select(t => t.User));
         var total = result.History.Sum(t => (long)t.User.Length + t.Assistant.Length);
         Assert.Equal(PlaygroundHistoryLimits.MaxTotalLength, total);
-        Assert.Equal(6, world.Stored.Single().Messages.Count);
+        Assert.Equal(6, world.Stored.Single().LoadedMessages.Count);
     }
 
     [Fact]
@@ -140,7 +180,7 @@ public class ConversationHistoryTests
         // The two large turns total 152,000 characters, so only the newest fits; the tiny turn must not be pulled in.
         var turn = Assert.Single(result.History);
         Assert.Equal(user, turn.User);
-        Assert.Equal(6, world.Stored.Single().Messages.Count);
+        Assert.Equal(6, world.Stored.Single().LoadedMessages.Count);
     }
 
     [Fact]

@@ -38,6 +38,7 @@ internal sealed class ConversationWorld
     public List<Conversation> Stored { get; } = [];
     public int Commits { get; private set; }
     public List<CancellationToken> ObservedTokens { get; } = [];
+    public List<int> RecentReads { get; } = [];
 
     public User AddUser() => Register(User.CreateMember(NewSubject(), NewEmail()));
 
@@ -263,9 +264,24 @@ internal sealed class ConversationWorld
         }
 
         public Task<Conversation?> GetAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
-            GetTrackedAsync(ownerUserId, conversationId, token);
+            GetForUpdateAsync(ownerUserId, conversationId, token);
 
-        public Task<Conversation?> GetTrackedAsync(Guid ownerUserId, Guid conversationId, CancellationToken token)
+        public Task<IReadOnlyList<ConversationMessage>> ListRecentMessagesAsync(
+            Guid ownerUserId,
+            Guid conversationId,
+            int take,
+            CancellationToken token)
+        {
+            world.ObservedTokens.Add(token);
+            world.RecentReads.Add(take);
+            var conversation = world.Stored.SingleOrDefault(c => c.Id == conversationId && c.OwnerUserId == ownerUserId);
+            IReadOnlyList<ConversationMessage> recent = conversation is null
+                ? []
+                : conversation.LoadedMessages.OrderByDescending(m => m.Sequence).Take(take).Reverse().ToList();
+            return Task.FromResult(recent);
+        }
+
+        public Task<Conversation?> GetForUpdateAsync(Guid ownerUserId, Guid conversationId, CancellationToken token)
         {
             world.ObservedTokens.Add(token);
             return Task.FromResult(
@@ -310,7 +326,7 @@ internal sealed class ConversationWorld
                 .Select(c => new ConversationSummary(
                     c.Id,
                     c.ProjectAgentVersionId,
-                    c.Messages.Count,
+                    c.LastMessageSequence,
                     c.CreatedAtUtc,
                     c.UpdatedAtUtc))
                 .ToList();

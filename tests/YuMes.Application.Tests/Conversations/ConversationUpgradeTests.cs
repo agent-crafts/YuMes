@@ -41,9 +41,9 @@ public class ConversationUpgradeTests
         var created = world.Stored.Single(c => c.Id == result.ConversationId);
         Assert.Equal(world.Caller!.Id, created.OwnerUserId);
         Assert.Equal(newer.Id, created.ProjectAgentVersionId);
-        Assert.Empty(created.Messages); // no history is transferred
+        Assert.Empty(created.LoadedMessages); // no history is transferred
         Assert.Equal(originalVersion, original.ProjectAgentVersionId);
-        Assert.Equal(new[] { "question", "answer" }, original.Messages.Select(m => m.Content));
+        Assert.Equal(new[] { "question", "answer" }, original.LoadedMessages.Select(m => m.Content));
         Assert.Equal(updatedBefore, original.UpdatedAtUtc);
     }
 
@@ -149,7 +149,7 @@ public class ConversationUpgradeTests
 
         Assert.Equal(ConversationStatus.Conflict, result.Status);
         Assert.Equal(id, world.Stored.First().Id);
-        Assert.Empty(world.Stored.First().Messages);
+        Assert.Empty(world.Stored.First().LoadedMessages);
     }
 
     private static YuMes.Domain.Entities.ProjectAgentVersion Publish(

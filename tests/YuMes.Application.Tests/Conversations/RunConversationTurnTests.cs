@@ -20,7 +20,7 @@ public class RunConversationTurnTests
         Assert.Equal(ConversationStatus.Succeeded, result.Status);
         Assert.Equal("the answer", result.Output);
         Assert.Equal(world.ActiveVersion(agent).Id, result.ProjectAgentVersionId);
-        var messages = world.Stored.Single().Messages;
+        var messages = world.Stored.Single().LoadedMessages;
         Assert.Equal(new[] { 1, 2 }, messages.Select(m => m.Sequence));
         Assert.Equal(
             new[] { ConversationMessageRole.User, ConversationMessageRole.Assistant },
@@ -51,7 +51,7 @@ public class RunConversationTurnTests
                 new AgentConversationTurn("second question", "second answer"),
             },
             world.Runtime.Requests[2].History);
-        Assert.Equal(6, world.Stored.Single().Messages.Count);
+        Assert.Equal(6, world.Stored.Single().LoadedMessages.Count);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class RunConversationTurnTests
             new[] { foreign, notMember, missing, wrongAgent },
             result => Assert.Equal(ConversationStatus.NotFound, result.Status));
         Assert.Empty(world.Runtime.Requests);
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
         Assert.Empty(world.ActiveTurns);
     }
 
@@ -174,14 +174,14 @@ public class RunConversationTurnTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => world.RunTurn(agent.Id, id, "question"));
 
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
         Assert.Empty(world.ActiveTurns);
 
         world.Runtime.OnRun = (_, _) => Task.FromResult("recovered");
         var retry = await world.RunTurn(agent.Id, id, "question");
 
         Assert.Equal(ConversationStatus.Succeeded, retry.Status);
-        Assert.Equal(new[] { 1, 2 }, world.Stored.Single().Messages.Select(m => m.Sequence));
+        Assert.Equal(new[] { 1, 2 }, world.Stored.Single().LoadedMessages.Select(m => m.Sequence));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class RunConversationTurnTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => world.RunTurn(agent.Id, id, "question", source.Token));
 
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
         Assert.Empty(world.ActiveTurns);
         Assert.Equal(commitsBefore, world.Commits);
     }
@@ -233,7 +233,7 @@ public class RunConversationTurnTests
         var result = await world.RunTurn(agent.Id, id, "question");
 
         Assert.Equal(ConversationStatus.InvalidResponse, result.Status);
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
         Assert.Empty(world.ActiveTurns);
     }
 
@@ -249,7 +249,7 @@ public class RunConversationTurnTests
 
         Assert.Equal(ConversationStatus.InvalidResponse, tooLong.Status);
         Assert.Equal(ConversationStatus.Succeeded, atLimit.Status);
-        Assert.Equal(2, world.Stored.Single().Messages.Count);
+        Assert.Equal(2, world.Stored.Single().LoadedMessages.Count);
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public class RunConversationTurnTests
         Assert.Equal(ConversationStatus.Succeeded, first.Status);
         Assert.Equal(ConversationStatus.Busy, concurrent!.Status);
         Assert.Single(world.Runtime.Requests);
-        Assert.Equal(new[] { "first request", "first answer" }, world.Stored.Single().Messages.Select(m => m.Content));
+        Assert.Equal(new[] { "first request", "first answer" }, world.Stored.Single().LoadedMessages.Select(m => m.Content));
         Assert.Empty(world.ActiveTurns);
     }
 
@@ -298,7 +298,7 @@ public class RunConversationTurnTests
 
         Assert.Equal(ConversationStatus.Conflict, result.Status);
         Assert.Single(world.Runtime.Requests);
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public class RunConversationTurnTests
 
         Assert.Equal(ConversationStatus.NotFound, result.Status);
         Assert.Null(result.Output);
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
         Assert.Empty(world.ActiveTurns);
     }
 
@@ -385,7 +385,7 @@ public class RunConversationTurnTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => world.RunTurn(agent.Id, id, "slow question", deadline.Token));
 
-        Assert.Empty(world.Stored.Single().Messages);
+        Assert.Empty(world.Stored.Single().LoadedMessages);
         Assert.Empty(world.ActiveTurns);
     }
 

@@ -19,7 +19,18 @@ public sealed class Conversation : Base
 
     public Guid OwnerUserId { get; }
     public Guid ProjectAgentVersionId { get; }
-    public IReadOnlyList<ConversationMessage> Messages => messages.AsReadOnly();
+
+    /// <summary>
+    /// Sequence of the newest stored message, or 0 for an empty conversation. It is persisted with the conversation,
+    /// so the next sequence never depends on which messages happen to be loaded.
+    /// </summary>
+    public int LastMessageSequence { get; private set; }
+
+    /// <summary>
+    /// Only the messages present in this instance: those appended in the current scope, never the stored history.
+    /// Read stored history with <c>IConversationRepository.ListRecentMessagesAsync</c>.
+    /// </summary>
+    public IReadOnlyList<ConversationMessage> LoadedMessages => messages.AsReadOnly();
 
     public static Conversation Create(Guid ownerUserId, ProjectAgentVersion version)
     {
@@ -39,10 +50,11 @@ public sealed class Conversation : Base
 
     public ConversationMessage AddMessage(ConversationMessageRole role, string content)
     {
-        // Sequence is contiguous from 1, so the next position is the current count plus one.
-        var sequence = messages.Count + 1;
+        // Sequence is contiguous from 1. The message is created first, so invalid content never advances it.
+        var sequence = LastMessageSequence + 1;
         var message = ConversationMessage.Create(Id, sequence, role, content);
         messages.Add(message);
+        LastMessageSequence = sequence;
         MarkUpdated();
         return message;
     }

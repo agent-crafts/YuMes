@@ -76,7 +76,7 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
         {
             var id = (await Create(scope, context, setup.AgentId, token)).ConversationId!.Value;
             var conversations = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
-            var conversation = (await conversations.GetTrackedAsync(setup.MemberId, id, token))!;
+            var conversation = (await conversations.GetForUpdateAsync(setup.MemberId, id, token))!;
 
             for (var turn = 1; turn <= 25; turn++)
             {

@@ -40,7 +40,12 @@ public sealed class GetConversationHistoryHandler(
         }
 
         var conversation = authorized.Conversation;
-        var history = ConversationHistory.SelectRecentTurns(conversation.Messages);
+        var recent = await conversations.ListRecentMessagesAsync(
+            authorized.Scope.UserId,
+            conversation.Id,
+            ConversationHistory.ExecutionWindow,
+            token);
+        var history = ConversationHistory.SelectRecentTurns(recent);
 
         return new GetConversationHistoryResult(
             ConversationStatus.Succeeded,
