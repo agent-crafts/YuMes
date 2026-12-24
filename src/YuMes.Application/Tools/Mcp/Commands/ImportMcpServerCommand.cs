@@ -1,6 +1,7 @@
 using YuMes.Application.McpServers.Helpers;
 using YuMes.Application.Tools.Mcp.Helpers;
 using Mediator;
+using YuMes.Agentic.Mcp;
 using YuMes.Agentic.Mcp.Authentication;
 using YuMes.Application.Tools.Mcp.Queries;
 using YuMes.Domain.Entities;
@@ -38,9 +39,26 @@ public sealed class ImportMcpServerHandler(
         if (!McpToolImport.IsValidSelection(selected))
             return false;
 
-        var server = McpServer.Create(name, new Uri(endpoint, UriKind.Absolute).AbsoluteUri, authenticationType);
+        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var parsedEndpoint))
+            return false;
+
+        McpConnectionOptions connection;
+        try
+        {
+            connection = new McpConnectionOptions(parsedEndpoint);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+
+        var server = McpServer.Create(name, connection.Endpoint.AbsoluteUri, authenticationType);
         var discovered = await discovery.Handle(
-            new DiscoverMcpToolsQuery(server.Endpoint, authenticationType, bearerToken, expiresAtUtc) { Credential = command.Credential }, token);
+            new DiscoverMcpToolsQuery(server.Endpoint, authenticationType, bearerToken, expiresAtUtc)
+            {
+                Credential = command.Credential
+            },
+            token);
 
         var entries = new List<(Tool Tool, McpTool Remote)>();
 

@@ -97,7 +97,7 @@ public sealed class AuthorizedToolProviderTests
     [Theory]
     [InlineData("endpoint", "MCP endpoint is missing.")]
     [InlineData("remote name", "MCP remote tool name is missing.")]
-    [InlineData("server", "MCP server identifier is missing.")]
+    [InlineData("server", "MCP server identifier is missing or invalid.")]
     public async Task Warns_with_a_specific_reason_for_incomplete_mcp_metadata(
         string missingField,
         string expectedReason)
@@ -121,6 +121,61 @@ public sealed class AuthorizedToolProviderTests
         Assert.Contains(expectedReason, warning.Message);
         Assert.DoesNotContain(secretEndpoint, warning.Message);
         Assert.DoesNotContain("Sensitive tool description.", warning.Message);
+    }
+
+    [Theory]
+    [InlineData("not a URL")]
+    [InlineData("https://mcp.example.test:8443/private?token=must-not-be-logged")]
+    [InlineData("https://localhost/private?token=must-not-be-logged")]
+    public async Task Warns_for_malformed_or_disallowed_mcp_endpoints_without_logging_them(string endpoint)
+    {
+        var logger = new RecordingLogger();
+        var provider = CreateProvider(
+            [
+                new AuthorizedTool(
+                    Guid.NewGuid(),
+                    "remote_tool",
+                    "Sensitive tool description.",
+                    ToolType.Mcp,
+                    endpoint,
+                    "remote_tool",
+                    Guid.NewGuid(),
+                    McpAuthenticationType.BearerToken)
+            ],
+            [],
+            logger);
+
+        Assert.Empty(await provider.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), default));
+
+        var warning = Assert.Single(logger.Entries);
+        Assert.Contains("MCP endpoint", warning.Message);
+        Assert.DoesNotContain(endpoint, warning.Message);
+        Assert.DoesNotContain("Sensitive tool description.", warning.Message);
+    }
+
+    [Fact]
+    public async Task Warns_when_mcp_server_identifier_is_empty()
+    {
+        var logger = new RecordingLogger();
+        var provider = CreateProvider(
+            [
+                new AuthorizedTool(
+                    Guid.NewGuid(),
+                    "remote_tool",
+                    "A remote tool.",
+                    ToolType.Mcp,
+                    "https://mcp.example.test",
+                    "remote_tool",
+                    Guid.Empty,
+                    McpAuthenticationType.BearerToken)
+            ],
+            [],
+            logger);
+
+        Assert.Empty(await provider.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), default));
+
+        var warning = Assert.Single(logger.Entries);
+        Assert.Contains("MCP server identifier is missing or invalid.", warning.Message);
     }
 
     [Fact]

@@ -20,12 +20,18 @@ public sealed record DiscoverMcpToolsQuery(
 public sealed class DiscoverMcpToolsHandler(IMcpToolDiscovery discovery)
     : IQueryHandler<DiscoverMcpToolsQuery, IReadOnlyList<McpToolMetadata>>
 {
-    public async ValueTask<IReadOnlyList<McpToolMetadata>> Handle(DiscoverMcpToolsQuery query, CancellationToken token)
+    public async ValueTask<IReadOnlyList<McpToolMetadata>> Handle(
+        DiscoverMcpToolsQuery query,
+        CancellationToken token)
     {
         var (endpoint, authenticationType, bearerToken, expiresAtUtc) = query;
-        var uri = new Uri(endpoint, UriKind.Absolute);
+        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri))
+            throw new ArgumentException("An absolute MCP endpoint is required.", nameof(query));
 
-        if (authenticationType == McpAuthenticationType.None && string.IsNullOrEmpty(bearerToken) && expiresAtUtc is null && query.Credential is null)
+        if (authenticationType == McpAuthenticationType.None &&
+            string.IsNullOrEmpty(bearerToken) &&
+            expiresAtUtc is null &&
+            query.Credential is null)
             return await discovery.DiscoverAsync(new McpConnectionOptions(uri), cancellationToken: token);
 
         var credential = query.Credential ?? (bearerToken is null ? null : new BearerCredential(bearerToken));
@@ -35,12 +41,17 @@ public sealed class DiscoverMcpToolsHandler(IMcpToolDiscovery discovery)
         var connection = new McpConnectionOptions(uri, "registration");
         var credentialProvider = new RegistrationCredential(connection, credential!);
 
-        return await discovery.DiscoverAsync(connection, credentialProvider, token);
+        return await discovery.DiscoverAsync(
+            connection,
+            credentialProvider,
+            token);
     }
 
     private sealed class RegistrationCredential(McpConnectionOptions expected, McpCredential credential) : IMcpCredentialProvider
     {
-        public Task<McpCredential> GetCredentialAsync(McpConnectionOptions connection, CancellationToken cancellationToken = default)
+        public Task<McpCredential> GetCredentialAsync(
+            McpConnectionOptions connection,
+            CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (connection != expected)

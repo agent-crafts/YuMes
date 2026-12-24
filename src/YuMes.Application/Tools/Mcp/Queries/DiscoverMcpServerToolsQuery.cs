@@ -13,15 +13,19 @@ public sealed class DiscoverMcpServerToolsHandler(
     IMcpCredentialProvider? credentialProvider = null)
     : IQueryHandler<DiscoverMcpServerToolsQuery, IReadOnlyList<McpToolMetadata>>
 {
-    public async ValueTask<IReadOnlyList<McpToolMetadata>> Handle(DiscoverMcpServerToolsQuery query, CancellationToken token)
+    public async ValueTask<IReadOnlyList<McpToolMetadata>> Handle(
+        DiscoverMcpServerToolsQuery query,
+        CancellationToken token)
     {
         var server = query.Server;
-        var endpoint = new Uri(server.Endpoint, UriKind.Absolute);
+        if (!Uri.TryCreate(server.Endpoint, UriKind.Absolute, out var endpoint))
+            throw new ArgumentException("The configured MCP endpoint is invalid.", nameof(query));
 
         if (server.AuthenticationType == McpAuthenticationType.None)
             return await discovery.DiscoverAsync(new McpConnectionOptions(endpoint), cancellationToken: token);
 
-        if (server.AuthenticationType is not (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) ||
+        if (server.AuthenticationType is not (
+            McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) ||
             credentialProvider is null)
             throw new UnauthorizedAccessException("MCP credential is unavailable or expired.");
 

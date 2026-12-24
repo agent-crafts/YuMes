@@ -34,10 +34,12 @@ internal sealed class StoredMcpCredentialProvider(
         var endpoint = expectedEndpoint.AbsoluteUri;
 
         if (server is null ||
-            server.AuthenticationType is not (McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) ||
+            server.AuthenticationType is not (
+                McpAuthenticationType.BearerToken or McpAuthenticationType.Basic or McpAuthenticationType.ApiKey) ||
             server.ProtectedCredential is null ||
             server.ExpiresAtUtc <= DateTimeOffset.UtcNow ||
-            new Uri(server.Endpoint).AbsoluteUri != endpoint)
+            !Uri.TryCreate(server.Endpoint, UriKind.Absolute, out var storedEndpoint) ||
+            !string.Equals(storedEndpoint.AbsoluteUri, endpoint, StringComparison.Ordinal))
             throw new UnauthorizedAccessException(UnavailableCredential);
 
         try

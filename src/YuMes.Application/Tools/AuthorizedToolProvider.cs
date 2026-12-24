@@ -83,9 +83,9 @@ public sealed class AuthorizedToolProvider(
             return null;
         }
 
-        if (entry.ServerId is null)
+        if (entry.ServerId is not Guid serverId || serverId == Guid.Empty)
         {
-            reason = "MCP server identifier is missing.";
+            reason = "MCP server identifier is missing or invalid.";
             return null;
         }
 
@@ -101,13 +101,27 @@ public sealed class AuthorizedToolProvider(
 
         var credentialReference = entry.AuthenticationType == McpAuthenticationType.None
             ? null
-            : entry.ServerId.Value.ToString("D");
+            : serverId.ToString("D");
 
-        return new McpToolDefinition(
-            entry.Name,
-            entry.RemoteName,
-            entry.Description,
-            new McpConnectionOptions(new Uri(entry.Endpoint), credentialReference));
+        if (!Uri.TryCreate(entry.Endpoint, UriKind.Absolute, out var endpoint))
+        {
+            reason = "MCP endpoint is malformed.";
+            return null;
+        }
+
+        try
+        {
+            return new McpToolDefinition(
+                entry.Name,
+                entry.RemoteName,
+                entry.Description,
+                new McpConnectionOptions(endpoint, credentialReference));
+        }
+        catch (ArgumentException)
+        {
+            reason = "MCP endpoint violates connection security requirements.";
+            return null;
+        }
     }
 
     private async Task<bool> AuthorizeAsync(

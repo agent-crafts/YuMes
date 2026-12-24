@@ -40,4 +40,62 @@ public sealed class McpRuntimeTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => runtime.RunAsync(
             new AgentRunRequest { Agent = new AgentDefinition("Atlas", "Read data"), Input = "Read", Tools = [tool] }));
     }
+
+    [Fact]
+    public async Task Runtime_InvalidRemoteToolMetadata_RejectsBeforeAuthorization()
+    {
+        var authorizationCalls = 0;
+        var services = new ServiceCollection();
+        services.AddAgenticAI(options => options.UseOpenAI("test-api-key", "test-model"));
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var tool = new McpToolDefinition(
+            "remote_tool",
+            null!,
+            "Read remote data",
+            new McpConnectionOptions(new Uri("https://example.invalid/mcp")))
+        {
+            Authorize = _ =>
+            {
+                authorizationCalls++;
+                return Task.FromResult(true);
+            }
+        };
+
+        var error = await Assert.ThrowsAnyAsync<ArgumentException>(() => runtime.RunAsync(
+            new AgentRunRequest { Agent = new AgentDefinition("Atlas", "Read data"), Input = "Read", Tools = [tool] }));
+
+        Assert.Equal("ToolResolution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(0, authorizationCalls);
+    }
+
+    [Fact]
+    public async Task Runtime_AuthorizedPrivateEndpoint_IsRejectedByEndpointSecurityPolicy()
+    {
+        var authorizationCalls = 0;
+        var services = new ServiceCollection();
+        services.AddAgenticAI(options => options.UseOpenAI("test-api-key", "test-model"));
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var tool = new McpToolDefinition(
+            "remote_tool",
+            "remote_tool",
+            "Read remote data",
+            new McpConnectionOptions(new Uri("https://10.0.0.1/mcp")))
+        {
+            Authorize = _ =>
+            {
+                authorizationCalls++;
+                return Task.FromResult(true);
+            }
+        };
+
+        var error = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => runtime.RunAsync(
+            new AgentRunRequest { Agent = new AgentDefinition("Atlas", "Read data"), Input = "Read", Tools = [tool] }));
+
+        Assert.Equal("ToolResolution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(1, authorizationCalls);
+    }
 }
