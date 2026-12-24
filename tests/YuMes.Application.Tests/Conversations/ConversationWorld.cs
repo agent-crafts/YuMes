@@ -43,6 +43,7 @@ internal sealed class ConversationWorld
     public int Commits { get; private set; }
     public List<CancellationToken> ObservedTokens { get; } = [];
     public List<int> RecentReads { get; } = [];
+    public IReadOnlyList<ConversationSummary>? SummaryOverride { get; set; }
 
     /// <summary>Committed messages of one conversation, oldest first.</summary>
     public IReadOnlyList<ConversationMessage> HistoryOf(Guid conversationId) =>
@@ -206,9 +207,10 @@ internal sealed class ConversationWorld
     public async Task<GetConversationResult> Get(
         Guid agentId,
         Guid conversationId,
-        CancellationToken token = default) =>
+        CancellationToken token = default,
+        int? beforeSequence = null) =>
         await new GetConversationHandler(new WorldConversations(this), new WorldProjectAgents(this), Context)
-            .Handle(new GetConversationQuery(agentId, conversationId), token);
+            .Handle(new GetConversationQuery(agentId, conversationId, beforeSequence), token);
 
     public async Task<GetConversationHistoryResult> History(
         Guid agentId,
@@ -412,6 +414,11 @@ internal sealed class ConversationWorld
             CancellationToken token)
         {
             world.ObservedTokens.Add(token);
+            if (world.SummaryOverride is not null)
+            {
+                return Task.FromResult(world.SummaryOverride);
+            }
+
             var versionIds = world.assignments
                 .Where(a => a.Id == projectAgentId)
                 .SelectMany(a => a.Versions)

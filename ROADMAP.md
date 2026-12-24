@@ -35,7 +35,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 03 | Model Configuration | Model selection and generation settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 04 | Tools | Native tools, MCP tools and capability assignments | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 05 | Versioning | Version creation, publication, activation and reproducibility of instructions and model settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 06 | Context | User, project and conversation context | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 06 | Context | User, project and conversation context | ![Implemented](https://img.shields.io/badge/Partial-orange) |
 | 07 | Runtime | Model interaction, tool calling and response handling | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 08 | Middleware | Execution interception and extensibility | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 09 | Guardrails | Execution limits, timeouts and cancellation | ![Partial](https://img.shields.io/badge/Partial-orange) |

@@ -1,8 +1,6 @@
 using Mediator;
 using YuMes.Application.Disciplines.Queries;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Markdig;
-using Ganss.Xss;
 using YuMes.Application.Agents.Enums;
 using YuMes.Agentic.Core;
 using Microsoft.AspNetCore.Authorization;
@@ -20,13 +18,17 @@ using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
 using YuMes.Web.Authentication;
+using YuMes.Web.Playground;
 
 namespace YuMes.Web.Controllers;
 
 [Authorize(Policy = YuMesAuthentication.ProjectManagementPolicy)]
 [AutoValidateAntiforgeryToken]
 [Route("studio/agents")]
-public sealed class AgentsController(ISender sender) : Controller
+public sealed class AgentsController(
+    ISender sender,
+    ILogger<AgentsController> logger,
+    IWebHostEnvironment environment) : Controller
 {
     private bool IsOwner => User.IsInRole(nameof(UserRole.Owner));
 
@@ -235,7 +237,12 @@ public sealed class AgentsController(ISender sender) : Controller
 
             return result.Status switch
             {
-                PlaygroundResultStatus.Completed => Json(new { output = result.Output, html = RenderPlaygroundMarkdown(result.Output ?? string.Empty), activeVersionId = result.ActiveVersionId }),
+                PlaygroundResultStatus.Completed => Json(new
+                {
+                    output = result.Output,
+                    html = PlaygroundMarkdown.Render(result.Output ?? string.Empty),
+                    activeVersionId = result.ActiveVersionId
+                }),
                 PlaygroundResultStatus.NotFound => NotFound(new { error = "Agent not found." }),
                 PlaygroundResultStatus.Unavailable => Conflict(new { error = "The agent must be enabled in the selected project and have a configured active version or selected draft." }),
                 PlaygroundResultStatus.VersionChanged => Conflict(new { error = "The selected version changed. Start a new chat." }),
@@ -250,35 +257,10 @@ public sealed class AgentsController(ISender sender) : Controller
         }
         catch (Exception exception) when (!token.IsCancellationRequested)
         {
-            return PlaygroundFailure(exception, id);
+            return StatusCode(
+                502,
+                PlaygroundFailure.Create(exception, id, HttpContext.TraceIdentifier, environment.IsDevelopment(), logger));
         }
-    }
-
-    private IActionResult PlaygroundFailure(Exception exception, Guid agentId)
-    {
-        var logger = HttpContext.RequestServices.GetRequiredService<ILogger<AgentsController>>();
-        var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
-        var reference = HttpContext.TraceIdentifier;
-        var stage = exception.Data["YuMes.ExecutionStage"] as string ?? "Application";
-        var error = stage switch
-        {
-            "ToolResolution" => "Tool resolution failed. Check tool availability and MCP connectivity.",
-            "ModelSetup" => "Model setup failed. Check model configuration.",
-            "AgentExecution" => "Agent execution failed. Check model access and tool execution logs.",
-            "ToolCleanup" => "Tool session cleanup failed.",
-            _ => "Execution failed. Check application logs."
-        };
-        // Full exception details are restricted to development logs, never the HTTP response.
-        if (environment.IsDevelopment())
-        {
-            logger.LogError(exception, "Playground failed at {Stage} for agent {AgentId}. Reference: {Reference}", stage, agentId, reference);
-        }
-        else
-        {
-            logger.LogError("Playground failed at {Stage} for agent {AgentId}. Exception type: {ExceptionType}. Reference: {Reference}",
-                stage, agentId, exception.GetType().FullName, reference);
-        }
-        return StatusCode(502, new { error = $"{error} Reference: {reference}", stage, reference });
     }
 
     [HttpGet("{id:guid}/playground/conversations")]
@@ -392,7 +374,7 @@ public sealed class AgentsController(ISender sender) : Controller
                 role = message.Role.ToString().ToLowerInvariant(),
                 content = message.Content,
                 html = message.Role == ConversationMessageRole.Assistant
-                    ? RenderPlaygroundMarkdown(message.Content)
+                    ? PlaygroundMarkdown.Render(message.Content)
                     : null
             })
         });
@@ -427,7 +409,7 @@ public sealed class AgentsController(ISender sender) : Controller
                 ConversationStatus.Succeeded => Json(new
                 {
                     output = result.Output,
-                    html = RenderPlaygroundMarkdown(result.Output ?? string.Empty),
+                    html = PlaygroundMarkdown.Render(result.Output ?? string.Empty),
                     activeVersionId = result.ProjectAgentVersionId
                 }),
                 ConversationStatus.ProjectChanged => Conflict(new { error = ProjectChangedMessage }),
@@ -445,34 +427,13 @@ public sealed class AgentsController(ISender sender) : Controller
         }
         catch (Exception exception) when (!token.IsCancellationRequested)
         {
-            return PlaygroundFailure(exception, id);
+            return StatusCode(
+                502,
+                PlaygroundFailure.Create(exception, id, HttpContext.TraceIdentifier, environment.IsDevelopment(), logger));
         }
     }
 
     private const string ProjectChangedMessage = "The selected project changed. Reopen Playground and start a new chat.";
-
-    private static string RenderPlaygroundMarkdown(string markdown)
-    {
-        var pipeline = new MarkdownPipelineBuilder()
-            .DisableHtml()
-            .UsePipeTables()
-            .UseAutoLinks()
-            .Build();
-
-        var sanitizer = new HtmlSanitizer();
-        sanitizer.AllowedTags.Clear();
-
-        foreach (var tag in new[] { "p", "br", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "del", "ul", "ol", "li", "blockquote", "pre", "code", "table", "thead", "tbody", "tr", "th", "td", "hr", "a" })
-        {
-                sanitizer.AllowedTags.Add(tag);
-        }
-
-        sanitizer.AllowedAttributes.Clear();
-        sanitizer.AllowedAttributes.Add("href");
-        sanitizer.AllowedAttributes.Add("class");
-
-        return sanitizer.Sanitize(Markdown.ToHtml(markdown, pipeline));
-    }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("new")]
