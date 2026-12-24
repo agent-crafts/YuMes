@@ -375,7 +375,8 @@ public sealed class AgentsController(ISender sender) : Controller
                 versionNumber = result.Versions?.GetValueOrDefault(item.ProjectAgentVersionId)?.Number,
                 model = result.Versions?.GetValueOrDefault(item.ProjectAgentVersionId)?.Model,
                 messageCount = item.MessageCount,
-                createdAtUtc = item.CreatedAtUtc
+                createdAtUtc = item.CreatedAtUtc,
+                firstMessagePreview = item.FirstMessagePreview
             }))
             : NotFound(new { error = "Conversations are not available." });
     }

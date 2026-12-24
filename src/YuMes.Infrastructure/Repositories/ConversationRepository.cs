@@ -11,6 +11,7 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
 {
     private const int MaxPageSize = 100;
     private const int MaxMessagePageSize = 500;
+    private const int PreviewLength = 80;
 
     public Task<Conversation?> GetByIdAsync(Guid ownerUserId, Guid conversationId, CancellationToken token) =>
         context.Conversations
@@ -210,7 +211,15 @@ internal sealed class ConversationRepository(YuMesDbContext context) : IConversa
                     .Select(m => (int?)m.Sequence)
                     .Max() ?? 0,
                 c.CreatedAtUtc,
-                c.UpdatedAtUtc))
+                c.UpdatedAtUtc,
+
+                // Correlated subquery in the same statement: no message collection is loaded, and the
+                // (conversation_id, sequence) index serves the ordering.
+                context.ConversationMessages
+                    .Where(m => m.ConversationId == c.Id && m.Role == ConversationMessageRole.User)
+                    .OrderBy(m => m.Sequence)
+                    .Select(m => m.Content.Substring(0, PreviewLength))
+                    .FirstOrDefault()))
             .ToListAsync(token);
     }
 }

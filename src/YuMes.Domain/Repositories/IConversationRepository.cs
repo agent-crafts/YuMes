@@ -83,10 +83,14 @@ public enum ConversationAppendStatus { Appended, Conflict, NotFound }
 
 public readonly record struct ConversationTurnClaim(ConversationTurnClaimStatus Status, Guid TurnId = default);
 
-/// <summary>Conversation header for listings, without the message history.</summary>
+/// <summary>
+/// Conversation header for listings. FirstMessagePreview is the first 80 characters of the first user message,
+/// or null when the conversation has no user message yet. It is projected by the listing query, not loaded.
+/// </summary>
 public sealed record ConversationSummary(
     Guid Id,
     Guid ProjectAgentVersionId,
     int MessageCount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? UpdatedAtUtc);
+    DateTimeOffset? UpdatedAtUtc,
+    string? FirstMessagePreview = null);

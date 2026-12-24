@@ -433,6 +433,69 @@ public class ConversationRepositoryTests(PostgresFixture database) : IClassFixtu
         Assert.Equal(ConversationAppendStatus.Appended, await AppendAsync(owner, id, claim, "three", "four"));
     }
 
+    [PostgresFact]
+    public async Task Preview_is_the_first_user_message_cut_to_80_characters_in_both_listings()
+    {
+        var owner = await CreateUserAsync();
+        var (agent, version) = await CreateProjectAgentAsync();
+        var longQuestion = new string('q', 200);
+        var id = await StartConversationAsync(owner, version, longQuestion, "answer");
+
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        var byOwner = Assert.Single(await repository.ListByOwnerAsync(owner, 0, 10, CancellationToken.None));
+        var byAgent = Assert.Single(await repository.ListByProjectAgentAsync(owner, agent, 0, 10, CancellationToken.None));
+
+        Assert.Equal(id, byOwner.Id);
+        Assert.Equal(new string('q', 80), byOwner.FirstMessagePreview);
+        Assert.Equal(new string('q', 80), byAgent.FirstMessagePreview);
+        Assert.Equal(2, byAgent.MessageCount);
+    }
+
+    [PostgresFact]
+    public async Task Preview_is_null_for_a_conversation_without_messages_and_keeps_short_text_whole()
+    {
+        var owner = await CreateUserAsync();
+        var (agent, version) = await CreateProjectAgentAsync();
+        var empty = await StartConversationAsync(owner, version);
+        await StartConversationAsync(owner, version, "Short question", "answer");
+
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+        var listed = await repository.ListByProjectAgentAsync(owner, agent, 0, 10, CancellationToken.None);
+
+        var emptySummary = listed.Single(c => c.Id == empty);
+        Assert.Null(emptySummary.FirstMessagePreview);
+        Assert.Equal(0, emptySummary.MessageCount);
+        Assert.Equal("Short question", listed.Single(c => c.Id != empty).FirstMessagePreview);
+    }
+
+    [PostgresFact]
+    public async Task Preview_listings_are_one_statement_per_page_and_never_show_another_owners_message()
+    {
+        var owner = await CreateUserAsync();
+        var other = await CreateUserAsync();
+        var (agent, version) = await CreateProjectAgentAsync();
+        await StartConversationAsync(owner, version, "owner private question", "answer");
+        await StartConversationAsync(other, version, "other private question", "answer");
+
+        await using var scope = database.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IConversationRepository>();
+
+        var before = database.Commands.Snapshot().Count;
+        var ownerList = await repository.ListByProjectAgentAsync(owner, agent, 0, 10, CancellationToken.None);
+        var statements = database.Commands.Snapshot().Skip(before)
+            .Where(sql => sql.Contains("FROM conversations", StringComparison.Ordinal)).ToList();
+
+        Assert.Single(statements);
+        Assert.Equal("owner private question", Assert.Single(ownerList).FirstMessagePreview);
+
+        var otherList = await repository.ListByOwnerAsync(other, 0, 10, CancellationToken.None);
+        Assert.Equal("other private question", Assert.Single(otherList).FirstMessagePreview);
+        Assert.Empty(await repository.ListByProjectAgentAsync(Guid.NewGuid(), agent, 0, 10, CancellationToken.None));
+    }
+
     private async Task<Guid> StartConversationAsync(
         Guid ownerUserId,
         ProjectAgentVersion version,
