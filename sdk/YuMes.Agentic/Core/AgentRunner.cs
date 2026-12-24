@@ -19,6 +19,12 @@ internal sealed class AgentRunner(
     AgentOptions options,
     ILogger<AgentRunner>? logger = null) : IAgentRunner
 {
+    private const string ExecutionStageMetadataKey = "YuMes.ExecutionStage";
+    private const string ModelSetupStage = "ModelSetup";
+    private const string ToolResolutionStage = "ToolResolution";
+    private const string AgentExecutionStage = "AgentExecution";
+    private const string ToolCleanupStage = "ToolCleanup";
+
     private readonly IChatClientFactory _chatClientFactory =
         chatClientFactory ?? throw new ArgumentNullException(nameof(chatClientFactory));
 
@@ -77,7 +83,7 @@ internal sealed class AgentRunner(
         using var deadline = CreateDeadline(cancellationToken);
         string? abortReason = null;
 
-        // Middleware can abort the entire run; preserve the first reason across concurrent calls.
+        // Preserve the first middleware abort reason if multiple calls race.
         void AbortRun(string reason)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(reason);
@@ -85,8 +91,8 @@ internal sealed class AgentRunner(
             deadline.Cancel();
         }
 
-        var stage = "ModelSetup";
-        var started = Stopwatch.GetTimestamp();
+        var executionStage = ModelSetupStage;
+        var startedTimestamp = Stopwatch.GetTimestamp();
         var runId = Guid.NewGuid();
         _logger.LogInformation("Agent {AgentName} run {RunId} started", request.Agent.Name, runId);
 
@@ -94,39 +100,39 @@ internal sealed class AgentRunner(
         {
             TResponse response;
             {
+                // The run scope disposes before the chat client; completion is logged after both.
                 deadline.Token.ThrowIfCancellationRequested();
                 using var chatClient = _chatClientFactory.Create(request.Agent.Model);
 
-                {
-                    stage = "ToolResolution";
-                    // Isolate scoped dependencies, including stateful middleware, for each run.
-                    await using var runScope = scopeFactory.CreateAsyncScope();
-                    // Resolve factories within the run scope, which owns their resources.
-                    var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
-                    var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
-                    _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
+                executionStage = ToolResolutionStage;
+                await using var runScope = scopeFactory.CreateAsyncScope();
+                var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
+                var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
+                _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
-                    stage = "ModelSetup";
-                    var agent = BuildAgent(
-                        chatClient,
-                        request,
-                        context,
-                        tools,
-                        runScope.ServiceProvider,
-                        AbortRun,
-                        deadline.Token);
-                    var messages = BuildMessages(request, context);
-                    _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
+                executionStage = ModelSetupStage;
+                var agent = BuildAgent(
+                    chatClient,
+                    request,
+                    context,
+                    tools,
+                    runScope.ServiceProvider,
+                    AbortRun,
+                    deadline.Token);
+                var messages = BuildMessages(request, context);
+                _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
-                    stage = "AgentExecution";
-                    response = await execute(agent, messages, deadline.Token);
-                    deadline.Token.ThrowIfCancellationRequested();
+                executionStage = AgentExecutionStage;
+                response = await execute(agent, messages, deadline.Token);
+                deadline.Token.ThrowIfCancellationRequested();
 
-                    stage = "ToolCleanup";
-                }
+                executionStage = ToolCleanupStage;
             }
 
-            _logger.LogInformation("Agent run {RunId} completed in {ElapsedMilliseconds} ms", runId, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            _logger.LogInformation(
+                "Agent run {RunId} completed in {ElapsedMilliseconds} ms",
+                runId,
+                Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds);
             return response;
         }
         // Distinguish an internal deadline or middleware abort from caller cancellation.
@@ -135,23 +141,30 @@ internal sealed class AgentRunner(
             var reason = Volatile.Read(ref abortReason);
             _logger.LogWarning(
                 "Agent run {RunId} {Outcome} at {ExecutionStage} after {ElapsedMilliseconds} ms",
-                runId, reason is null ? "timed out" : "aborted", stage,
-                Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            throw CreateTimeoutException(exception, stage, reason);
+                runId,
+                reason is null ? "timed out" : "aborted",
+                executionStage,
+                Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds);
+            throw CreateTimeoutException(exception, executionStage, reason);
         }
         catch (OperationCanceledException)
         {
             _logger.LogDebug(
                 "Agent run {RunId} cancelled at {ExecutionStage} after {ElapsedMilliseconds} ms",
-                runId, stage, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                runId,
+                executionStage,
+                Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds);
             throw;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogError(
                 "Agent run {RunId} failed at {ExecutionStage} with {ExceptionType} after {ElapsedMilliseconds} ms",
-                runId, stage, exception.GetType().Name, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            exception.Data["YuMes.ExecutionStage"] = stage;
+                runId,
+                executionStage,
+                exception.GetType().Name,
+                Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds);
+            exception.Data[ExecutionStageMetadataKey] = executionStage;
             throw;
         }
     }
@@ -164,7 +177,10 @@ internal sealed class AgentRunner(
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Agent.Instructions);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Input);
         if (request.MaxToolInvocations is <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(request.MaxToolInvocations));
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -240,13 +256,16 @@ internal sealed class AgentRunner(
         return messages;
     }
 
-    private static TimeoutException CreateTimeoutException(Exception exception, string stage, string? abortReason)
+    private static TimeoutException CreateTimeoutException(
+        Exception exception,
+        string executionStage,
+        string? abortReason)
     {
         var failure = new TimeoutException(
             abortReason ?? "Agent execution exceeded the configured deadline.",
             exception);
 
-        failure.Data["YuMes.ExecutionStage"] = stage;
+        failure.Data[ExecutionStageMetadataKey] = executionStage;
         return failure;
     }
 }

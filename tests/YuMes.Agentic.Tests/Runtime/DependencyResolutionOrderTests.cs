@@ -155,15 +155,18 @@ public sealed class DependencyResolutionOrderTests
     }
 
     [Fact]
-    public async Task Cleanup_failure_does_not_log_successful_completion()
+    public async Task Cleanup_failure_disposes_scope_before_client_and_does_not_log_success()
     {
+        var disposalOrder = new List<string>();
         var client = new TrackingChatClient((_, _) =>
-            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "completed"))));
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "completed"))),
+            () => disposalOrder.Add("chat client"));
         var logger = new RecordingLogger();
         var services = new ServiceCollection();
         services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
         services.AddSingleton<ILogger<AgentRunner>>(logger);
-        services.AddScoped<IToolMiddleware, ThrowingDisposeMiddleware>();
+        services.AddScoped<IToolMiddleware>(
+            _ => new ThrowingDisposeMiddleware(() => disposalOrder.Add("run scope")));
         services.AddAgenticAI(options =>
         {
             options.UseOpenAI(null, "default-model");
@@ -182,6 +185,7 @@ public sealed class DependencyResolutionOrderTests
             logger.Messages,
             message => message.Contains("completed in", StringComparison.Ordinal));
         Assert.Equal(1, client.DisposeCount);
+        Assert.Equal(new[] { "run scope", "chat client" }, disposalOrder);
     }
 
     private static ServiceProvider CreateProvider(IChatClientFactory factory)
@@ -216,7 +220,8 @@ public sealed class DependencyResolutionOrderTests
     }
 
     private sealed class TrackingChatClient(
-        Func<int, CancellationToken, Task<ChatResponse>> getResponse) : IChatClient
+        Func<int, CancellationToken, Task<ChatResponse>> getResponse,
+        Action? onDispose = null) : IChatClient
     {
         public int Calls { get; private set; }
         public int DisposeCount { get; private set; }
@@ -239,10 +244,14 @@ public sealed class DependencyResolutionOrderTests
         public object? GetService(Type serviceType, object? serviceKey = null) =>
             serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;
 
-        public void Dispose() => DisposeCount++;
+        public void Dispose()
+        {
+            DisposeCount++;
+            onDispose?.Invoke();
+        }
     }
 
-    private sealed class ThrowingDisposeMiddleware : IToolMiddleware, IDisposable
+    private sealed class ThrowingDisposeMiddleware(Action onDispose) : IToolMiddleware, IDisposable
     {
         public ValueTask<object?> InvokeAsync(
             ToolInvocationContext context,
@@ -250,7 +259,11 @@ public sealed class DependencyResolutionOrderTests
             CancellationToken cancellationToken) =>
             next(cancellationToken);
 
-        public void Dispose() => throw new InvalidOperationException("Scoped cleanup failed.");
+        public void Dispose()
+        {
+            onDispose();
+            throw new InvalidOperationException("Scoped cleanup failed.");
+        }
     }
 
     private sealed class RecordingLogger : ILogger<AgentRunner>
