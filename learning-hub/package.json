@@ -42,6 +42,6 @@
     "node": ">=20"
   },
   "overrides": {
-    "webpack": "5.99.9"
+    "webpack": "5.104.1"
   }
 }
