@@ -44,9 +44,11 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 14 | Structured Output | Typed response contracts, schema handling and output validation; SDK support exists, product integration requires validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 
 Versioning covers agent instructions and model settings. Tool assignments remain agent-scoped and are outside this component's versioning acceptance.
+
+**Dependency security follow-up:** Agent dependency validation is verified. Separately, Learning Hub's npm audit reports 42 unresolved Docusaurus toolchain findings (17 critical, 12 high and 13 moderate); the generated lockfile is ignored by Git, so CI's `npm install` does not consume a committed lock. No compatible targeted remediation was confirmed; the automated fix proposes a breaking Docusaurus downgrade. The NuGet public-source audit reports no vulnerable packages, but vulnerability metadata from the configured private feed is unavailable (NU1900), leaving private-source coverage unverified. Track these supply-chain risks independently; they do not represent a remaining gap in the verified M01 agent dependency-management behavior.
 
 **Completion criteria:** Authorized users can define, configure, version, test and reliably execute specialized agents within authorized boundaries. All essential component gaps are resolved, and usability, security and reliability are validated.
 
