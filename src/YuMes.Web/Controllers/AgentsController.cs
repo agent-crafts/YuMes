@@ -292,8 +292,8 @@ public sealed class AgentsController(ISender sender) : Controller
             {
                 id = item.Id,
                 versionId = item.ProjectAgentVersionId,
-                versionNumber = result.Versions?.GetValueOrDefault(item.ProjectAgentVersionId)?.Number,
-                model = result.Versions?.GetValueOrDefault(item.ProjectAgentVersionId)?.Model,
+                versionNumber = item.Version?.Number,
+                model = item.Version?.Model,
                 messageCount = item.MessageCount,
                 createdAtUtc = item.CreatedAtUtc,
                 firstMessagePreview = item.FirstMessagePreview
@@ -385,6 +385,7 @@ public sealed class AgentsController(ISender sender) : Controller
                 model = result.Conversation.NewerVersion.Model
             },
             hasOlderMessages = result.Conversation.HasOlderMessages,
+            olderMessagesBeforeSequence = result.Conversation.OlderMessagesBeforeSequence,
             messages = result.Conversation.Messages.Select(message => new
             {
                 sequence = message.Sequence,

@@ -18,8 +18,7 @@ public sealed record ListConversationsQuery(
 
 public sealed record ListConversationsResult(
     ConversationStatus Status,
-    IReadOnlyList<ConversationSummary> Items,
-    IReadOnlyDictionary<Guid, ConversationVersionInfo>? Versions = null);
+    IReadOnlyList<PlaygroundConversationSummary> Items);
 
 public sealed class ListConversationsHandler(
     IConversationRepository conversations,
@@ -49,11 +48,30 @@ public sealed class ListConversationsHandler(
             query.Take,
             token);
 
-        // Pinned version numbers come from the same authorized assignment, so they never reveal other agents.
-        var versions = scope.Assignment.Versions.ToDictionary(
-            v => v.Id,
-            v => new ConversationVersionInfo(v.VersionNumber, v.HasConfiguredModel ? v.Model : string.Empty));
+        var versions = scope.Assignment.Versions.ToDictionary(version => version.Id);
+        var itemsWithVersions = items.Select(item =>
+        {
+            var version = versions.GetValueOrDefault(item.ProjectAgentVersionId);
+            return new PlaygroundConversationSummary(
+                item.Id,
+                item.ProjectAgentVersionId,
+                item.MessageCount,
+                item.CreatedAtUtc,
+                item.FirstMessagePreview,
+                version is null
+                    ? null
+                    : new ConversationVersionInfo(version.VersionNumber,
+                        version.HasConfiguredModel ? version.Model : string.Empty));
+        }).ToArray();
 
-        return new ListConversationsResult(ConversationStatus.Succeeded, items, versions);
+        return new ListConversationsResult(ConversationStatus.Succeeded, itemsWithVersions);
     }
 }
+
+public sealed record PlaygroundConversationSummary(
+    Guid Id,
+    Guid ProjectAgentVersionId,
+    int MessageCount,
+    DateTimeOffset CreatedAtUtc,
+    string? FirstMessagePreview,
+    ConversationVersionInfo? Version);

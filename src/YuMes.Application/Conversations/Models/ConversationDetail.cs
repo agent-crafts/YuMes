@@ -11,7 +11,8 @@ public sealed record ConversationDetail(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
     IReadOnlyList<ConversationMessageDetail> Messages,
-    bool HasOlderMessages = false);
+    bool HasOlderMessages = false,
+    int? OlderMessagesBeforeSequence = null);
 
 public sealed record ConversationMessageDetail(
     int Sequence,

@@ -58,7 +58,8 @@ public sealed class GetConversationHandler(
             conversation.CreatedAtUtc,
             conversation.UpdatedAtUtc,
             messages,
-            hasOlder);
+            hasOlder,
+            hasOlder ? messages[0].Sequence : null);
 
         return new GetConversationResult(ConversationStatus.Succeeded, detail);
     }
