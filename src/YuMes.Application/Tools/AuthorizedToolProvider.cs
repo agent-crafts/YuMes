@@ -77,6 +77,19 @@ public sealed class AuthorizedToolProvider(
             return null;
         }
 
+        if (!Uri.TryCreate(entry.Endpoint, UriKind.Absolute, out var endpoint))
+            throw new InvalidOperationException("MCP endpoint is malformed.");
+
+        McpConnectionOptions connection;
+        try
+        {
+            connection = new McpConnectionOptions(endpoint);
+        }
+        catch (ArgumentException)
+        {
+            throw new InvalidOperationException("MCP endpoint violates connection security requirements.");
+        }
+
         if (string.IsNullOrWhiteSpace(entry.RemoteName))
         {
             reason = "MCP remote tool name is missing.";
@@ -103,25 +116,16 @@ public sealed class AuthorizedToolProvider(
             ? null
             : serverId.ToString("D");
 
-        if (!Uri.TryCreate(entry.Endpoint, UriKind.Absolute, out var endpoint))
+        if (credentialReference is not null)
         {
-            reason = "MCP endpoint is malformed.";
-            return null;
+            connection = new McpConnectionOptions(endpoint, credentialReference);
         }
 
-        try
-        {
-            return new McpToolDefinition(
-                entry.Name,
-                entry.RemoteName,
-                entry.Description,
-                new McpConnectionOptions(endpoint, credentialReference));
-        }
-        catch (ArgumentException)
-        {
-            reason = "MCP endpoint violates connection security requirements.";
-            return null;
-        }
+        return new McpToolDefinition(
+            entry.Name,
+            entry.RemoteName,
+            entry.Description,
+            connection);
     }
 
     private async Task<bool> AuthorizeAsync(

@@ -124,10 +124,14 @@ public sealed class AuthorizedToolProviderTests
     }
 
     [Theory]
-    [InlineData("not a URL")]
-    [InlineData("https://mcp.example.test:8443/private?token=must-not-be-logged")]
-    [InlineData("https://localhost/private?token=must-not-be-logged")]
-    public async Task Warns_for_malformed_or_disallowed_mcp_endpoints_without_logging_them(string endpoint)
+    [InlineData("not a URL", "MCP endpoint is malformed.")]
+    [InlineData(
+        "https://mcp.example.test:8443/private?token=must-not-be-logged",
+        "MCP endpoint violates connection security requirements.")]
+    [InlineData(
+        "https://localhost/private?token=must-not-be-logged",
+        "MCP endpoint violates connection security requirements.")]
+    public async Task Throws_sanitized_errors_for_malformed_or_disallowed_mcp_endpoints(string endpoint, string message)
     {
         var logger = new RecordingLogger();
         var provider = CreateProvider(
@@ -145,12 +149,13 @@ public sealed class AuthorizedToolProviderTests
             [],
             logger);
 
-        Assert.Empty(await provider.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), default));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => provider.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), default));
 
-        var warning = Assert.Single(logger.Entries);
-        Assert.Contains("MCP endpoint", warning.Message);
-        Assert.DoesNotContain(endpoint, warning.Message);
-        Assert.DoesNotContain("Sensitive tool description.", warning.Message);
+        Assert.Equal(message, error.Message);
+        Assert.DoesNotContain(endpoint, error.Message);
+        Assert.DoesNotContain("Sensitive tool description.", error.Message);
+        Assert.Empty(logger.Entries);
     }
 
     [Fact]
