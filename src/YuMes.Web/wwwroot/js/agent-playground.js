@@ -378,23 +378,9 @@
                     picker.value = conversationId || '';
                 }
             });
-            // Reopening the modal resumes the most recent conversation; with none, a fresh chat starts lazily.
-            // Sending, resetting and switching stay locked until the initial load has settled.
-            const initial = new AbortController();
-            setLoading(initial);
-            (async () => {
-                try {
-                    const items = await refreshConversations(null);
-                    if (initial.signal.aborted || !items?.length) return;
-                    setLoading(null);
-                    if (await openConversation(items[0].id)) picker.value = items[0].id;
-                    status.textContent = idleStatus;
-                } catch {
-                    if (!initial.signal.aborted) status.textContent = 'Unable to open the latest conversation.';
-                } finally {
-                    if (loadingConversation === initial) setLoading(null);
-                }
-            })();
+            // Reopening the modal lists conversation summaries only. "New conversation" stays selected until the
+            // user explicitly picks a saved one; only then are its messages fetched (see the 'change' handler above).
+            refreshConversations(null);
         }
 
         upgradeButton?.addEventListener('click', async () => {
