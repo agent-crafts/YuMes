@@ -16,7 +16,7 @@ public sealed record RunAgentPlaygroundCommand(
     IReadOnlyList<AgentConversationTurn> History,
     Guid? ConversationVersion,
     Guid? SelectedVersionId = null,
-    bool AllowDraft = false) : ICommand<PlaygroundResult>;
+    Guid? ExpectedProjectId = null) : ICommand<PlaygroundResult>;
 
 public sealed record PlaygroundResult(
     PlaygroundResultStatus Status,
@@ -38,6 +38,17 @@ public sealed class RunAgentPlaygroundHandler(
     {
         var (id, prompt, history, conversationVersion, selectedVersionId, _) = command;
 
+        if (command.ExpectedProjectId is not Guid projectId ||
+            !await projectAccess.CanManageCurrentProjectAsync(projectId, token))
+        {
+            return new(PlaygroundResultStatus.ProjectChanged);
+        }
+
+        if (selectedVersionId is null)
+        {
+            return new(PlaygroundResultStatus.DraftRequired);
+        }
+
         if (string.IsNullOrWhiteSpace(prompt) || prompt.Length > PlaygroundHistoryLimits.MaxPromptLength)
         {
             return new(PlaygroundResultStatus.InvalidInput);
@@ -52,14 +63,6 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.InvalidInput);
         }
 
-        // This stateless, client-history endpoint exists only for draft testing. Published agents must run through
-        // RunConversationTurnCommand, which owns the history on the server, so a request without an explicitly
-        // selected draft version is rejected before anything is loaded or executed.
-        if (selectedVersionId is null)
-        {
-            return new(PlaygroundResultStatus.InvalidInput);
-        }
-
         var agent = await agents.GetByIdAsync(id, token);
 
         if (agent is null)
@@ -67,13 +70,8 @@ public sealed class RunAgentPlaygroundHandler(
             return new(PlaygroundResultStatus.NotFound);
         }
 
-        if (context.ProjectId is not Guid projectId || context.UserId is not Guid userId
+        if (context.UserId is not Guid userId
             || !await projectAgents.IsEnabledForUserAsync(projectId, agent.Id, userId, token))
-        {
-            return new(PlaygroundResultStatus.Unavailable);
-        }
-
-        if (!await projectAccess.CanManageCurrentProjectAsync(projectId, token))
         {
             return new(PlaygroundResultStatus.Unavailable);
         }

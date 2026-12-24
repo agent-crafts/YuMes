@@ -37,7 +37,7 @@ public class RunAgentPlaygroundTests
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
         var result = await handler.Handle(
-            new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null, draft.Id, AllowDraft: true), default);
+            new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null, draft.Id, context.ProjectId), default);
 
         Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
         var request = Assert.IsType<AgentRunRequest>(runtime.Request);
@@ -73,7 +73,7 @@ public class RunAgentPlaygroundTests
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
         var result = await handler.Handle(
-            new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, AllowDraft: true),
+            new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, context.ProjectId),
             default);
 
         Assert.Equal(PlaygroundResultStatus.Completed, result.Status);
@@ -82,8 +82,12 @@ public class RunAgentPlaygroundTests
         Assert.Equal(AgentVersionStatus.Active, active.Status);
     }
 
-    [Fact]
-    public async Task Draft_cannot_run_without_project_management_authorization()
+    [Theory]
+    [InlineData("unauthorized")]
+    [InlineData("inactive")]
+    [InlineData("missing")]
+    [InlineData("changed")]
+    public async Task Invalid_project_scope_is_rejected_before_agent_lookup(string failure)
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Active instructions", "active-model", 0.2m));
@@ -95,17 +99,32 @@ public class RunAgentPlaygroundTests
                 ? Task.FromResult(false)
                 : Task.FromResult<Project?>(context.Project));
         var runtime = new CapturingRuntime();
-        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+        var handler = new RunAgentPlaygroundHandler(null!, runtime,
             new AuthorizedToolProvider(Catalog(agent.Id), []), context, assignments, users, projects,
             new ProjectManagementAccess(context, projects, users));
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.2m);
-        context.User = User.CreateMember("member", "member@example.com");
+        if (failure == "unauthorized")
+        {
+            context.User = User.CreateMember("member", "member@example.com");
+        }
+        else if (failure == "inactive")
+        {
+            context.User = User.CreateMember("inactive", "inactive@example.com");
+            context.User.Deactivate();
+        }
+
+        var expectedProjectId = failure switch
+        {
+            "missing" => null,
+            "changed" => Guid.NewGuid(),
+            _ => context.ProjectId
+        };
         var result = await handler.Handle(
-            new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, AllowDraft: true),
+            new RunAgentPlaygroundCommand(agent.Id, "Test draft", [], null, draft.Id, expectedProjectId),
             default);
 
-        Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
+        Assert.Equal(PlaygroundResultStatus.ProjectChanged, result.Status);
         Assert.Null(runtime.Request);
     }
 
@@ -129,7 +148,7 @@ public class RunAgentPlaygroundTests
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
         var result = await handler.Handle(
-            new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null, draft.Id, AllowDraft: true), default);
+            new RunAgentPlaygroundCommand(agent.Id, "Plan a feature", [], null, draft.Id, context.ProjectId), default);
 
         Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
         Assert.Null(runtime.Request);
@@ -162,12 +181,13 @@ public class RunAgentPlaygroundTests
 
         // No selected draft: rejected even with an empty history, the first message included.
         var noDraft = await handler.Handle(new RunAgentPlaygroundCommand(
-            agent.Id, "First message", history, withVersionHint ? published.Id : null, AllowDraft: true), default);
+            agent.Id, "First message", history, withVersionHint ? published.Id : null,
+            ExpectedProjectId: context.ProjectId), default);
         // The active published version cannot be smuggled in as the "selected" version.
         var selectedPublished = await handler.Handle(new RunAgentPlaygroundCommand(
-            agent.Id, "First message", history, null, published.Id, AllowDraft: true), default);
+            agent.Id, "First message", history, null, published.Id, context.ProjectId), default);
 
-        Assert.Equal(PlaygroundResultStatus.InvalidInput, noDraft.Status);
+        Assert.Equal(PlaygroundResultStatus.DraftRequired, noDraft.Status);
         Assert.Equal(PlaygroundResultStatus.Unavailable, selectedPublished.Status);
         Assert.Null(runtime.Request);
     }
@@ -194,9 +214,9 @@ public class RunAgentPlaygroundTests
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
 
         var result = await handler.Handle(
-            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, AllowDraft: true), default);
+            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, context.ProjectId), default);
 
-        Assert.Equal(PlaygroundResultStatus.Unavailable, result.Status);
+        Assert.Equal(PlaygroundResultStatus.ProjectChanged, result.Status);
         Assert.Null(runtime.Request);
     }
 
@@ -221,9 +241,9 @@ public class RunAgentPlaygroundTests
         var turns = new[] { new AgentConversationTurn("Previous question", "Previous answer") };
 
         var stale = await handler.Handle(new RunAgentPlaygroundCommand(
-            agent.Id, "Continue", turns, Guid.NewGuid(), draft.Id, AllowDraft: true), default);
+            agent.Id, "Continue", turns, Guid.NewGuid(), draft.Id, context.ProjectId), default);
         var accepted = await handler.Handle(new RunAgentPlaygroundCommand(
-            agent.Id, "Continue", turns, draft.Id, draft.Id, AllowDraft: true), default);
+            agent.Id, "Continue", turns, draft.Id, draft.Id, context.ProjectId), default);
 
         Assert.Equal(PlaygroundResultStatus.VersionChanged, stale.Status);
         Assert.Equal(PlaygroundResultStatus.Completed, accepted.Status);
@@ -266,7 +286,7 @@ public class RunAgentPlaygroundTests
 
         var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
         var result = await handler.Handle(
-            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, AllowDraft: true), default);
+            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, context.ProjectId), default);
 
         if (!assigned)
         {

@@ -14,7 +14,6 @@ using YuMes.Application.Conversations.Queries;
 using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
-using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Application.ProjectTools.Commands;
 using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Entities;
@@ -42,18 +41,6 @@ public sealed class AgentsController(ISender sender) : Controller
     private async Task<Project?> GetVersionProjectAsync(bool projectVersions, CancellationToken token)
     {
         return RequiresProjectVersions(projectVersions) ? await GetScopeAsync(token) : null;
-    }
-
-    private async Task<AgentDetails?> GetProfileScopeAsync(Guid id, CancellationToken token)
-    {
-        var project = await GetScopeAsync(token);
-
-        if (project is not null)
-        {
-            return await sender.Send(new GetProjectAgentVersionsQuery(project.Id, id), token);
-        }
-
-        return IsOwner ? await sender.Send(new GetAgentQuery(id, CatalogOnly: true), token) : null;
     }
 
     [HttpGet]
@@ -204,14 +191,9 @@ public sealed class AgentsController(ISender sender) : Controller
     {
         Response.Headers.CacheControl = "no-store";
 
-        if (await GetScopeAsync(token) is null)
-        {
-            return NotFound();
-        }
+        var selection = await sender.Send(new GetAgentPlaygroundQuery(id), token);
 
-        var agent = await GetProfileScopeAsync(id, token);
-
-        return agent is null ? NotFound() : PartialView("_AgentPlayground", agent);
+        return selection.Agent is null ? NotFound() : PartialView("_AgentPlayground", selection.Agent);
     }
 
     [HttpGet("{id:guid}/versions/{versionId:guid}/playground")]
@@ -219,32 +201,14 @@ public sealed class AgentsController(ISender sender) : Controller
     {
         Response.Headers.CacheControl = "no-store";
 
-        if (await GetScopeAsync(token) is null)
+        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, versionId), token);
+        if (selection.Status != AgentSelectionStatus.Found)
         {
-            return NotFound();
+            return SelectionFailure(selection.Status);
         }
 
-        var agent = await GetProfileScopeAsync(id, token);
-
-        if (agent is null)
-        {
-            return NotFound();
-        }
-
-        var version = agent.Versions.SingleOrDefault(item => item.Id == versionId);
-
-        if (version is null)
-        {
-            return NotFound();
-        }
-
-        if (version.Status != AgentVersionStatus.Draft)
-        {
-            return Conflict();
-        }
-
-        ViewData["PlaygroundVersionId"] = version.Id;
-        return PartialView("_AgentPlayground", agent);
+        ViewData["PlaygroundVersionId"] = versionId;
+        return PartialView("_AgentPlayground", selection.Agent);
     }
 
     [HttpPost("{id:guid}/playground")]
@@ -260,24 +224,14 @@ public sealed class AgentsController(ISender sender) : Controller
             return BadRequest(new { error = "Invalid request." });
         }
 
-        var project = await GetScopeAsync(token);
-
-        if (project is null || project.Id != projectId)
-        {
-            return Conflict(new { error = "The selected project changed. Reopen Playground and start a new chat." });
-        }
-
-        if (selectedVersionId is null)
-        {
-            return BadRequest(new { error = "Published agents run through saved conversations. Reopen Playground." });
-        }
-
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
 
         try
         {
-            var result = await sender.Send(new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, IsOwner), timeout.Token);
+            var result = await sender.Send(
+                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, projectId),
+                timeout.Token);
 
             return result.Status switch
             {
@@ -285,6 +239,8 @@ public sealed class AgentsController(ISender sender) : Controller
                 PlaygroundResultStatus.NotFound => NotFound(new { error = "Agent not found." }),
                 PlaygroundResultStatus.Unavailable => Conflict(new { error = "The agent must be enabled in the selected project and have a configured active version or selected draft." }),
                 PlaygroundResultStatus.VersionChanged => Conflict(new { error = "The selected version changed. Start a new chat." }),
+                PlaygroundResultStatus.ProjectChanged => Conflict(new { error = "The selected project changed. Reopen Playground and start a new chat." }),
+                PlaygroundResultStatus.DraftRequired => BadRequest(new { error = "Published agents run through saved conversations. Reopen Playground." }),
                 _ => BadRequest(new { error = "Invalid prompt or conversation history. Start a new chat if the history limit was reached." })
             };
         }

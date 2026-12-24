@@ -1,7 +1,9 @@
 using Mediator;
+using YuMes.Application.Agents.Enums;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.Agents.Helpers;
 using YuMes.Application.Projects.Helpers;
+using YuMes.Application.ProjectAgents.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
@@ -11,6 +13,41 @@ namespace YuMes.Application.Tests.Agents;
 
 public sealed class GetAgentProfileTests
 {
+    [Theory]
+    [InlineData(true, true, false, "none", AgentSelectionStatus.Found)]
+    [InlineData(true, true, false, "draft", AgentSelectionStatus.Found)]
+    [InlineData(true, true, false, "active", AgentSelectionStatus.InvalidTransition)]
+    [InlineData(true, true, false, "foreign", AgentSelectionStatus.NotFound)]
+    [InlineData(true, true, false, "missing-agent", AgentSelectionStatus.NotFound)]
+    [InlineData(false, true, false, "draft", AgentSelectionStatus.NotFound)]
+    [InlineData(true, false, false, "draft", AgentSelectionStatus.NotFound)]
+    [InlineData(true, true, true, "draft", AgentSelectionStatus.NotFound)]
+    public async Task Playground_selection_requires_manageable_project_and_project_owned_draft(
+        bool manager, bool selected, bool inactive, string selection, AgentSelectionStatus expected)
+    {
+        var fixture = new Fixture(owner: false, selected, manager, inactive);
+        Guid? versionId = selection switch
+        {
+            "draft" => fixture.DraftId,
+            "active" => fixture.ActiveId,
+            "foreign" => fixture.Agent.AddDraft("Catalog draft", "catalog", 0.2m).Id,
+            _ => null
+        };
+        var agentId = selection == "missing-agent" ? Guid.NewGuid() : fixture.Agent.Id;
+
+        var result = await fixture.PlaygroundHandler.Handle(new(agentId, versionId), default);
+
+        Assert.Equal(expected, result.Status);
+        if (expected == AgentSelectionStatus.Found)
+        {
+            Assert.Equal(fixture.Context.ProjectId, result.Agent!.ProjectId);
+        }
+        else
+        {
+            Assert.Null(result.Agent);
+        }
+    }
+
     [Theory]
     [InlineData(true, true, false, false, false, false, "catalog")]
     [InlineData(true, true, true, false, false, false, "project")]
@@ -89,6 +126,9 @@ public sealed class GetAgentProfileTests
         public Context Context { get; }
         public GetAgentProfileHandler Handler { get; }
         public GetAgentVersionScopeHandler VersionHandler { get; }
+        public GetAgentPlaygroundHandler PlaygroundHandler { get; }
+        public Guid DraftId { get; }
+        public Guid ActiveId { get; }
         public int ProjectReads { get; private set; }
         public int ToolReads { get; private set; }
 
@@ -107,7 +147,10 @@ public sealed class GetAgentProfileTests
             Agent.Activate(published);
             var assignment = ProjectAgent.Create(project.Id, Agent.Id);
             assignment.InitializeVersion(published);
-            assignment.Activate(assignment.AddDraft("Project instructions", "project", 0.2m));
+            var active = assignment.AddDraft("Project instructions", "project", 0.2m);
+            assignment.Activate(active);
+            ActiveId = active.Id;
+            DraftId = assignment.AddDraft("Draft instructions", "project", 0.2m).Id;
             assignment.Enable();
             var users = TestProxy<IUserRepository>.Create((_, _) => Task.FromResult<User?>(user));
             var projects = TestProxy<IProjectRepository>.Create((method, _) =>
@@ -132,10 +175,14 @@ public sealed class GetAgentProfileTests
                 Task.FromResult<ProjectAgent?>(assignment));
             var disciplines = TestProxy<IDisciplineRepository>.Create((_, _) =>
                 Task.FromResult<Discipline?>(null));
+            var access = new ProjectManagementAccess(Context, projects, users);
+            var projectVersions = new GetProjectAgentVersionsHandler(assignments, agents, access, Context, disciplines);
             var sender = TestProxy<ISender>.Create((method, args) =>
             {
                 switch (args![0])
                 {
+                    case GetProjectAgentVersionsQuery query:
+                        return projectVersions.Handle(query, (CancellationToken)args[1]!);
                     case GetAgentQuery { CatalogOnly: true }:
                         return ValueTask.FromResult<AgentDetails?>(new AgentDetails(
                             Agent.Id, Agent.Name, null, AgentStatus.Disabled, Agent.CreatedAtUtc, null, [],
@@ -152,9 +199,9 @@ public sealed class GetAgentProfileTests
                         throw new NotSupportedException(method.Name);
                 }
             });
-            var access = new ProjectManagementAccess(Context, projects, users);
             Handler = new(Context, users, access, agents, assignments, disciplines, sender);
             VersionHandler = new(new AgentVersionScopeAccess(Context, users, access), agents, assignments, disciplines, sender);
+            PlaygroundHandler = new(Context, sender);
         }
     }
 }

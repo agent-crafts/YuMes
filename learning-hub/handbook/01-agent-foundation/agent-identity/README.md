@@ -364,7 +364,7 @@ Where do these responsibilities meet in the application?
 
 ![The YuMes Web controller dispatches an AgentId to the Application handler. The handler loads the Agent and active version, verifies caller and project availability, resolves authorized tools and passes execution configuration to the reusable SDK. The SDK creates an execution-time agent and returns a result; the handler returns the active version ID with the result.](images/catalog-to-runtime.svg)
 
-The [AgentsController](../../../../src/YuMes.Web/Controllers/AgentsController.cs) sends a Playground command through Mediator. The [handler](../../../../src/YuMes.Application/Agents/Commands/RunAgentPlaygroundCommand.cs) retrieves the catalog agent by ID, selects its active version and rejects the request if the caller, project, availability or version checks fail.
+The [AgentsController](../../../../src/YuMes.Web/Controllers/AgentsController.cs) dispatches Playground selection and execution through Mediator. The [selection query](../../../../src/YuMes.Application/Agents/Queries/GetAgentPlaygroundQuery.cs) requires a manageable current project and checks that any selected test version is a draft in that project. The [execution handler](../../../../src/YuMes.Application/Agents/Commands/RunAgentPlaygroundCommand.cs) revalidates the submitted project and runs only an explicitly selected project draft. Published versions run through saved conversations.
 
 The handler then resolves authorized tools and builds an execution request. This is the relevant excerpt from the existing source:
 
