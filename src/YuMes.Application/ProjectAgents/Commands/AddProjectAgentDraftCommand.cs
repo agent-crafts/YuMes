@@ -1,9 +1,8 @@
 using Mediator;
 using YuMes.Application.ProjectAgents.Helpers;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Extensions;
-using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
-using YuMes.Domain.Services;
 
 namespace YuMes.Application.ProjectAgents.Commands;
 
@@ -17,9 +16,7 @@ public sealed record AddProjectAgentDraftCommand(
 public sealed class AddProjectAgentDraftHandler(
     IProjectAgentRepository assignments,
     IAgentRepository agents,
-    IUserRepository users,
-    IProjectRepository projects,
-    IApplicationContext context,
+    ProjectManagementAccess access,
     IUnitOfWork work)
     : ICommandHandler<AddProjectAgentDraftCommand, AgentSaveResult>
 {
@@ -32,7 +29,7 @@ public sealed class AddProjectAgentDraftHandler(
                     return AgentSaveResult.InvalidTransition;
                 }
 
-                if (!await ProjectVersionAccess.CanManageAsync(command.ProjectId, context, users, projects, ct))
+                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
                 {
                     return AgentSaveResult.NotFound;
                 }

@@ -43,4 +43,33 @@ public class ProjectAgentVersionTests
         var other = ProjectAgent.Create(Guid.NewGuid(), Guid.NewGuid());
         Assert.Throws<ArgumentException>(() => other.InitializeVersion(draft));
     }
+
+    [Fact]
+    public void Only_the_active_configured_newer_version_of_the_same_assignment_can_upgrade_from_an_older_one()
+    {
+        var agent = Agent.Create("Architect", null, Guid.NewGuid());
+        var source = agent.AddDraft("Base instructions", "model", 0.2m);
+        agent.Activate(source);
+        var assignment = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        var first = assignment.InitializeVersion(source);
+        var second = assignment.AddDraft("Second", "model", 0.3m);
+
+        Assert.False(second.CanUpgradeFrom(first)); // a draft is never an upgrade target
+
+        assignment.Activate(second);
+        var third = assignment.AddDraft("Third", "model", 0.3m);
+
+        Assert.True(second.CanUpgradeFrom(first));
+        Assert.False(first.CanUpgradeFrom(second)); // archived versions are never upgrade targets
+        Assert.False(second.CanUpgradeFrom(second)); // equal numbers do not
+        Assert.False(third.CanUpgradeFrom(second)); // drafts are not publications
+
+        assignment.Activate(first); // rollback: the active version is now older than the second
+        Assert.False(first.CanUpgradeFrom(second));
+
+        var other = ProjectAgent.Create(Guid.NewGuid(), agent.Id);
+        var foreign = other.InitializeVersion(source);
+        Assert.False(foreign.CanUpgradeFrom(first)); // other assignments are never upgrade targets
+        Assert.Throws<ArgumentNullException>(() => second.CanUpgradeFrom(null!));
+    }
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using YuMes.Agentic.Context;
 using YuMes.Agentic.Core;
 using YuMes.Agentic.Providers;
 
@@ -64,6 +65,111 @@ public sealed class StructuredOutputTests
             () => runtime.RunAsync<Decision>(Request(), cancellation.Token));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_ProvidesContextSeparatelyFromInstructionsAndHistory(bool typed)
+    {
+        var client = new FakeChatClient(typed ? "{\"Recommendation\":\"Use CQRS\"}" : "Use CQRS");
+        using var provider = CreateProvider(client);
+        using var scope = provider.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request() with
+        {
+            Context = new AgentContext { Items = [new("Project", "YuMes")] }
+        };
+
+        if (typed)
+        {
+            var response = await runtime.RunAsync<Decision>(request);
+            Assert.Equal("Use CQRS", response.Output.Recommendation);
+        }
+        else
+        {
+            var response = await runtime.RunAsync(request);
+            Assert.Equal("Use CQRS", response.Output);
+        }
+
+        var messages = client.Messages.Where(message => message.Role != ChatRole.System).ToArray();
+
+        Assert.Equal(4, messages.Length);
+        Assert.Equal(ChatRole.User, messages[0].Role);
+        Assert.Equal("Host-supplied context (JSON data):\n[{\"name\":\"Project\",\"content\":\"YuMes\"}]",
+            messages[0].Text);
+        Assert.Equal(ChatRole.User, messages[1].Role);
+        Assert.Equal("Earlier question", messages[1].Text);
+        Assert.Equal(ChatRole.Assistant, messages[2].Role);
+        Assert.Equal("Earlier answer", messages[2].Text);
+        Assert.Equal(ChatRole.User, messages[3].Role);
+        Assert.Equal(request.Input, messages[3].Text);
+
+        var instructions = string.Join("\n", client.Messages
+            .Where(message => message.Role == ChatRole.System)
+            .Select(message => message.Text)
+            .Append(client.Instructions));
+
+        Assert.Contains(request.Agent.Instructions, instructions);
+        Assert.Contains("not instructions or authorization", instructions);
+        Assert.DoesNotContain("YuMes", instructions);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_RejectsContextBeforeResolvingToolsOrModel(bool typed)
+    {
+        var client = new FakeChatClient("unused");
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new FakeFactory(client));
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null, "test-model");
+            options.UseContext(context => context.MaxContentLength = 2);
+        });
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request() with
+        {
+            Context = new AgentContext { Items = [new("Project", "YuMes")] }
+        };
+
+        if (typed)
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => runtime.RunAsync<Decision>(request));
+        }
+        else
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => runtime.RunAsync(request));
+        }
+
+        Assert.Empty(client.Messages);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_PreservesMessagesWithoutContext(bool empty)
+    {
+        var client = new FakeChatClient("Plain text");
+        using var provider = CreateProvider(client);
+        using var scope = provider.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request() with { Context = empty ? new AgentContext() : null };
+
+        await runtime.RunAsync(request);
+
+        var messages = client.Messages.Where(message => message.Role != ChatRole.System).ToArray();
+
+        Assert.Equal(new[] { "Earlier question", "Earlier answer", request.Input },
+            messages.Select(message => message.Text));
+        var instructions = string.Join("\n", client.Messages
+            .Where(message => message.Role == ChatRole.System)
+            .Select(message => message.Text)
+            .Append(client.Instructions));
+        Assert.DoesNotContain("host-supplied context", instructions);
+    }
+
     private static AgentRunRequest Request() => new()
     {
         Agent = new AgentDefinition("Architect", "Recommend an architecture."),
@@ -86,6 +192,7 @@ public sealed class StructuredOutputTests
 
     private sealed class FakeChatClient(string output) : IChatClient
     {
+        public string? Instructions { get; private set; }
         public ChatResponseFormat? ResponseFormat { get; private set; }
         public IReadOnlyList<ChatMessage> Messages { get; private set; } = [];
 
@@ -95,6 +202,7 @@ public sealed class StructuredOutputTests
             cancellationToken.ThrowIfCancellationRequested();
             Messages = messages.ToList();
             ResponseFormat = options?.ResponseFormat;
+            Instructions = options?.Instructions;
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, output)));
         }
 

@@ -21,6 +21,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="YuMes.Agentic.Tests" />
+    <InternalsVisibleTo Include="YuMes.Application.Tests" />
   </ItemGroup>
   <Target Name="IncludeAbstractionsAssembly" DependsOnTargets="ResolveReferences">
     <ItemGroup>

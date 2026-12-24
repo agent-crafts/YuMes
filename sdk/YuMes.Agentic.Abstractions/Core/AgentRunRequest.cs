@@ -1,3 +1,4 @@
+using YuMes.Agentic.Context;
 using YuMes.Agentic.Tools;
 
 namespace YuMes.Agentic.Core;
@@ -13,6 +14,9 @@ public sealed record AgentRunRequest
 
     /// <summary>Optional previous conversation turns in chronological order.</summary>
     public IReadOnlyList<AgentConversationTurn>? History { get; init; }
+
+    /// <summary>Optional host-supplied contextual data for this run.</summary>
+    public AgentContext? Context { get; init; }
 
     /// <summary>Optional capabilities available for this run.</summary>
     public IReadOnlyList<ToolDefinition>? Tools { get; init; }

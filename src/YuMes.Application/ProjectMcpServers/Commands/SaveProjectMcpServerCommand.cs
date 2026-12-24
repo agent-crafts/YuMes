@@ -1,6 +1,6 @@
 using Mediator;
-using YuMes.Application.ProjectMcpServers.Helpers;
 using YuMes.Application.ProjectMcpServers.Models;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
 
@@ -8,12 +8,12 @@ namespace YuMes.Application.ProjectMcpServers.Commands;
 
 public sealed record SaveProjectMcpServerCommand(Guid ProjectId, Guid ServerId, bool IsOwner, bool Enabled, string? Settings, bool IsValid) : ICommand<ProjectMcpOperationResult>;
 
-public sealed class SaveProjectMcpServerHandler(ProjectMcpAccess access, IProjectMcpServerRepository integrations, IUnitOfWork work)
+public sealed class SaveProjectMcpServerHandler(ProjectManagementAccess access, IProjectMcpServerRepository integrations, IUnitOfWork work)
     : ICommandHandler<SaveProjectMcpServerCommand, ProjectMcpOperationResult>
 {
     public async ValueTask<ProjectMcpOperationResult> Handle(SaveProjectMcpServerCommand command, CancellationToken token)
     {
-        if (await access.GetAsync(command.ProjectId, command.IsOwner, token) is null ||
+        if (await access.GetAsync(command.ProjectId, token) is null ||
             await integrations.GetAsync(command.ProjectId, command.ServerId, token) is null)
             return ProjectMcpOperationResult.Missing();
         var invalid = new ProjectMcpOperationResult(false, "Enter a JSON object with unique names and string values within the size limit.");

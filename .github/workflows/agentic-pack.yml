@@ -70,6 +70,7 @@ jobs:
           cat > Program.cs <<'CS'
           using Microsoft.Extensions.DependencyInjection;
           using YuMes.Agentic;
+          using YuMes.Agentic.Context;
           using YuMes.Agentic.Core;
           using YuMes.Agentic.Mcp;
           using YuMes.Agentic.Mcp.Authentication;
@@ -85,16 +86,18 @@ jobs:
           _ = scope.ServiceProvider.GetRequiredService<IToolSchemaProvider<FunctionDefinition>>();
           _ = scope.ServiceProvider.GetRequiredService<IToolMiddleware>();
           _ = typeof(IMcpCredentialProvider);
+          services.AddAgenticAI().UseContext(context => context.MaxItems = 64);
+          _ = new AgentContext { Items = [new ContextItem("Project", "Smoke test")] };
           var expectedContractNamespaces = new[]
           {
-              "YuMes.Agentic.Core", "YuMes.Agentic.Tools", "YuMes.Agentic.Mcp",
+              "YuMes.Agentic.Context", "YuMes.Agentic.Core", "YuMes.Agentic.Tools", "YuMes.Agentic.Mcp",
               "YuMes.Agentic.Mcp.Authentication", "YuMes.Agentic.Middleware"
           };
           var actualContractNamespaces = typeof(IAgentRunner).Assembly.GetExportedTypes()
               .Select(t => t.Namespace ?? "").Distinct().Order().ToArray();
           if (!actualContractNamespaces.SequenceEqual(expectedContractNamespaces.Order()))
               throw new InvalidOperationException("Unexpected contract namespaces: " + string.Join(", ", actualContractNamespaces));
-          var expected = new[] { "AgentOptions", "DependencyInjection", "MiddlewareExtensions", "ToolInvocationBudgetExtensions", "ToolInvocationBudgetOptions", "OpenAIExtensions" };
+          var expected = new[] { "AgentOptions", "ContextOptions", "ContextExtensions", "DependencyInjection", "MiddlewareExtensions", "ToolInvocationBudgetExtensions", "ToolInvocationBudgetOptions", "OpenAIExtensions" };
           var actual = typeof(AgentOptions).Assembly.GetExportedTypes().Select(t => t.Name).Order().ToArray();
           if (!actual.SequenceEqual(expected.Order()))
               throw new InvalidOperationException("Unexpected runtime public API: " + string.Join(", ", actual));

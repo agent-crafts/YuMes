@@ -46,7 +46,11 @@ See [getting started](getting-started.md) for usage.
 
 ## Structured output
 
-`RunAsync<T>` uses MAF's native generic execution and maps its Result to `AgentRunResponse<T>.Output`. Both overloads share validation, history, tool resolution, middleware, cancellation and cleanup. A compatible model is required; failures propagate without manual text fallback. Consumers remain responsible for business validation.
+`RunAsync<T>` uses MAF's native generic execution and maps its Result to `AgentRunResponse<T>.Output`. Both overloads share validation, history, tool resolution, middleware, cancellation and cleanup. A compatible model is required; there is no manual text fallback. Consumers remain responsible for business validation.
+
+The runtime sends a schema generated from `T` and deserializes with System.Text.Json; it does not re-validate the response against the schema. Only the C# `required` modifier is enforced locally. Nullable annotations, default values, unknown properties and semantic rules are not validated (see the table in [getting started](getting-started.md#structured-output)).
+
+Failure classification is scoped to one boundary. MAF's `RunAsync<T>` performs the model call, tools and middleware; reading the finished response's `Result` is the only step wrapped as `StructuredOutputException` (`MissingOutput` or `InvalidOutput`). Classification does not depend on exception messages, so provider, tool, middleware, timeout and cancellation failures keep their own types. The exception carries no model output and no inner exception.
 
 ## Abstractions folder layout
 

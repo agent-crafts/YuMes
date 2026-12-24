@@ -1,9 +1,11 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using YuMes.Agentic.Context;
 using YuMes.Agentic.Middleware;
 using YuMes.Agentic.Providers;
 using YuMes.Agentic.Tools;
@@ -38,9 +40,30 @@ internal sealed class AgentRunner(
         CancellationToken cancellationToken = default)
         => ExecuteAsync(request, async (agent, messages, token) =>
         {
+            // The model call, tools and middleware run inside RunAsync<T>, so their failures propagate unchanged.
+            // Only reading Result converts the finished response, which makes that the structured-output boundary.
             var response = await agent.RunAsync<T>(messages, cancellationToken: token);
-            return new AgentRunResponse<T>(response.Result);
+            return new AgentRunResponse<T>(ReadStructuredResult(response));
         }, cancellationToken);
+
+    private static T ReadStructuredResult<T>(AgentResponse<T> response)
+    {
+        try
+        {
+            return response.Result;
+        }
+        catch (JsonException)
+        {
+            // Malformed, truncated, wrongly typed or missing-required-member JSON. The parser exception is dropped
+            // because its message can quote part of the model output.
+            throw new StructuredOutputException(typeof(T), StructuredOutputFailure.InvalidOutput);
+        }
+        catch (InvalidOperationException)
+        {
+            // MAF reports an empty response or a null JSON value this way when Result is read.
+            throw new StructuredOutputException(typeof(T), StructuredOutputFailure.MissingOutput);
+        }
+    }
 
     private async Task<TResponse> ExecuteAsync<TResponse>(
         AgentRunRequest request,
@@ -48,6 +71,7 @@ internal sealed class AgentRunner(
         CancellationToken cancellationToken)
     {
         ValidateRequest(request, cancellationToken);
+        var context = ContextComposer.Compose(request.Context, options.Context);
 
         // Share a cooperative deadline across tool resolution and agent execution.
         using var deadline = CreateDeadline(cancellationToken);
@@ -80,11 +104,12 @@ internal sealed class AgentRunner(
                 stage = "ModelSetup";
                 var agent = BuildAgent(
                     request,
+                    context,
                     tools,
                     runScope.ServiceProvider,
                     AbortRun,
                     deadline.Token);
-                var messages = BuildMessages(request);
+                var messages = BuildMessages(request, context);
                 _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
                 stage = "AgentExecution";
@@ -145,12 +170,13 @@ internal sealed class AgentRunner(
 
     private AIAgent BuildAgent(
         AgentRunRequest request,
+        string context,
         IReadOnlyList<AITool> tools,
         IServiceProvider services,
         Action<string> abortRun,
         CancellationToken cancellationToken)
     {
-        var builder = CreateAgent(request, tools).AsBuilder();
+        var builder = CreateAgent(request, context, tools).AsBuilder();
 
         // Adapt framework-independent middleware to the MAF function invocation pipeline.
         foreach (var middleware in services.GetServices<IToolMiddleware>())
@@ -162,25 +188,36 @@ internal sealed class AgentRunner(
         return builder.Build();
     }
 
-    private AIAgent CreateAgent(AgentRunRequest request, IReadOnlyList<AITool> tools)
+    private AIAgent CreateAgent(AgentRunRequest request, string context, IReadOnlyList<AITool> tools)
     {
         var client = _chatClientFactory.Create(request.Agent.Model);
+
+        var instructions = string.IsNullOrEmpty(context)
+            ? request.Agent.Instructions
+            : request.Agent.Instructions + "\n\n" + ContextPromptConstants.ContextDataHandlingInstruction;
 
         return client.AsAIAgent(new ChatClientAgentOptions
         {
             Name = request.Agent.Name,
             ChatOptions = new ChatOptions
             {
-                Instructions = request.Agent.Instructions,
+                Instructions = instructions,
                 Temperature = request.Agent.Temperature,
                 Tools = tools.Count == 0 ? null : tools.ToList()
             }
         });
     }
 
-    private static List<ChatMessage> BuildMessages(AgentRunRequest request)
+    private static List<ChatMessage> BuildMessages(AgentRunRequest request, string context)
     {
         var messages = new List<ChatMessage>();
+
+        if (!string.IsNullOrEmpty(context))
+        {
+            messages.Add(new ChatMessage(
+                ChatRole.User,
+                ContextPromptConstants.HostSuppliedContextMessagePrefix + context));
+        }
 
         // Preserve chronological user/assistant turns before appending the current input.
         foreach (var turn in request.History ?? [])

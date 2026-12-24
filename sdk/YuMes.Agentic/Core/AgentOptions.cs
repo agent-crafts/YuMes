@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using YuMes.Agentic.Context;
 
 namespace YuMes.Agentic;
 
@@ -14,6 +15,8 @@ public sealed class AgentOptions
         ArgumentNullException.ThrowIfNull(services);
         Services = services;
     }
+
+    internal ContextOptions Context { get; set; } = new();
 
     private TimeSpan _runTimeout = TimeSpan.FromMinutes(2);
 

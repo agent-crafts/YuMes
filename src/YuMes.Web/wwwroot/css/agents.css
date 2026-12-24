@@ -261,6 +261,10 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 .playground-identity { flex: 1; min-width: 0; }
 .playground-identity h2 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
 .playground-identity p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.playground-conversation-select { flex: 0 1 220px; min-width: 0; }
+.playground-upgrade { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; font-size: 13px; }
+.playground-upgrade[hidden] { display: none; }
+.playground-upgrade span { flex: 1 1 200px; }
 .playground-header .btn { border-color: transparent; background: transparent; font-size: 22px; }
 .studio-playground .studio-playground-messages { flex: 1; min-height: 0; max-height: none; padding: 24px max(20px, calc((100% - 740px) / 2)); gap: 28px; }
 .playground-welcome { margin: auto; text-align: center; color: var(--muted); }
@@ -284,6 +288,22 @@ dialog:not(.studio-playground) .studio-fieldset legend { font-size: 13px; margin
 @media (max-width: 600px) {
     .studio-profile-dialog.studio-playground { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border-radius: 0; margin: 0; }
     .playground-header { padding: 12px; gap: 6px; }
+    /* Only the agent icon shows in the header; the name stays in the document for screen readers, and the
+       subtitle (discipline/version) is dropped. The identity box keeps its flex space, so icon, conversation
+       picker and buttons keep their existing alignment and spacing. */
+    .playground-identity h2 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+    .playground-identity p { display: none; }
+    .playground-header [data-playground-expand] { display: none; }
     .studio-playground .studio-playground-messages { padding: 16px; }
     .playground-footer { padding: 12px; }
 }

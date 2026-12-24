@@ -18,6 +18,8 @@ public sealed class YuMesDbContext(
     public DbSet<McpTool> McpTools => Set<McpTool>();
     public DbSet<Agent> Agents => Set<Agent>();
     public DbSet<AgentVersion> AgentVersions => Set<AgentVersion>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
 
     public DbSet<Discipline> Disciplines => Set<Discipline>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
@@ -85,5 +87,7 @@ public sealed class YuMesDbContext(
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectMcpServerConfiguration());
+        modelBuilder.ApplyConfiguration(new ConversationConfiguration());
+        modelBuilder.ApplyConfiguration(new ConversationMessageConfiguration());
     }
 }

@@ -8,17 +8,14 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Abstractions\**" />
-    <Compile Remove="Conversations\**" />
     <Compile Remove="Office\**" />
     <Compile Remove="Reporting\**" />
     <Compile Remove="Work\**" />
     <EmbeddedResource Remove="Abstractions\**" />
-    <EmbeddedResource Remove="Conversations\**" />
     <EmbeddedResource Remove="Office\**" />
     <EmbeddedResource Remove="Reporting\**" />
     <EmbeddedResource Remove="Work\**" />
     <None Remove="Abstractions\**" />
-    <None Remove="Conversations\**" />
     <None Remove="Office\**" />
     <None Remove="Reporting\**" />
     <None Remove="Work\**" />

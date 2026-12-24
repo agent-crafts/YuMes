@@ -14,8 +14,14 @@
         <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
         <div class="playground-identity">
             <h2 id="playground-title">@Model.Name</h2>
-            <p>@(Model.DisciplineName ?? "Unavailable") · @(version is null ? "No active version" : $"v{version.VersionNumber}")@(isDraftPreview ? " · Draft · Not active" : "")</p>
+            <p>@(Model.DisciplineName ?? "Unavailable") · <span id="playground-version" data-active-version="@(version?.VersionNumber)">@(version is null ? "No active version" : $"v{version.VersionNumber}")</span>@(isDraftPreview ? " · Draft · Not active" : "")</p>
         </div>
+        @if (available && !isDraftPreview)
+        {
+            <select id="playground-conversation-select" class="studio-role-filter playground-conversation-select" aria-label="Conversation" disabled>
+                <option value="">New conversation</option>
+            </select>
+        }
         <button type="button" class="btn studio-icon-button" data-playground-new title="New chat" aria-label="New chat">＋</button>
         <button type="button" class="btn studio-icon-button" data-playground-expand title="Expand" aria-label="Expand" aria-pressed="false">⛶</button>
         <button type="button" class="btn studio-icon-button" data-playground-close title="Close" aria-label="Close Playground">×</button>
@@ -34,17 +40,26 @@
             </div>
         </div>
         <footer class="playground-footer">
-            <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer">
+            @if (!isDraftPreview)
+            {
+                <p id="playground-upgrade" class="studio-notice playground-upgrade" role="status" hidden>
+                    <span data-playground-upgrade-text></span>
+                    <button type="button" class="btn" data-playground-upgrade>Start new conversation on the latest version</button>
+                </p>
+            }
+            <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer"
+                  data-persistent="@(isDraftPreview ? "false" : "true")"
+                  data-conversations-url="@Url.Action("ListPlaygroundConversations", new { id = Model.Id })">
                 <input type="hidden" name="projectId" value="@Model.ProjectId" />
                 @if (isDraftPreview) { <input type="hidden" name="selectedVersionId" value="@version!.Id" /> }
                 <textarea id="playground-prompt" name="prompt" rows="1" maxlength="12000" required aria-label="Message" placeholder="Message @Model.Name..."></textarea>
                 <div class="playground-composer-actions">
-                    <span>@version?.Model</span>
+                    <span id="playground-model" data-active-model="@version?.Model">@version?.Model</span>
                     <button type="button" class="playground-send" data-playground-cancel disabled hidden aria-label="Stop generation" title="Stop generation"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg></button>
                     <button type="submit" class="playground-send" aria-label="Send message" title="Send message"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
                 </div>
             </form>
-            <p role="status" aria-live="polite" id="playground-status">Playground · Temporary conversation</p>
+            <p role="status" aria-live="polite" id="playground-status">Playground · @(isDraftPreview ? "Temporary conversation" : "Saved conversation")</p>
         </footer>
     }
 </div>

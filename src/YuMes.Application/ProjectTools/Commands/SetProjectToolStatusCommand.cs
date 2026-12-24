@@ -1,4 +1,5 @@
 using Mediator;
+using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Services;
 using YuMes.Application.Tools.Commands;
 using YuMes.Domain.Entities;
@@ -13,8 +14,8 @@ public sealed record SetProjectToolStatusCommand(
     Guid ToolId,
     ToolManagementAction Action,
     string? ConfirmationName,
-    bool IsOwner,
-    Guid? McpServerId = null) : ICommand<ToolManagementResult>;
+    Guid? McpServerId = null,
+    Guid? AgentId = null) : ICommand<ToolManagementResult>;
 
 public sealed class SetProjectToolStatusHandler(
     IApplicationContext context,
@@ -24,6 +25,7 @@ public sealed class SetProjectToolStatusHandler(
     IMcpToolRepository remoteTools,
     IProjectMcpServerRepository integrations,
     IProjectToolRepository projectTools,
+    ProjectManagementAccess projectAccess,
     IUnitOfWork work)
     : ICommandHandler<SetProjectToolStatusCommand, ToolManagementResult>
 {
@@ -39,29 +41,29 @@ public sealed class SetProjectToolStatusHandler(
         return await work.ExecuteAsync(
             async ct =>
             {
-                if (context.UserId is not Guid userId)
+                if (command.AgentId.HasValue)
                 {
-                    return ToolManagementResult.Forbidden;
+                    if (!await projectAccess.CanManageCurrentProjectAsync(command.ProjectId, ct))
+                    {
+                        return ToolManagementResult.ProjectChanged;
+                    }
                 }
-
-                var user = await users.GetByIdAsync(userId, ct);
-
-                if (user is null || !user.IsActive)
+                else
                 {
-                    return ToolManagementResult.Forbidden;
-                }
+                    var authorization = await AuthorizeProjectAsync(command.ProjectId, ct);
 
-                if (user.Role != UserRole.Owner && !await projects.IsManagerAsync(command.ProjectId, userId, ct))
-                {
-                    return ToolManagementResult.Forbidden;
-                }
-
-                if (await projects.GetByIdAsync(command.ProjectId, ct) is null)
-                {
-                    return ToolManagementResult.NotFound;
+                    if (authorization != ToolManagementResult.Saved)
+                    {
+                        return authorization;
+                    }
                 }
 
                 var tool = await tools.GetByIdAsync(command.ToolId, ct);
+
+                if (command.AgentId is Guid agentId && (tool is null || !tool.IsAllowed(agentId)))
+                {
+                    return ToolManagementResult.AgentToolNotFound;
+                }
 
                 if (tool is null)
                 {
@@ -116,5 +118,23 @@ public sealed class SetProjectToolStatusHandler(
             ToolManagementResult.Saved,
             _ => ToolManagementResult.Conflict,
             token);
+    }
+
+    private async Task<ToolManagementResult> AuthorizeProjectAsync(Guid projectId, CancellationToken token)
+    {
+        if (context.UserId is not Guid userId ||
+            await users.GetByIdAsync(userId, token) is not { IsActive: true } user)
+        {
+            return ToolManagementResult.Forbidden;
+        }
+
+        if (user.Role != UserRole.Owner && !await projects.IsManagerAsync(projectId, userId, token))
+        {
+            return ToolManagementResult.Forbidden;
+        }
+
+        return await projects.GetByIdAsync(projectId, token) is null
+            ? ToolManagementResult.NotFound
+            : ToolManagementResult.Saved;
     }
 }

@@ -12,7 +12,7 @@ Milestones describe intended outcomes and provide a basis for reviewing progress
 | --- | --- | --- |
 | M01 | Agent Foundation | Active; target v0.1.0 |
 | M02 | Execution & Observability | Next after M01; scope pending approval |
-| M03 | Conversations & Sessions | Proposed |
+| M03 | Conversations & Sessions | Active |
 | M04 | Knowledge & Context Engineering | Proposed |
 | M05 | Skills & Memory | Proposed |
 | M06 | Trust & Evaluation | Proposed |
@@ -35,15 +35,15 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 03 | Model Configuration | Model selection and generation settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 04 | Tools | Native tools, MCP tools and capability assignments | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 05 | Versioning | Version creation, publication, activation and reproducibility of instructions and model settings | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 06 | Context | User, project and conversation context | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 06 | Context | User, project and conversation context | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 07 | Runtime | Model interaction, tool calling and response handling | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 08 | Middleware | Execution interception and extensibility | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 09 | Guardrails | Execution limits, timeouts and cancellation | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 10 | Security & Authorization | Access control, isolation and authorized tool execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Partial](https://img.shields.io/badge/Partial-orange) |
-| 14 | Structured Output | Typed response contracts, schema handling and output validation; SDK support exists, product integration requires validation | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 14 | Structured Output | Typed response contracts, schema handling and output validation; SDK support exists, product integration requires validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Partial](https://img.shields.io/badge/Partial-orange) |
 
 Versioning covers agent instructions and model settings. Tool assignments remain agent-scoped and are outside this component's versioning acceptance.
@@ -64,14 +64,14 @@ This milestone covers execution records, tracing, usage measurement, cost estima
 | --- | --- | --- | --- |
 | 01 | Execution Identity | Unique execution identifier and agent, version, user and project attribution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 02 | Execution Lifecycle | Track execution start, completion, failure and cancellation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 03 | Execution History | Persist execution records and expose authorized history | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 03 | Execution History | Persist execution records and expose authorized history | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 04 | Execution Tracing | Correlate model calls, tool invocations and execution events | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 05 | Performance Metrics | Capture execution duration and available operation timings | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 06 | Model Usage | Capture available token usage and model attribution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 07 | Cost Estimation | Estimate costs from available usage and pricing; distinguish unknown from zero | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 08 | Tool Invocation Tracking | Record tool identity, invocation outcome and timing | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 09 | Failure Diagnostics | Capture sanitized errors, failure categories and cancellation reasons where available | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 10 | Usage Analytics | Present real execution and usage summaries instead of demo data | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 10 | Usage Analytics | Present real execution and usage summaries instead of demo data | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 11 | Telemetry Security & Governance | Enforce access boundaries, redaction, retention and sensitive-data protection | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 
 **Completion criteria:** Authorized users can inspect successful, failed and cancelled executions with accurate agent, version, user and project attribution, correlated tool activity, timing and available model usage. Execution history and usage views use real data; cost estimates distinguish unavailable data from zero. Access boundaries, retention and redaction policies are enforced, and sensitive payloads are not recorded by default.
@@ -86,16 +86,16 @@ This milestone covers server-owned conversation history, session continuity, bou
 
 | # | Component | Responsibility | Status |
 | --- | --- | --- | --- |
-| 01 | Conversation Management | Create, identify, list and resume persistent conversations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 01 | Conversation Management | Create, identify, list and resume persistent conversations | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 02 | Session Lifecycle | Manage runtime session creation, continuity and termination | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 03 | Message History | Persist ordered user and agent messages with server-owned history | ![Partial](https://img.shields.io/badge/Partial-orange) |
-| 04 | Multi-turn Interaction | Maintain conversational continuity across agent executions | ![Partial](https://img.shields.io/badge/Partial-orange) |
-| 05 | Conversation Context | Assemble bounded conversation history for each execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
-| 06 | Agent & Version Continuity | Define agent association and explicit version continuity rules | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 03 | Message History | Persist ordered user and agent messages with server-owned history | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 04 | Multi-turn Interaction | Maintain conversational continuity across agent executions | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 05 | Conversation Context | Assemble bounded conversation history for each execution | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 06 | Agent & Version Continuity | Define agent association and explicit version continuity rules | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 07 | Execution Association | Associate conversation turns with execution records and outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 08 | Conversation Experience | Provide authorized conversation history, navigation and resume controls | ![Partial](https://img.shields.io/badge/Partial-orange) |
-| 09 | Concurrency & Recovery | Prevent conflicting turn updates and handle failed or interrupted turns consistently | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 10 | Ownership & Authorization | Enforce conversation ownership and user, project and agent access boundaries | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 08 | Conversation Experience | Provide authorized conversation history, navigation and resume controls | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 09 | Concurrency & Recovery | Prevent conflicting turn updates and handle failed or interrupted turns consistently | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 10 | Ownership & Authorization | Enforce conversation ownership and user, project and agent access boundaries | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 11 | History Lifecycle & Privacy | Define retention, deletion and protection of stored conversation data | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 
 **Completion criteria:** Authorized users can create, continue and resume conversations across requests and application restarts without reconstructing history manually. Messages and execution outcomes are consistently associated, agent/version continuity rules and context limits are enforced, and failed or interrupted turns are handled predictably. Conversation ownership, project isolation, retention and deletion policies protect stored information.

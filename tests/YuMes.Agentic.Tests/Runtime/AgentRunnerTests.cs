@@ -17,7 +17,9 @@ public sealed class AgentRunnerTests
     {
         var exported = typeof(DependencyInjection).Assembly.GetExportedTypes();
 
-        Assert.Equal(6, exported.Length);
+        Assert.Equal(8, exported.Length);
+        Assert.Contains(typeof(ContextExtensions), exported);
+        Assert.Contains(typeof(YuMes.Agentic.Context.ContextOptions), exported);
         Assert.Contains(typeof(OpenAIExtensions), exported);
         Assert.Contains(typeof(MiddlewareExtensions), exported);
         Assert.Contains(typeof(ToolInvocationBudgetExtensions), exported);

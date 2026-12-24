@@ -19,6 +19,6 @@ public sealed class ManageScopedToolHandler(ISender sender) : ICommandHandler<Ma
 
         if (command.ProjectId is not Guid projectId) return ToolManagementResult.Invalid;
         return await sender.Send(new SetProjectToolStatusCommand(projectId, command.ToolId, command.Action,
-            command.ConfirmationName, command.IsOwner, command.McpServerId), token);
+            command.ConfirmationName, command.McpServerId), token);
     }
 }
