@@ -556,8 +556,8 @@ public sealed class AgentsController(
         return RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile });
     }
 
-    [HttpGet("{id:guid}/versions/panel")]
-    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/panel")]
+    [HttpGet("{id:guid}/versions/panel", Name = "CatalogAgentVersionsPanel")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/panel", Name = "ProjectAgentVersionsPanel")]
     public async Task<IActionResult> VersionsPanel(
         Guid id,
         CancellationToken token,
@@ -717,8 +717,8 @@ public sealed class AgentsController(
         ViewData["SourceVersionNumber"] = source.VersionNumber;
     }
 
-    [HttpGet("{id:guid}/versions/{versionId:guid}/activate")]
-    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate")]
+    [HttpGet("{id:guid}/versions/{versionId:guid}/activate", Name = "CatalogAgentActivateVersion")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate", Name = "ProjectAgentActivateVersion")]
     public Task<IActionResult> Activate(
         Guid id,
         Guid versionId,

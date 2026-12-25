@@ -15,7 +15,7 @@
                     ? $"Manage versions in {Model.ProjectName}. Edit drafts, test them in Playground, and activate a version when it is ready."
                     : "Manage catalog versions independently of the selected project. Activation does not change existing project versions.")</p>
             </div>
-            <a class="btn primary" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" data-agent-dialog-link>New draft</a>
+            <a class="btn primary" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" data-agent-dialog-link>New draft</a>
         </div>
         @if (activeVersion is not null)
         {
@@ -26,7 +26,7 @@
                 </div>
                 <partial name="_VersionConfiguration" model="activeVersion" />
                 <div class="studio-version-actions">
-                    <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-sourceVersionId="@activeVersion.Id" data-agent-dialog-link>Copy to new draft</a>
+                    <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-sourceVersionId="@activeVersion.Id" data-agent-dialog-link>Copy to new draft</a>
                 </div>
             </div>
         }
@@ -50,16 +50,16 @@
                     <div class="studio-version-actions">
                         @if (version.Status == AgentVersionStatus.Draft)
                         {
-                            <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftEdit" : "AgentDraftEdit")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Edit draft</a>
+                            <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftEdit" : "AgentDraftEdit")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" data-agent-dialog-link>Edit draft</a>
                             @if (projectVersions && Model.Status == AgentStatus.Active)
                             {
                                 <button type="button" class="btn" data-playground-url="@Url.Action("TestDraft", new { id = Model.Id, versionId = version.Id, projectId = Model.ProjectId })">Test draft</button>
                             }
                         }
-                        <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>
+                        <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>
                         @if (version.CanActivate)
                         {
-                            <a class="btn primary" asp-action="Activate" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
+                            <a class="btn primary" asp-route="@(projectVersions ? "ProjectAgentActivateVersion" : "CatalogAgentActivateVersion")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
                         }
                     </div>
                 </article>
