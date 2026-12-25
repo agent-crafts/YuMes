@@ -237,10 +237,11 @@ public sealed class AgentsController(
     }
 
     [HttpPost("{id:guid}/playground")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground", Name = "RunProjectAgentPlayground")]
     public async Task<IActionResult> RunPlayground([FromRoute] Guid id, [FromForm] string? prompt,
         [FromForm] List<AgentConversationTurn> history, [FromForm] Guid? conversationVersion, [FromForm] Guid? projectId,
         [FromForm] Guid? selectedVersionId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -255,7 +256,7 @@ public sealed class AgentsController(
         try
         {
             var result = await sender.Send(
-                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, projectId),
+                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, routeProjectId ?? projectId, routeProjectId.HasValue),
                 timeout.Token);
 
             return result.Status switch

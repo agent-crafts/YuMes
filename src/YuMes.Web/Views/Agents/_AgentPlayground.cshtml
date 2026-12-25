@@ -47,7 +47,7 @@
                     <button type="button" class="btn" data-playground-upgrade>Start new conversation on the latest version</button>
                 </p>
             }
-            <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer"
+            <form asp-route="RunProjectAgentPlayground" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer"
                   data-persistent="@(isDraftPreview ? "false" : "true")"
                   data-conversations-url="@Url.Action("ListPlaygroundConversations", new { id = Model.Id })">
                 <input type="hidden" name="projectId" value="@Model.ProjectId" />

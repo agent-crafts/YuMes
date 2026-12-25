@@ -16,7 +16,8 @@ public sealed record RunAgentPlaygroundCommand(
     IReadOnlyList<AgentConversationTurn> History,
     Guid? ConversationVersion,
     Guid? SelectedVersionId = null,
-    Guid? ExpectedProjectId = null) : ICommand<PlaygroundResult>;
+    Guid? ExpectedProjectId = null,
+    bool ExplicitScope = false) : ICommand<PlaygroundResult>;
 
 public sealed record PlaygroundResult(
     PlaygroundResultStatus Status,
@@ -36,10 +37,14 @@ public sealed class RunAgentPlaygroundHandler(
 {
     public async ValueTask<PlaygroundResult> Handle(RunAgentPlaygroundCommand command, CancellationToken token)
     {
-        var (id, prompt, history, conversationVersion, selectedVersionId, _) = command;
+        async Task<bool> CanManageAsync(Guid projectId, CancellationToken ct) => command.ExplicitScope
+            ? await projectAccess.GetAsync(projectId, ct) is not null
+            : await projectAccess.CanManageCurrentProjectAsync(projectId, ct);
+
+        var (id, prompt, history, conversationVersion, selectedVersionId, _, _) = command;
 
         if (command.ExpectedProjectId is not Guid projectId ||
-            !await projectAccess.CanManageCurrentProjectAsync(projectId, token))
+            !await CanManageAsync(projectId, token))
         {
             return new(PlaygroundResultStatus.ProjectChanged);
         }
@@ -100,7 +105,8 @@ public sealed class RunAgentPlaygroundHandler(
         var instructions = PlaygroundInstructions.Compose(version.Instructions);
 
         var tools = await toolProvider.ResolveAsync(agent.Id, userId, token,
-            async ct => context.UserId == userId && await projectAccess.CanManageCurrentProjectAsync(projectId, ct));
+            async ct => context.UserId == userId && await CanManageAsync(projectId, ct),
+            command.ExplicitScope ? projectId : null);
 
         var result = await runtime.RunAsync(new AgentRunRequest
         {
@@ -112,7 +118,7 @@ public sealed class RunAgentPlaygroundHandler(
         }, token);
 
         if (context.UserId != userId ||
-            !await projectAccess.CanManageCurrentProjectAsync(projectId, token))
+            !await CanManageAsync(projectId, token))
         {
             return new(PlaygroundResultStatus.ProjectChanged);
         }

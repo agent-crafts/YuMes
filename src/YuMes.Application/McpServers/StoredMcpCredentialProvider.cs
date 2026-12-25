@@ -23,9 +23,15 @@ internal sealed class StoredMcpCredentialProvider(
         if (parts is null || parts.Length is < 1 or > 2 || !Guid.TryParse(parts[^1], out var serverId))
             throw new UnauthorizedAccessException("Invalid MCP credential reference.");
 
-        if (application.ProjectId is not Guid projectId)
-            throw new UnauthorizedAccessException(UnavailableCredential);
-        if (parts.Length == 2 && (!Guid.TryParse(parts[0], out var explicitProjectId) || explicitProjectId != projectId))
+        Guid projectId;
+        if (parts.Length == 2)
+        {
+            if (!Guid.TryParse(parts[0], out projectId) || projectId == Guid.Empty || application.UserId is null)
+                throw new UnauthorizedAccessException(UnavailableCredential);
+        }
+        else if (application.ProjectId is Guid selectedProjectId)
+            projectId = selectedProjectId;
+        else
             throw new UnauthorizedAccessException(UnavailableCredential);
         return await ReadAsync(servers, protector, projectId, serverId, connection.Endpoint, cancellationToken);
     }
