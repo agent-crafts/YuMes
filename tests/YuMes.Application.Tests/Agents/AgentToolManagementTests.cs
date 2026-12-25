@@ -1,4 +1,4 @@
-using YuMes.Application.ProjectTools.Commands;
+using YuMes.Application.ProjectAgentTools.Commands;
 using YuMes.Application.Projects.Helpers;
 using YuMes.Application.Tools.Commands;
 using YuMes.Domain.Entities;
@@ -26,14 +26,15 @@ public sealed class AgentToolManagementTests
         }
 
         var result = await fixture.Status.Handle(
-            new(stale ? Guid.NewGuid() : fixture.Project.Id, fixture.Tool.Id, ToolManagementAction.Enable,
-                confirmation, AgentId: fixture.Agent.Id), default);
+            new(stale ? fixture.OtherProjectAgent.Id : fixture.ProjectAgent.Id, fixture.Tool.Id, ToolManagementAction.Enable,
+                confirmation), default);
 
         Assert.Equal(expected, result);
         if (expected == ToolManagementResult.Saved)
         {
             var availability = Assert.Single(fixture.Availability);
-            Assert.Equal(fixture.Project.Id, availability.ProjectId);
+            Assert.Equal(fixture.ProjectAgent.Id, availability.ProjectAgentId);
+            Assert.Equal(ToolStatus.Active, availability.Status);
             Assert.Equal(fixture.Tool.Id, availability.ToolId);
             Assert.Equal(1, fixture.Work.Saves);
         }
@@ -70,14 +71,18 @@ public sealed class AgentToolManagementTests
     {
         public Project Project { get; } = Project.Create("Project");
         public Agent Agent { get; } = Agent.Create("Agent", null, Guid.NewGuid());
+        public ProjectAgent ProjectAgent { get; }
+        public ProjectAgent OtherProjectAgent { get; }
         public Tool Tool { get; } = Tool.Create("search", "Search", "Search tool", ToolType.Native);
-        public List<ProjectTool> Availability { get; } = [];
+        public List<ProjectAgentTool> Availability { get; } = [];
         public TestWork Work { get; } = new();
-        public SetProjectToolStatusHandler Status { get; }
+        public SetProjectAgentToolStatusHandler Status { get; }
         public RemoveToolAgentHandler Remove { get; }
 
         public Fixture(bool owner, bool manager)
         {
+            ProjectAgent = YuMes.Domain.Entities.ProjectAgent.Create(Project.Id, Agent.Id);
+            OtherProjectAgent = YuMes.Domain.Entities.ProjectAgent.Create(Guid.NewGuid(), Agent.Id);
             var user = owner ? User.CreateOwner("owner", "owner@example.com")
                 : User.CreateMember("member", "member@example.com");
             var context = new Context(user.Id, Project.Id);
@@ -91,19 +96,25 @@ public sealed class AgentToolManagementTests
             var tools = TestProxy<IToolRepository>.Create((_, _) => Task.FromResult<Tool?>(Tool));
             var agents = TestProxy<IAgentRepository>.Create((_, args) =>
                 Task.FromResult<Agent?>(Equals(args![0], Agent.Id) ? Agent : null));
-            var projectTools = TestProxy<IProjectToolRepository>.Create((method, args) =>
+            var projectAgents = TestProxy<IProjectAgentRepository>.Create((method, args) =>
             {
-                if (method.Name == nameof(IProjectToolRepository.Add))
+                Assert.Equal(nameof(IProjectAgentRepository.GetByIdAsync), method.Name);
+                return Task.FromResult<ProjectAgent?>(Equals(args![0], ProjectAgent.Id) ? ProjectAgent
+                    : Equals(args[0], OtherProjectAgent.Id) ? OtherProjectAgent : null);
+            });
+            var projectTools = TestProxy<IProjectAgentToolRepository>.Create((method, args) =>
+            {
+                if (method.Name == nameof(IProjectAgentToolRepository.Add))
                 {
-                    Availability.Add(Assert.IsType<ProjectTool>(args![0]));
+                    Availability.Add(Assert.IsType<ProjectAgentTool>(args![0]));
                     return null;
                 }
 
-                Assert.Equal(nameof(IProjectToolRepository.GetTrackedAsync), method.Name);
-                return Task.FromResult<ProjectTool?>(null);
+                Assert.Equal(nameof(IProjectAgentToolRepository.GetTrackedAsync), method.Name);
+                return Task.FromResult<ProjectAgentTool?>(null);
             });
 
-            Status = new(context, users, projects, tools, null!, null!, projectTools,
+            Status = new(projectAgents, tools, null!, null!, projectTools,
                 new ProjectManagementAccess(context, projects, users), Work);
             Remove = new(tools, agents, context, users, Work);
         }
