@@ -25,6 +25,8 @@ public sealed class ListEngineeringAgentsToolTests
         var services = new ServiceCollection();
         services.AddApplication();
         services.AddSingleton(sender);
+        services.AddSingleton(TestProxy<IAgentRepository>.Create((method, _) =>
+            throw new NotSupportedException(method.Name)));
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         var tool = Assert.Single(scope.ServiceProvider.GetServices<IFunctionProvider>()).GetDefinition();
