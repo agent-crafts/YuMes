@@ -554,23 +554,25 @@ public sealed class AgentsController(
     public async Task<IActionResult> VersionsPanel(
         Guid id,
         CancellationToken token,
-        bool projectVersions = false,
         [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
-        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions, projectId), token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectId), token);
 
         return agent is null ? NotFound() : PartialView("_AgentVersions", agent);
     }
 
     [HttpGet("{id:guid}/versions")]
-    public async Task<IActionResult> Versions(Guid id, CancellationToken token, bool projectVersions = false)
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions")]
+    public async Task<IActionResult> Versions(Guid id, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
-        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions), token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectId), token);
 
         return agent is null
             ? NotFound()
-            : RedirectToAction(nameof(Profile), new { id, tab = "versions", projectVersions = agent.ProjectId.HasValue });
+            : agent.ProjectId.HasValue
+                ? RedirectToAction(nameof(ProjectProfile), new { id, projectId, tab = "versions" })
+                : RedirectToAction(nameof(Profile), new { id, tab = "versions" });
     }
 
     [HttpGet("{id:guid}/versions/new", Name = "AgentDraftNew")]

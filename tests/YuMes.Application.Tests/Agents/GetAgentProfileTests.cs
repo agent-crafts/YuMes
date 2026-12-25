@@ -51,10 +51,10 @@ public sealed class GetAgentProfileTests
     [Theory]
     [InlineData(true, true, false, false, false, false, "catalog")]
     [InlineData(true, true, true, false, false, false, "project")]
-    [InlineData(false, true, false, true, false, false, "project")]
+    [InlineData(false, true, true, true, false, false, "project")]
     [InlineData(false, true, false, false, false, false, null)]
     [InlineData(false, true, false, true, true, false, null)]
-    [InlineData(true, false, true, false, false, false, null)]
+    [InlineData(true, false, true, false, false, false, "project")]
     [InlineData(false, false, false, true, false, false, null)]
     [InlineData(false, true, true, true, false, true, null)]
     public async Task Version_scope_requires_authorization_without_falling_back_from_project_mode(
@@ -63,7 +63,7 @@ public sealed class GetAgentProfileTests
     {
         var fixture = new Fixture(owner, selected, manager, inactive);
         var id = missingAgent ? Guid.NewGuid() : fixture.Agent.Id;
-        var result = await fixture.VersionHandler.Handle(new(id, projectVersions), default);
+        var result = await fixture.VersionHandler.Handle(new(id, projectVersions ? fixture.ProjectId : null), default);
 
         if (expectedModel is null)
         {
@@ -73,10 +73,10 @@ public sealed class GetAgentProfileTests
         {
             Assert.NotNull(result);
             Assert.Equal(expectedModel, result.ActiveVersion?.Model);
-            Assert.Equal(expectedModel == "project" ? fixture.Context.ProjectId : null, result.ProjectId);
+            Assert.Equal(expectedModel == "project" ? fixture.ProjectId : null, result.ProjectId);
         }
 
-        Assert.Equal(selected && !inactive && (owner ? projectVersions : manager) ? 1 : 0, fixture.ProjectReads);
+        Assert.Equal(projectVersions && !inactive && (owner || manager) ? 1 : 0, fixture.ProjectReads);
         Assert.Equal(0, fixture.ToolReads);
     }
 
