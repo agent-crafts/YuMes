@@ -13,8 +13,8 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
         if (context.CurrentProjectId is not Guid projectId) return [];
         var allowed = context.Tools.AsNoTracking().Where(t => context.Projects.Any(p => p.Id == projectId)
             && context.Agents.Any(a => a.Id == agentId)
-            && context.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active)
-            && context.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
+            && context.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active
+                && context.ProjectAgentTools.Any(a => a.ProjectAgentId == p.Id && a.ToolId == t.Id && a.Status == ToolStatus.Active))
             && t.Permissions.Any(p => p.AgentId == agentId)
             && context.Set<User>().Any(u => u.Id == userId && u.IsActive && t.UserPermissions.Any(p => p.Role == u.Role)
                 && (u.Role == UserRole.Owner || context.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId))));
@@ -38,8 +38,8 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
             && t.Description == tool.Description && t.Type == tool.Type
             && readContext.Projects.Any(p => p.Id == projectId)
             && readContext.Agents.Any(a => a.Id == agentId)
-            && readContext.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active)
-            && readContext.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == t.Id && p.Status == ToolStatus.Active)
+            && readContext.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active
+                && readContext.ProjectAgentTools.Any(a => a.ProjectAgentId == p.Id && a.ToolId == t.Id && a.Status == ToolStatus.Active))
             && t.Permissions.Any(p => p.AgentId == agentId)
             && readContext.Set<User>().Any(u => u.Id == userId && u.IsActive && t.UserPermissions.Any(p => p.Role == u.Role)
                 && (u.Role == UserRole.Owner || readContext.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId)))
