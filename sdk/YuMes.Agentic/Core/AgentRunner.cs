@@ -24,7 +24,7 @@ internal sealed class AgentRunner(
     private const string ToolResolutionStage = "ToolResolution";
     private const string AgentSetupStage = "AgentSetup";
     private const string AgentExecutionStage = "AgentExecution";
-    private const string ToolCleanupStage = "ToolCleanup";
+    private const string ResourceCleanupStage = "ResourceCleanup";
 
     private readonly IChatClientFactory _chatClientFactory =
         chatClientFactory ?? throw new ArgumentNullException(nameof(chatClientFactory));
@@ -100,35 +100,43 @@ internal sealed class AgentRunner(
         try
         {
             TResponse response;
+            Exception? primaryFailure = null;
+            IChatClient? chatClient = null;
+            AsyncServiceScope? runScope = null;
+
+            try
             {
-                // The run scope disposes before the chat client; completion is logged after both.
                 deadline.Token.ThrowIfCancellationRequested();
-                using var chatClient = _chatClientFactory.Create(request.Agent.Model);
+                chatClient = _chatClientFactory.Create(request.Agent.Model);
 
                 executionStage = ToolResolutionStage;
-                await using var runScope = scopeFactory.CreateAsyncScope();
-                var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
+                runScope = scopeFactory.CreateAsyncScope();
+                var services = runScope.Value.ServiceProvider;
+                var toolFactory = services.GetRequiredService<ToolFactory>();
                 var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
                 _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
                 executionStage = AgentSetupStage;
-                var agent = BuildAgent(
-                    chatClient,
-                    request,
-                    context,
-                    tools,
-                    runScope.ServiceProvider,
-                    AbortRun,
-                    deadline.Token);
+                var agent = BuildAgent(chatClient, request, context, tools, services, AbortRun, deadline.Token);
                 var messages = BuildMessages(request, context);
                 _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
                 executionStage = AgentExecutionStage;
                 response = await execute(agent, messages, deadline.Token);
                 deadline.Token.ThrowIfCancellationRequested();
-
-                executionStage = ToolCleanupStage;
+                executionStage = ResourceCleanupStage;
             }
+            catch (Exception exception)
+            {
+                primaryFailure = exception;
+                throw;
+            }
+            finally
+            {
+                await DisposeResourcesAsync(runScope, chatClient, primaryFailure, runId);
+            }
+
+            deadline.Token.ThrowIfCancellationRequested();
 
             _logger.LogInformation(
                 "Agent run {RunId} completed in {ElapsedMilliseconds} ms",
@@ -137,7 +145,9 @@ internal sealed class AgentRunner(
             return response;
         }
         // Distinguish an internal deadline or middleware abort from caller cancellation.
-        catch (Exception exception) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (
+            deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested &&
+            (exception is OperationCanceledException || Volatile.Read(ref abortReason) is not null))
         {
             var reason = Volatile.Read(ref abortReason);
             _logger.LogWarning(
@@ -146,10 +156,18 @@ internal sealed class AgentRunner(
                 reason is null ? "timed out" : "aborted",
                 executionStage,
                 Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds);
-            throw CreateTimeoutException(exception, executionStage, reason);
+            if (reason is not null)
+            {
+                var failure = new AgentExecutionAbortedException(exception);
+                failure.Data[ExecutionStageMetadataKey] = executionStage;
+                throw failure;
+            }
+
+            throw CreateTimeoutException(exception, executionStage);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException exception)
         {
+            exception.Data[ExecutionStageMetadataKey] = executionStage;
             _logger.LogDebug(
                 "Agent run {RunId} cancelled at {ExecutionStage} after {ElapsedMilliseconds} ms",
                 runId,
@@ -168,6 +186,62 @@ internal sealed class AgentRunner(
             exception.Data[ExecutionStageMetadataKey] = executionStage;
             throw;
         }
+    }
+
+    private async ValueTask DisposeResourcesAsync(
+        AsyncServiceScope? runScope,
+        IChatClient? chatClient,
+        Exception? primaryFailure,
+        Guid runId)
+    {
+        Exception? cleanupFailure = null;
+
+        try
+        {
+            if (runScope is { } scope)
+            {
+                await scope.DisposeAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            cleanupFailure = exception;
+        }
+
+        try
+        {
+            chatClient?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            if (cleanupFailure is null)
+            {
+                cleanupFailure = exception;
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Agent run {RunId} client cleanup also failed with {ExceptionType}",
+                    runId,
+                    exception.GetType().Name);
+            }
+        }
+
+        if (cleanupFailure is null)
+        {
+            return;
+        }
+
+        if (primaryFailure is not null)
+        {
+            _logger.LogWarning(
+                "Agent run {RunId} cleanup also failed with {ExceptionType}",
+                runId,
+                cleanupFailure.GetType().Name);
+            return;
+        }
+
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(cleanupFailure).Throw();
     }
 
     private static void ValidateRequest(AgentRunRequest request, CancellationToken cancellationToken)
@@ -259,14 +333,14 @@ internal sealed class AgentRunner(
 
     private static TimeoutException CreateTimeoutException(
         Exception exception,
-        string executionStage,
-        string? abortReason)
+        string executionStage)
     {
         var failure = new TimeoutException(
-            abortReason ?? "Agent execution exceeded the configured deadline.",
+            "Agent execution exceeded the configured deadline.",
             exception);
 
         failure.Data[ExecutionStageMetadataKey] = executionStage;
+        failure.Data["YuMes.ExecutionDeadlineExceeded"] = true;
         return failure;
     }
 }

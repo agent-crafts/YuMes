@@ -251,7 +251,9 @@ public sealed class AgentsController(
                 _ => BadRequest(new { error = "Invalid prompt or conversation history. Start a new chat if the history limit was reached." })
             };
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        catch (Exception exception) when (!token.IsCancellationRequested &&
+            ((exception is OperationCanceledException && timeout.IsCancellationRequested) ||
+             (exception is TimeoutException && exception.Data["YuMes.ExecutionDeadlineExceeded"] is true)))
         {
             return StatusCode(504, new { error = "Execution timed out." });
         }
@@ -421,7 +423,9 @@ public sealed class AgentsController(
                 _ => BadRequest(new { error = "Invalid prompt." })
             };
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        catch (Exception exception) when (!token.IsCancellationRequested &&
+            ((exception is OperationCanceledException && timeout.IsCancellationRequested) ||
+             (exception is TimeoutException && exception.Data["YuMes.ExecutionDeadlineExceeded"] is true)))
         {
             return StatusCode(504, new { error = "Execution timed out. Nothing was saved." });
         }

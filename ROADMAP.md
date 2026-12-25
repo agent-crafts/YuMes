@@ -42,7 +42,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 10 | Security & Authorization | Access control, isolation and authorized tool execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 14 | Structured Output | Typed response contracts, schema handling and output validation; SDK support exists, product integration requires validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 
@@ -86,16 +86,16 @@ This milestone covers server-owned conversation history, session continuity, bou
 
 | # | Component | Responsibility | Status |
 | --- | --- | --- | --- |
-| 01 | Conversation Management | Create, identify, list and resume persistent conversations | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 01 | Conversation Management | Create, identify, list and resume persistent conversations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 02 | Session Lifecycle | Manage runtime session creation, continuity and termination | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 03 | Message History | Persist ordered user and agent messages with server-owned history | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 04 | Multi-turn Interaction | Maintain conversational continuity across agent executions | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 05 | Conversation Context | Assemble bounded conversation history for each execution | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 06 | Agent & Version Continuity | Define agent association and explicit version continuity rules | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 03 | Message History | Persist ordered user and agent messages with server-owned history | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 04 | Multi-turn Interaction | Maintain conversational continuity across agent executions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 05 | Conversation Context | Assemble bounded conversation history for each execution | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 06 | Agent & Version Continuity | Define agent association and explicit version continuity rules | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 07 | Execution Association | Associate conversation turns with execution records and outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 08 | Conversation Experience | Provide authorized conversation history, navigation and resume controls | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 09 | Concurrency & Recovery | Prevent conflicting turn updates and handle failed or interrupted turns consistently | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 10 | Ownership & Authorization | Enforce conversation ownership and user, project and agent access boundaries | ![Implemented](https://img.shields.io/badge/Implemented-green) |
+| 08 | Conversation Experience | Provide authorized conversation history, navigation and resume controls | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 09 | Concurrency & Recovery | Prevent conflicting turn updates and handle failed or interrupted turns consistently | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Ownership & Authorization | Enforce conversation ownership and user, project and agent access boundaries | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 11 | History Lifecycle & Privacy | Define retention, deletion and protection of stored conversation data | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 
 **Completion criteria:** Authorized users can create, continue and resume conversations across requests and application restarts without reconstructing history manually. Messages and execution outcomes are consistently associated, agent/version continuity rules and context limits are enforced, and failed or interrupted turns are handled predictably. Conversation ownership, project isolation, retention and deletion policies protect stored information.
@@ -116,7 +116,7 @@ This milestone covers knowledge source access, retrieval, evidence selection and
 | 04 | Knowledge Indexing | Prepare searchable representations where required by validated use cases | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 05 | Knowledge Retrieval | Retrieve relevant authorized evidence using appropriate search methods | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 06 | Relevance & Ranking | Select and prioritize evidence for the current task | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 07 | Context Assembly | Combine instructions, conversation context, task inputs and retrieved evidence | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 07 | Context Assembly | Combine instructions, conversation context, task inputs and retrieved evidence | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 08 | Context Budgeting | Prioritize and bound context within model and execution limits | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 09 | Grounding & Citations | Preserve provenance, cite evidence and expose unsupported claims or evidence gaps | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 10 | Knowledge Freshness & Lifecycle | Track source changes, refresh stale content and remove revoked or deleted material | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
@@ -160,11 +160,11 @@ This milestone extends the security and validation foundations from earlier mile
 
 | # | Component | Responsibility | Status |
 | --- | --- | --- | --- |
-| 01 | Action Policies | Classify actions and enforce permission and risk-based execution rules | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 01 | Action Policies | Classify actions and enforce permission and risk-based execution rules | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 02 | Human Approval | Request explicit approval for sensitive or destructive actions | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 03 | Approval Lifecycle | Manage approval scope, expiry, rejection and cancellation | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 04 | Auditability | Record attributable policy decisions, approvals and protected action outcomes | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 05 | Security & Adversarial Validation | Test prompt injection, unauthorized actions and data leakage resistance | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 05 | Security & Adversarial Validation | Test prompt injection, unauthorized actions and data leakage resistance | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 06 | Evaluation Datasets | Maintain representative FDE tasks, expected outcomes and test cases | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 07 | Evaluation Execution | Run reproducible evaluations against identified agent and capability configurations | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 08 | Quality Metrics | Assess task success, grounding, tool correctness and response quality | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
@@ -242,9 +242,9 @@ This milestone integrates capabilities delivered throughout the roadmap into rep
 | 06 | Validation & Operations | Support delivery validation, troubleshooting and operational follow-up | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 07 | Work & Deliverable Visibility | Connect tasks, commitments, decisions, evidence and outputs | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 08 | External Work Integrations | Connect authorized existing systems of record without unnecessary duplication | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
-| 09 | Shared Knowledge & Context | Enable approved sharing of relevant team information | ![Future](https://img.shields.io/badge/Future-lightgrey) |
-| 10 | Team Collaboration & Coordination | Support authorized coordination, handoffs and shared work visibility | ![Future](https://img.shields.io/badge/Future-lightgrey) |
-| 11 | Team Governance & Isolation | Enforce approved sharing, ownership, access and privacy boundaries | ![Future](https://img.shields.io/badge/Future-lightgrey) |
+| 09 | Shared Knowledge & Context | Enable approved sharing of relevant team information | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 10 | Team Collaboration & Coordination | Support authorized coordination, handoffs and shared work visibility | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
+| 11 | Team Governance & Isolation | Enforce approved sharing, ownership, access and privacy boundaries | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 | 12 | FDE Outcome Evaluation | Measure individual value and separately validate team expansion | ![Planned](https://img.shields.io/badge/Planned-lightgrey) |
 
 **Completion criteria:** Representative individual FDE workflows demonstrate practical value against an agreed baseline across relevant discovery, architecture, engineering and operational tasks. Work context, decisions, evidence and deliverables remain connected and authorized. Any team expansion requires separate approval, demonstrated individual value and validated sharing and isolation controls; team capabilities are not prerequisites for individual workspace completion.
