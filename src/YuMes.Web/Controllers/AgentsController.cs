@@ -581,13 +581,16 @@ public sealed class AgentsController(
     }
 
     [HttpGet("{id:guid}/versions/new", Name = "AgentDraftNew")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/new", Name = "ProjectAgentDraftNew")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/edit", Name = "ProjectAgentDraftEdit")]
     [HttpGet("{id:guid}/versions/{versionId:guid}/edit", Name = "AgentDraftEdit")]
     public async Task<IActionResult> Draft(
         [FromRoute] Guid id,
         [FromRoute] Guid? versionId,
         [FromQuery] Guid? sourceVersionId,
         CancellationToken token,
-        [FromQuery] bool projectVersions = false)
+        [FromQuery] bool projectVersions = false,
+        [FromRoute] Guid? routeProjectId = null)
     {
         if (!ModelState.IsValid)
         {
@@ -598,7 +601,9 @@ public sealed class AgentsController(
             id,
             versionId,
             sourceVersionId,
-            ProjectVersions: RequiresProjectVersions(projectVersions));
+            ProjectVersions: RequiresProjectVersions(projectVersions),
+            ProjectId: routeProjectId,
+            ExplicitScope: routeProjectId.HasValue);
         var result = await sender.Send(query, token);
 
         if (result.Status != AgentSelectionStatus.Found)
@@ -628,6 +633,8 @@ public sealed class AgentsController(
     }
 
     [HttpPost("{id:guid}/versions/new")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/new")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/edit")]
     [HttpPost("{id:guid}/versions/{versionId:guid}/edit")]
     public async Task<IActionResult> Draft(
         [FromRoute] Guid id,
@@ -636,11 +643,19 @@ public sealed class AgentsController(
         [FromForm] Guid? sourceVersionId,
         [FromForm] Guid? projectId,
         [FromForm] bool projectVersions,
-        CancellationToken token)
+        CancellationToken token,
+        [FromRoute] Guid? routeProjectId = null)
     {
+        if (routeProjectId.HasValue && routeProjectId != projectId)
+        {
+            return BadRequest();
+        }
+
         if (!ModelState.IsValid)
         {
-            var project = await GetVersionProjectAsync(projectVersions, token);
+            var project = routeProjectId.HasValue
+                ? await sender.Send(new GetManageableProjectQuery(routeProjectId), token)
+                : await GetVersionProjectAsync(projectVersions, token);
 
             if (RequiresProjectVersions(projectVersions) && project is null)
             {
@@ -658,7 +673,7 @@ public sealed class AgentsController(
             }
 
             var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
-                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: projectId), token);
+                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: projectId, ExplicitScope: routeProjectId.HasValue), token);
 
             if (draft.Status != AgentSelectionStatus.Found)
             {
@@ -673,7 +688,7 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(new SaveAgentDraftCommand(
-            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, projectVersions, projectId), token);
+            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, projectVersions, projectId, routeProjectId.HasValue), token);
 
         return result.ProjectChanged
             ? Conflict("The selected project changed. Reopen the editor.")
@@ -688,7 +703,7 @@ public sealed class AgentsController(
         ViewData["SelectedProfileTab"] = "Versions";
         ViewData["OpenDraftForm"] = form;
 
-        return await ShowAgentProfileAsync(agent.Id, agent.ProjectId.HasValue, token);
+        return await ShowAgentProfileAsync(agent.Id, agent.ProjectId.HasValue, token, agent.ProjectId);
     }
 
     private void SetDraftSource(AgentVersionDetails? source)
@@ -885,7 +900,9 @@ public sealed class AgentsController(
         }
 
         TempData["AgentNotice"] = notice;
-        return RedirectToAction(nameof(Profile), new { id, tab = "versions", projectVersions = projectId.HasValue });
+        return projectId.HasValue
+            ? RedirectToAction(nameof(ProjectProfile), new { id, projectId, tab = "versions" })
+            : RedirectToAction(nameof(Profile), new { id, tab = "versions" });
     }
 
     private IActionResult SelectionFailure(AgentSelectionStatus status) => status switch

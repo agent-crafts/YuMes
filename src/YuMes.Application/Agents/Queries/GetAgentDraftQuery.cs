@@ -16,7 +16,7 @@ public sealed record GetAgentDraftQuery(
     Guid? SourceVersionId,
     bool Redisplay = false,
     Guid? ProjectId = null,
-    bool ProjectVersions = false) : IQuery<AgentDraftResult>;
+    bool ProjectVersions = false, bool ExplicitScope = false) : IQuery<AgentDraftResult>;
 
 public sealed record AgentDraftResult(
     AgentSelectionStatus Status,
@@ -71,7 +71,7 @@ public sealed class GetAgentDraftHandler(
     private async Task<AgentDetails?> ResolveAgentAsync(GetAgentDraftQuery query, CancellationToken token)
     {
         var projectVersions = query.ProjectVersions || query.ProjectId.HasValue;
-        var scope = await scopeAccess.ResolveAsync(projectVersions, token);
+        var scope = await scopeAccess.ResolveAsync(projectVersions, token, query.ExplicitScope ? query.ProjectId : null);
 
         if (scope is null || (query.Redisplay && !scope.MatchesExpectedProject(query.ProjectId)))
         {

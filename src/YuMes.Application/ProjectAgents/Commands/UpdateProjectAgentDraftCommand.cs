@@ -13,7 +13,8 @@ public sealed record UpdateProjectAgentDraftCommand(
     Guid VersionId,
     string Instructions,
     string Model,
-    decimal Temperature) : ICommand<AgentSaveResult>;
+    decimal Temperature,
+    bool ExplicitScope = false) : ICommand<AgentSaveResult>;
 
 public sealed class UpdateProjectAgentDraftHandler(
     IProjectAgentRepository assignments,
@@ -31,7 +32,9 @@ public sealed class UpdateProjectAgentDraftHandler(
                     return AgentSaveResult.InvalidTransition;
                 }
 
-                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
+                if (command.ExplicitScope
+                    ? await access.GetAsync(command.ProjectId, ct) is null
+                    : !await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
                 {
                     return AgentSaveResult.NotFound;
                 }
