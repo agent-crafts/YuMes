@@ -22,7 +22,7 @@ public sealed class SaveAgentDraftTests
         var fixture = new Fixture(owner, manager: true);
         var projectId = projectMode || !owner ? fixture.Context.ProjectId : null;
         var command = new SaveAgentDraftCommand(
-            Guid.NewGuid(), update ? Guid.NewGuid() : null, "Instructions", "model", 0.2m, projectMode, projectId);
+            Guid.NewGuid(), update ? Guid.NewGuid() : null, "Instructions", "model", 0.2m, projectId);
 
         var result = await fixture.Handler.Handle(command, default);
 
@@ -35,13 +35,13 @@ public sealed class SaveAgentDraftTests
     [InlineData(false, false, true, false, false)]
     [InlineData(true, true, true, false, false)]
     [InlineData(true, false, false, false, false)]
-    [InlineData(true, false, true, true, true)]
+    [InlineData(true, false, true, true, false)]
     public async Task Rejects_invalid_scope_before_dispatching_a_mutation(
         bool manager, bool inactive, bool selected, bool changed, bool expectedConflict)
     {
         var fixture = new Fixture(owner: false, manager, inactive, selected);
         var result = await fixture.Handler.Handle(new(
-            Guid.NewGuid(), Guid.NewGuid(), "Instructions", "model", 0.2m, true,
+            Guid.NewGuid(), Guid.NewGuid(), "Instructions", "model", 0.2m,
             changed ? Guid.NewGuid() : fixture.Context.ProjectId), default);
 
         Assert.Empty(fixture.Dispatched);
@@ -67,10 +67,10 @@ public sealed class SaveAgentDraftTests
             var project = Project.Create("Project");
             Context = new DraftContext(user.Id, selected ? project.Id : null);
             var users = TestProxy<IUserRepository>.Create((_, _) => Task.FromResult<User?>(user));
-            var projects = TestProxy<IProjectRepository>.Create((method, _) => method.Name switch
+            var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
             {
                 "IsManagerAsync" => Task.FromResult(manager),
-                "GetByIdAsync" => Task.FromResult<Project?>(project),
+                "GetByIdAsync" => Task.FromResult<Project?>(Equals(args![0], project.Id) ? project : null),
                 _ => throw new NotSupportedException(method.Name)
             });
             var sender = TestProxy<ISender>.Create((_, args) =>

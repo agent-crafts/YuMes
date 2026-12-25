@@ -11,9 +11,7 @@ public sealed record SaveAgentDraftCommand(
     string Instructions,
     string Model,
     decimal Temperature,
-    bool ProjectVersions,
-    Guid? ExpectedProjectId,
-    bool ExplicitScope = false) : ICommand<SaveAgentDraftResult>;
+    Guid? ExpectedProjectId) : ICommand<SaveAgentDraftResult>;
 
 public sealed record SaveAgentDraftResult(AgentSaveResult Status, bool ProjectChanged = false);
 
@@ -37,7 +35,7 @@ public sealed class SaveAgentDraftHandler(
         }
 
         var projectId = scope.Project?.Id;
-        var (agentId, versionId, instructions, model, temperature, _, _, _) = command;
+        var (agentId, versionId, instructions, model, temperature, _) = command;
         ICommand<AgentSaveResult> save = (projectId, versionId) switch
         {
             (Guid project, Guid version) =>

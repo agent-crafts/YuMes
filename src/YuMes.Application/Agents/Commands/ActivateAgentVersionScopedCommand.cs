@@ -9,9 +9,7 @@ public sealed record ActivateAgentVersionScopedCommand(
     Guid AgentId,
     Guid VersionId,
     string? ConfirmationName,
-    bool ProjectVersions,
-    Guid? ExpectedProjectId,
-    bool ExplicitScope = false) : ICommand<ActivateAgentVersionResult>;
+    Guid? ExpectedProjectId) : ICommand<ActivateAgentVersionResult>;
 
 public sealed record ActivateAgentVersionResult(AgentSaveResult Status, bool ProjectChanged = false);
 

@@ -681,7 +681,7 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(new SaveAgentDraftCommand(
-            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, routeProjectId.HasValue, routeProjectId, true), token);
+            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, routeProjectId), token);
 
         return result.ProjectChanged
             ? Conflict("The selected project changed. Reopen the editor.")
@@ -738,7 +738,7 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(new ActivateAgentVersionScopedCommand(
-            id, versionId, confirmationName, routeProjectId.HasValue, routeProjectId, true), token);
+            id, versionId, confirmationName, routeProjectId), token);
 
         if (result.ProjectChanged)
         {
