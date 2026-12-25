@@ -209,7 +209,6 @@ public sealed class AgentsController(
         return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
     }
 
-    [HttpGet("{id:guid}/playground")]
     [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/playground")]
     public async Task<IActionResult> Playground(Guid id, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
@@ -220,7 +219,6 @@ public sealed class AgentsController(
         return selection.Agent is null ? NotFound() : PartialView("_AgentPlayground", selection.Agent);
     }
 
-    [HttpGet("{id:guid}/versions/{versionId:guid}/playground")]
     [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/{versionId:guid}/playground")]
     public async Task<IActionResult> TestDraft(Guid id, Guid versionId, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
@@ -236,7 +234,6 @@ public sealed class AgentsController(
         return PartialView("_AgentPlayground", selection.Agent);
     }
 
-    [HttpPost("{id:guid}/playground")]
     [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground", Name = "RunProjectAgentPlayground")]
     public async Task<IActionResult> RunPlayground([FromRoute] Guid id, [FromForm] string? prompt,
         [FromForm] List<AgentConversationTurn> history, [FromForm] Guid? conversationVersion, [FromForm] Guid? projectId,
@@ -256,7 +253,7 @@ public sealed class AgentsController(
         try
         {
             var result = await sender.Send(
-                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, routeProjectId ?? projectId, routeProjectId.HasValue),
+                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, routeProjectId, true),
                 timeout.Token);
 
             return result.Status switch
@@ -289,7 +286,6 @@ public sealed class AgentsController(
         }
     }
 
-    [HttpGet("{id:guid}/playground/conversations")]
     [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations", Name = "ListProjectAgentConversations")]
     public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
@@ -310,7 +306,6 @@ public sealed class AgentsController(
             : NotFound(new { error = "Conversations are not available." });
     }
 
-    [HttpPost("{id:guid}/playground/conversations")]
     [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations")]
     public async Task<IActionResult> StartPlaygroundConversation(
         Guid id,
@@ -319,7 +314,7 @@ public sealed class AgentsController(
     {
         Response.Headers.CacheControl = "no-store";
 
-        var result = await sender.Send(new CreateConversationCommand(id, routeProjectId ?? projectId, routeProjectId.HasValue), token);
+        var result = await sender.Send(new CreateConversationCommand(id, routeProjectId, true), token);
 
         return result.Status switch
         {
@@ -335,7 +330,6 @@ public sealed class AgentsController(
     }
 
     // Upgrading never edits the source conversation: it starts a new one on the latest active version.
-    [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
     [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
     public async Task<IActionResult> UpgradePlaygroundConversation(
         Guid id,
@@ -345,7 +339,7 @@ public sealed class AgentsController(
     {
         Response.Headers.CacheControl = "no-store";
 
-        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, routeProjectId ?? projectId, routeProjectId.HasValue), token);
+        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, routeProjectId, true), token);
 
         return result.Status switch
         {
@@ -363,7 +357,6 @@ public sealed class AgentsController(
         };
     }
 
-    [HttpGet("{id:guid}/playground/conversations/{conversationId:guid}")]
     [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}")]
     public async Task<IActionResult> GetPlaygroundConversation(
         Guid id,
@@ -410,7 +403,6 @@ public sealed class AgentsController(
         });
     }
 
-    [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/turns")]
     [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}/turns")]
     public async Task<IActionResult> RunPlaygroundConversationTurn(
         Guid id,
@@ -432,7 +424,7 @@ public sealed class AgentsController(
         try
         {
             var result = await sender.Send(
-                new RunConversationTurnCommand(id, conversationId, prompt, routeProjectId ?? projectId, routeProjectId.HasValue),
+                new RunConversationTurnCommand(id, conversationId, prompt, routeProjectId, true),
                 timeout.Token);
 
             return result.Status switch
