@@ -35,10 +35,6 @@ public sealed class AgentsController(
     private async Task<Project?> GetScopeAsync(CancellationToken token) =>
         await sender.Send(new GetManageableProjectQuery(null), token);
 
-    private bool RequiresProjectVersions(bool projectVersions) => !IsOwner || projectVersions;
-
-    private bool IsProjectProfile => RequiresProjectVersions(
-        bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions);
 
 
     [HttpGet]
@@ -64,15 +60,14 @@ public sealed class AgentsController(
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}")]
     public Task<IActionResult> Profile(Guid id, CancellationToken token) =>
-        ShowAgentProfileAsync(id, false, token);
+        ShowAgentProfileAsync(id, token);
 
     [HttpGet("/projects/{projectId:guid}/agents/{id:guid}")]
     public Task<IActionResult> ProjectProfile(Guid projectId, Guid id, CancellationToken token) =>
-        ShowAgentProfileAsync(id, true, token, projectId);
+        ShowAgentProfileAsync(id, token, projectId);
 
     private async Task<IActionResult> ShowAgentProfileAsync(
         Guid id,
-        bool projectVersions,
         CancellationToken token,
         Guid? projectId = null)
     {
@@ -142,7 +137,7 @@ public sealed class AgentsController(
     public async Task<IActionResult> AssignTools(Guid id, [FromForm] Guid[] toolIds, CancellationToken token)
     {
 
-        if (IsProjectProfile)
+        if (!IsOwner)
         {
             return BadRequest("This action is not available in the current agent profile scope.");
         }
@@ -177,7 +172,7 @@ public sealed class AgentsController(
         CancellationToken token)
     {
 
-        if (IsProjectProfile)
+        if (!IsOwner)
         {
             return BadRequest("This action is not available in the current agent profile scope.");
         }
@@ -665,7 +660,7 @@ public sealed class AgentsController(
         ViewData["SelectedProfileTab"] = "Versions";
         ViewData["OpenDraftForm"] = form;
 
-        return await ShowAgentProfileAsync(agent.Id, agent.ProjectId.HasValue, token, agent.ProjectId);
+        return await ShowAgentProfileAsync(agent.Id, token, agent.ProjectId);
     }
 
     private void SetDraftSource(AgentVersionDetails? source)
@@ -783,9 +778,7 @@ public sealed class AgentsController(
 
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
-        ViewData["ProjectVersions"] = action == AgentConfirmationAction.Activate
-            ? result.Agent!.ProjectId.HasValue
-            : IsProjectProfile;
+        ViewData["ProjectVersions"] = result.Agent!.ProjectId.HasValue;
         var model = new AgentConfirmationViewModel(result.Agent!, action, mismatch, result.Version);
 
         if (mismatch)
@@ -803,7 +796,7 @@ public sealed class AgentsController(
         CancellationToken token,
         AgentDetails? agent = null)
     {
-        ViewData["ProjectVersions"] = IsProjectProfile;
+        ViewData["ProjectVersions"] = false;
         ViewData["Disciplines"] = new SelectList(await sender.Send(new ListDisciplinesQuery(), token), "Id", "Name");
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
@@ -822,7 +815,7 @@ public sealed class AgentsController(
 
         return agent is null
             ? View("Index", await sender.Send(new ListAgentsQuery(), token))
-            : await ShowAgentProfileAsync(agent.Id, IsProjectProfile, token);
+            : await ShowAgentProfileAsync(agent.Id, token);
     }
 
     private async Task<IActionResult> ProfileResultAsync(
@@ -836,7 +829,7 @@ public sealed class AgentsController(
         {
             TempData["AgentNotice"] = notice;
             return id.HasValue
-                ? RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile })
+                ? RedirectToAction(nameof(Profile), new { id })
                 : RedirectToAction(nameof(Index));
         }
 
