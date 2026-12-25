@@ -15,9 +15,12 @@ public sealed class AuthorizedToolProvider(
     /// <summary>Returns the tools available to the specified agent and user.</summary>
     public async Task<IReadOnlyList<ToolDefinition>> ResolveAsync(
         Guid agentId, Guid userId, CancellationToken token,
-        Func<CancellationToken, Task<bool>>? authorizeExecution = null)
+        Func<CancellationToken, Task<bool>>? authorizeExecution = null,
+        Guid? projectId = null)
     {
-        var allowed = await catalog.ListAuthorizedAsync(agentId, userId, token);
+        var allowed = projectId is Guid scope
+            ? await catalog.ListAuthorizedForProjectAsync(scope, agentId, userId, token)
+            : await catalog.ListAuthorizedAsync(agentId, userId, token);
         var native = nativeTools.Select(provider => provider.GetDefinition())
             .ToDictionary(definition => definition.Name, StringComparer.Ordinal);
         var result = new List<ToolDefinition>(allowed.Count);
@@ -41,7 +44,7 @@ public sealed class AuthorizedToolProvider(
 
             result.Add(definition with
             {
-                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct)
+                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct, projectId)
             });
         }
 
@@ -135,7 +138,8 @@ public sealed class AuthorizedToolProvider(
         Guid userId,
         SemaphoreSlim gate,
         Func<CancellationToken, Task<bool>>? authorizeExecution,
-        CancellationToken token)
+        CancellationToken token,
+        Guid? projectId)
     {
         await gate.WaitAsync(token);
         try
@@ -145,7 +149,9 @@ public sealed class AuthorizedToolProvider(
                 return false;
             }
 
-            return await catalog.IsAuthorizedAsync(entry, agentId, userId, token);
+            return projectId is Guid scope
+                ? await catalog.IsAuthorizedForProjectAsync(scope, entry, agentId, userId, token)
+                : await catalog.IsAuthorizedAsync(entry, agentId, userId, token);
         }
         finally
         {

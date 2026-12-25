@@ -11,6 +11,11 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
     public async Task<IReadOnlyList<AuthorizedTool>> ListAuthorizedAsync(Guid agentId, Guid userId, CancellationToken token = default)
     {
         if (context.CurrentProjectId is not Guid projectId) return [];
+        return await ListAuthorizedForProjectAsync(projectId, agentId, userId, token);
+    }
+
+    public async Task<IReadOnlyList<AuthorizedTool>> ListAuthorizedForProjectAsync(Guid projectId, Guid agentId, Guid userId, CancellationToken token = default)
+    {
         var allowed = context.Tools.AsNoTracking().Where(t => context.Projects.Any(p => p.Id == projectId)
             && context.Agents.Any(a => a.Id == agentId)
             && context.ProjectAgents.Any(p => p.ProjectId == projectId && p.AgentId == agentId && p.Status == AgentStatus.Active
@@ -33,6 +38,12 @@ internal sealed class ToolRepository(YuMesDbContext context, IDbContextFactory<Y
     public async Task<bool> IsAuthorizedAsync(AuthorizedTool tool, Guid agentId, Guid userId, CancellationToken token = default)
     {
         if (tool.ProjectId is not Guid projectId || context.CurrentProjectId != projectId) return false;
+        return await IsAuthorizedForProjectAsync(projectId, tool, agentId, userId, token);
+    }
+
+    public async Task<bool> IsAuthorizedForProjectAsync(Guid projectId, AuthorizedTool tool, Guid agentId, Guid userId, CancellationToken token = default)
+    {
+        if (tool.ProjectId != projectId) return false;
         await using var readContext = await factory.CreateDbContextAsync(token);
         return await readContext.Tools.AnyAsync(t => t.Id == tool.Id && t.Name == tool.Name
             && t.Description == tool.Description && t.Type == tool.Type
