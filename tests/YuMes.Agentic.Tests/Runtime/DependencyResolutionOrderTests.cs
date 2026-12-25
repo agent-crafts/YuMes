@@ -204,7 +204,7 @@ public sealed class DependencyResolutionOrderTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => runtime.RunAsync(Request("test-model")));
 
-        Assert.Equal("ToolCleanup", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal("ResourceCleanup", error.Data["YuMes.ExecutionStage"]);
         Assert.DoesNotContain(
             logger.Messages,
             message => message.Contains("completed in", StringComparison.Ordinal));
@@ -337,7 +337,7 @@ public sealed class DependencyResolutionOrderTests
         var error = await Assert.ThrowsAsync<TimeoutException>(
             () => runtime.RunAsync(Request("test-model")));
 
-        Assert.Equal("ToolCleanup", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal("ResourceCleanup", error.Data["YuMes.ExecutionStage"]);
         Assert.Equal(true, error.Data["YuMes.ExecutionDeadlineExceeded"]);
         Assert.Equal(1, client.DisposeCount);
     }

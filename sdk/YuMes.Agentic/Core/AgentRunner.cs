@@ -24,7 +24,7 @@ internal sealed class AgentRunner(
     private const string ToolResolutionStage = "ToolResolution";
     private const string AgentSetupStage = "AgentSetup";
     private const string AgentExecutionStage = "AgentExecution";
-    private const string ToolCleanupStage = "ToolCleanup";
+    private const string ResourceCleanupStage = "ResourceCleanup";
 
     private readonly IChatClientFactory _chatClientFactory =
         chatClientFactory ?? throw new ArgumentNullException(nameof(chatClientFactory));
@@ -127,7 +127,7 @@ internal sealed class AgentRunner(
                 response = await execute(agent, messages, deadline.Token);
                 deadline.Token.ThrowIfCancellationRequested();
 
-                executionStage = ToolCleanupStage;
+                executionStage = ResourceCleanupStage;
             }
 
             deadline.Token.ThrowIfCancellationRequested();
@@ -159,8 +159,9 @@ internal sealed class AgentRunner(
 
             throw CreateTimeoutException(exception, executionStage);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException exception)
         {
+            exception.Data[ExecutionStageMetadataKey] = executionStage;
             _logger.LogDebug(
                 "Agent run {RunId} cancelled at {ExecutionStage} after {ElapsedMilliseconds} ms",
                 runId,

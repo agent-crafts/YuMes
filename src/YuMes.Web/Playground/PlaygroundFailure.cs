@@ -20,7 +20,7 @@ internal sealed record PlaygroundFailure(string Error, string Stage, string Refe
             "ModelSetup" => "Model setup failed. Check model configuration.",
             "AgentSetup" => "Agent setup failed. Check agent and middleware configuration.",
             "AgentExecution" => "Agent execution failed. Check model access and tool execution logs.",
-            "ToolCleanup" => "Tool session cleanup failed.",
+            "ResourceCleanup" => "Execution resource cleanup failed.",
             _ => "Execution failed. Check application logs."
         };
 
