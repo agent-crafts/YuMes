@@ -271,6 +271,7 @@ public class ConversationHistoryTests
             {
                 [nameof(GetConversationHistoryQuery.AgentId)] = typeof(Guid),
                 [nameof(GetConversationHistoryQuery.ConversationId)] = typeof(Guid),
+                [nameof(GetConversationHistoryQuery.ProjectId)] = typeof(Guid?),
             },
             parameters);
     }
