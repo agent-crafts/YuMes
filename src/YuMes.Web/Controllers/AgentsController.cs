@@ -115,7 +115,7 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(
-            new SetProjectAgentToolStatusCommand(Guid.Empty, toolId, operation, confirmationName, projectId, id),
+            new SetProjectAgentToolStatusCommand(projectId, id, toolId, operation, confirmationName),
             token);
 
         if (result == ToolManagementResult.ProjectChanged)

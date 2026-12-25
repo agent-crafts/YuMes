@@ -26,7 +26,7 @@ public sealed class AgentToolManagementTests
         }
 
         var result = await fixture.Status.Handle(
-            new(stale ? fixture.OtherProjectAgent.Id : fixture.ProjectAgent.Id, fixture.Tool.Id, ToolManagementAction.Enable,
+            new(stale ? fixture.OtherProjectAgent.ProjectId : fixture.Project.Id, fixture.Agent.Id, fixture.Tool.Id, ToolManagementAction.Enable,
                 confirmation), default);
 
         Assert.Equal(expected, result);
@@ -77,9 +77,9 @@ public sealed class AgentToolManagementTests
         fixture.Availability.Add(other);
 
         Assert.Equal(ToolManagementResult.Saved, await fixture.Status.Handle(
-            new(fixture.ProjectAgent.Id, fixture.Tool.Id, ToolManagementAction.Enable, "Search"), default));
+            new(fixture.Project.Id, fixture.Agent.Id, fixture.Tool.Id, ToolManagementAction.Enable, "Search"), default));
         Assert.Equal(ToolManagementResult.Saved, await fixture.Status.Handle(
-            new(fixture.ProjectAgent.Id, fixture.Tool.Id, ToolManagementAction.Disable, "Search"), default));
+            new(fixture.Project.Id, fixture.Agent.Id, fixture.Tool.Id, ToolManagementAction.Disable, "Search"), default));
 
         Assert.Equal(2, fixture.Availability.Count);
         Assert.Equal(ToolStatus.Active, other.Status);
@@ -108,10 +108,10 @@ public sealed class AgentToolManagementTests
                 : User.CreateMember("member", "member@example.com");
             var context = new Context(user.Id, Project.Id);
             var users = TestProxy<IUserRepository>.Create((_, _) => Task.FromResult<User?>(user));
-            var projects = TestProxy<IProjectRepository>.Create((method, _) => method.Name switch
+            var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
             {
                 nameof(IProjectRepository.IsManagerAsync) => Task.FromResult(manager),
-                nameof(IProjectRepository.GetByIdAsync) => Task.FromResult<Project?>(Project),
+                nameof(IProjectRepository.GetByIdAsync) => Task.FromResult<Project?>(Equals(args![0], Project.Id) ? Project : null),
                 _ => throw new NotSupportedException(method.Name)
             });
             var tools = TestProxy<IToolRepository>.Create((_, _) => Task.FromResult<Tool?>(Tool));
@@ -119,9 +119,9 @@ public sealed class AgentToolManagementTests
                 Task.FromResult<Agent?>(Equals(args![0], Agent.Id) ? Agent : null));
             var projectAgents = TestProxy<IProjectAgentRepository>.Create((method, args) =>
             {
-                Assert.Equal(nameof(IProjectAgentRepository.GetByIdAsync), method.Name);
-                return Task.FromResult<ProjectAgent?>(Equals(args![0], ProjectAgent.Id) ? ProjectAgent
-                    : Equals(args[0], OtherProjectAgent.Id) ? OtherProjectAgent : null);
+                Assert.Equal(nameof(IProjectAgentRepository.GetTrackedAsync), method.Name);
+                return Task.FromResult<ProjectAgent?>(Equals(args![1], Agent.Id) && Equals(args[0], Project.Id) ? ProjectAgent
+                    : Equals(args[1], Agent.Id) && Equals(args[0], OtherProjectAgent.ProjectId) ? OtherProjectAgent : null);
             });
             var projectTools = TestProxy<IProjectAgentToolRepository>.Create((method, args) =>
             {

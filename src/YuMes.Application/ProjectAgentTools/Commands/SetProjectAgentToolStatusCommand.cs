@@ -9,12 +9,11 @@ using YuMes.Domain.Repositories;
 namespace YuMes.Application.ProjectAgentTools.Commands;
 
 public sealed record SetProjectAgentToolStatusCommand(
-    Guid ProjectAgentId,
+    Guid ProjectId,
+    Guid AgentId,
     Guid ToolId,
     ToolManagementAction Action,
-    string? ConfirmationName,
-    Guid? ProjectId = null,
-    Guid? AgentId = null) : ICommand<ToolManagementResult>;
+    string? ConfirmationName) : ICommand<ToolManagementResult>;
 
 public sealed class SetProjectAgentToolStatusHandler(
     IProjectAgentRepository agents,
@@ -37,17 +36,13 @@ public sealed class SetProjectAgentToolStatusHandler(
 
         return await work.ExecuteAsync(async ct =>
         {
-            var explicitScope = command.ProjectId.HasValue || command.AgentId.HasValue;
-            if (explicitScope && (command.ProjectId is not Guid projectId || command.AgentId is not Guid ||
-                await access.GetAsync(projectId, ct) is null))
+            if (await access.GetAsync(command.ProjectId, ct) is null)
             {
                 return ToolManagementResult.ProjectChanged;
             }
 
-            var agent = explicitScope
-                ? await agents.GetTrackedAsync(command.ProjectId!.Value, command.AgentId!.Value, ct)
-                : await agents.GetByIdAsync(command.ProjectAgentId, ct);
-            if (agent is null || (!explicitScope && !await access.CanManageCurrentProjectAsync(agent.ProjectId, ct)))
+            var agent = await agents.GetTrackedAsync(command.ProjectId, command.AgentId, ct);
+            if (agent is null)
             {
                 return ToolManagementResult.ProjectChanged;
             }
