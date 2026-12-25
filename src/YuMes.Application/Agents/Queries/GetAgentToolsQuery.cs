@@ -32,6 +32,11 @@ public sealed class GetAgentToolsHandler(
         var assignment = query.ProjectId is Guid projectId
             ? await projectAgents.GetTrackedAsync(projectId, query.AgentId, token)
             : null;
+        if (query.ProjectId.HasValue && assignment is null)
+        {
+            return [];
+        }
+
         var statuses = assignment is not null
             ? await projectAgentTools.ListStatusesAsync(assignment.Id, token)
             : new Dictionary<Guid, ToolStatus>();

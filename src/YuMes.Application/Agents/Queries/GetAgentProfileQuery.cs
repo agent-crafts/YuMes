@@ -62,7 +62,6 @@ public sealed class GetAgentProfileHandler(
             var assignment = await assignments.GetTrackedAsync(project.Id, agent.Id, token);
             var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
             details = ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
-
         }
 
         if (details is null)
@@ -71,8 +70,8 @@ public sealed class GetAgentProfileHandler(
         }
 
         var tools = await sender.Send(new GetAgentToolsQuery(query.AgentId, details.ProjectId), token);
-        var catalog = isOwner
-            ? await sender.Send(new GetAgentToolAssignmentCatalogQuery(query.AgentId, details.ProjectId), token)
+        var catalog = isOwner && !projectVersions
+            ? await sender.Send(new GetAgentToolAssignmentCatalogQuery(query.AgentId, null), token)
             : null;
         return new AgentProfile(details, projectVersions, tools, catalog);
     }
