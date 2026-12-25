@@ -53,7 +53,7 @@
                             <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftEdit" : "AgentDraftEdit")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Edit draft</a>
                             @if (projectVersions && Model.Status == AgentStatus.Active)
                             {
-                                <button type="button" class="btn" data-playground-url="@Url.Action("TestDraft", new { id = Model.Id, versionId = version.Id })">Test draft</button>
+                                <button type="button" class="btn" data-playground-url="@Url.Action("TestDraft", new { id = Model.Id, versionId = version.Id, projectId = Model.ProjectId })">Test draft</button>
                             }
                         }
                         <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>

@@ -210,21 +210,23 @@ public sealed class AgentsController(
     }
 
     [HttpGet("{id:guid}/playground")]
-    public async Task<IActionResult> Playground(Guid id, CancellationToken token)
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/playground")]
+    public async Task<IActionResult> Playground(Guid id, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var selection = await sender.Send(new GetAgentPlaygroundQuery(id), token);
+        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, ProjectId: projectId), token);
 
         return selection.Agent is null ? NotFound() : PartialView("_AgentPlayground", selection.Agent);
     }
 
     [HttpGet("{id:guid}/versions/{versionId:guid}/playground")]
-    public async Task<IActionResult> TestDraft(Guid id, Guid versionId, CancellationToken token)
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/{versionId:guid}/playground")]
+    public async Task<IActionResult> TestDraft(Guid id, Guid versionId, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, versionId), token);
+        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, versionId, projectId), token);
         if (selection.Status != AgentSelectionStatus.Found)
         {
             return SelectionFailure(selection.Status);

@@ -6,7 +6,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentPlaygroundQuery(Guid AgentId, Guid? VersionId = null)
+public sealed record GetAgentPlaygroundQuery(Guid AgentId, Guid? VersionId = null, Guid? ProjectId = null)
     : IQuery<AgentPlaygroundSelection>;
 
 public sealed record AgentPlaygroundSelection(AgentSelectionStatus Status, AgentDetails? Agent = null);
@@ -18,8 +18,8 @@ public sealed class GetAgentPlaygroundHandler(IApplicationContext context, ISend
         GetAgentPlaygroundQuery query,
         CancellationToken token)
     {
-        if (context.ProjectId is not Guid projectId ||
-            await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token) is not { } agent)
+        if ((query.ProjectId ?? context.ProjectId) is not Guid projectId ||
+            await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId, query.ProjectId.HasValue), token) is not { } agent)
         {
             return new(AgentSelectionStatus.NotFound);
         }
