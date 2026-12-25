@@ -324,10 +324,8 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             scope.ServiceProvider.GetRequiredService<IProjectAgentRepository>(),
             scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
             new TestApplicationContext(setup.MemberId, setup.ProjectId),
-            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
-                new TestApplicationContext(setup.MemberId, setup.ProjectId),
-                scope.ServiceProvider.GetRequiredService<IProjectRepository>(),
-                scope.ServiceProvider.GetRequiredService<IUserRepository>()))
+            scope.ServiceProvider.GetRequiredService<IUserRepository>(),
+            scope.ServiceProvider.GetRequiredService<IProjectRepository>())
             .Handle(new CreateConversationCommand(setup.AgentId, setup.ProjectId), CancellationToken.None);
 
         return (setup, created.ConversationId!.Value);
@@ -354,11 +352,7 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
                 NullLogger<AuthorizedToolProvider>.Instance),
             runtime,
             services.GetRequiredService<IUnitOfWork>(),
-            new TestApplicationContext(setup.MemberId, setup.ProjectId),
-            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
-                new TestApplicationContext(setup.MemberId, setup.ProjectId),
-                services.GetRequiredService<IProjectRepository>(),
-                services.GetRequiredService<IUserRepository>()));
+            new TestApplicationContext(setup.MemberId, setup.ProjectId));
 
         return await handler.Handle(
             new RunConversationTurnCommand(setup.AgentId, conversationId, prompt, setup.ProjectId),
@@ -375,10 +369,8 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             services.GetRequiredService<IProjectAgentRepository>(),
             services.GetRequiredService<IUnitOfWork>(),
             new TestApplicationContext(setup.MemberId, setup.ProjectId),
-            new YuMes.Application.Projects.Helpers.ProjectManagementAccess(
-                new TestApplicationContext(setup.MemberId, setup.ProjectId),
-                services.GetRequiredService<IProjectRepository>(),
-                services.GetRequiredService<IUserRepository>()))
+            services.GetRequiredService<IUserRepository>(),
+            services.GetRequiredService<IProjectRepository>())
             .Handle(
                 new UpgradeConversationCommand(setup.AgentId, conversationId, setup.ProjectId),
                 CancellationToken.None);

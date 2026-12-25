@@ -3,7 +3,6 @@ using YuMes.Agentic.Core;
 using YuMes.Application.Agents.Playground;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
-using YuMes.Application.Projects.Helpers;
 using YuMes.Application.Tools;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -35,8 +34,7 @@ public sealed class RunConversationTurnHandler(
     AuthorizedToolProvider toolProvider,
     IAgentRunner runtime,
     IUnitOfWork work,
-    IApplicationContext context,
-    ProjectManagementAccess projectAccess)
+    IApplicationContext context)
     : ICommandHandler<RunConversationTurnCommand, RunConversationTurnResult>
 {
     /// <summary>Deadline the web layer enforces on one execution (model and tools).</summary>
@@ -49,8 +47,8 @@ public sealed class RunConversationTurnHandler(
         RunConversationTurnCommand command,
         CancellationToken token)
     {
-        if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !(command.ExplicitScope ? await projectAccess.GetAsync(expectedProjectId, token) is not null : await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token)))
+        if (!await ConversationAccess.ValidateProjectAsync(
+                command.ExpectedProjectId, command.ExplicitScope, context, users, projects, token))
         {
             return new RunConversationTurnResult(ConversationStatus.ProjectChanged);
         }
@@ -68,7 +66,7 @@ public sealed class RunConversationTurnHandler(
             context,
             projectAgents,
             conversations,
-            token, command.ExplicitScope ? command.ExpectedProjectId : null);
+            token, command.ExpectedProjectId);
 
         if (authorized is null)
         {
@@ -115,7 +113,7 @@ public sealed class RunConversationTurnHandler(
             context,
             projectAgents,
             conversations,
-            token, command.ExplicitScope ? command.ExpectedProjectId : null);
+            token, command.ExpectedProjectId);
 
         // The conversation must belong to this project's assignment of the requested agent, and runs on its pinned
         // version even when a newer one has been published since.
@@ -148,8 +146,8 @@ public sealed class RunConversationTurnHandler(
         }
 
         var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token,
-            async ct => context.UserId == scope.UserId && await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExplicitScope ? command.ExpectedProjectId : null) is not null,
-            command.ExplicitScope ? scope.Assignment.ProjectId : null);
+            async ct => context.UserId == scope.UserId && await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExpectedProjectId) is not null,
+            scope.Assignment.ProjectId);
 
         // Only the newest messages are read, after the claim, so every committed turn is visible.
         var recent = await conversations.GetMessagesAsync(
@@ -208,7 +206,9 @@ public sealed class RunConversationTurnHandler(
             async ct =>
             {
                 // Access may have been revoked while the model was running.
-                if (await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExplicitScope ? command.ExpectedProjectId : null) is null)
+                if (context.UserId != ownerUserId ||
+                    await ConversationAccess.AuthorizeAsync(
+                        command.AgentId, context, projectAgents, ct, command.ExpectedProjectId) is null)
                 {
                     return ConversationStatus.NotFound;
                 }

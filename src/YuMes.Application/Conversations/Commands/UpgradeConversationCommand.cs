@@ -1,7 +1,6 @@
 using Mediator;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
-using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Extensions;
 using YuMes.Domain.Repositories;
@@ -31,13 +30,14 @@ public sealed class UpgradeConversationHandler(
     IProjectAgentRepository projectAgents,
     IUnitOfWork work,
     IApplicationContext context,
-    ProjectManagementAccess projectAccess)
+    IUserRepository users,
+    IProjectRepository projects)
     : ICommandHandler<UpgradeConversationCommand, UpgradeConversationResult>
 {
     public async ValueTask<UpgradeConversationResult> Handle(UpgradeConversationCommand command, CancellationToken token)
     {
-        if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !(command.ExplicitScope ? await projectAccess.GetAsync(expectedProjectId, token) is not null : await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token)))
+        if (!await ConversationAccess.ValidateProjectAsync(
+                command.ExpectedProjectId, command.ExplicitScope, context, users, projects, token))
         {
             return new UpgradeConversationResult(ConversationStatus.ProjectChanged);
         }
@@ -56,7 +56,7 @@ public sealed class UpgradeConversationHandler(
                     context,
                     projectAgents,
                     conversations,
-                    ct, command.ExplicitScope ? command.ExpectedProjectId : null);
+                    ct, command.ExpectedProjectId);
 
                 if (source is null)
                 {

@@ -4,7 +4,6 @@ using YuMes.Application.Conversations.Commands;
 using YuMes.Application.Tests.Agents;
 using YuMes.Application.Tools;
 using YuMes.Application.Conversations.Queries;
-using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
@@ -36,7 +35,7 @@ internal sealed class ConversationWorld
     public Dictionary<Guid, Guid> ActiveTurns { get; } = [];
     public bool FailNextSave { get; set; }
     public bool LoseClaimBeforePersist { get; set; }
-    public bool CanManageProject { get; set; } = true;
+    public bool ProjectAvailable { get; set; } = true;
     public WorldContext Context { get; }
     public List<Conversation> Stored { get; } = [];
     private readonly Dictionary<Guid, List<ConversationMessage>> committedMessages = [];
@@ -116,7 +115,8 @@ internal sealed class ConversationWorld
                 new WorldProjectAgents(this),
                 new WorldUnitOfWork(this),
                 Context,
-                CreateProjectManagementAccess())
+                CreateUserRepository(),
+                CreateProjectRepository())
             .Handle(new CreateConversationCommand(agentId, expectedProjectId), token);
 
     public Task<UpgradeConversationResult> Upgrade(
@@ -135,7 +135,8 @@ internal sealed class ConversationWorld
                 new WorldProjectAgents(this),
                 new WorldUnitOfWork(this),
                 Context,
-                CreateProjectManagementAccess())
+                CreateUserRepository(),
+                CreateProjectRepository())
             .Handle(
                 new UpgradeConversationCommand(agentId, sourceConversationId, expectedProjectId),
                 token);
@@ -173,22 +174,14 @@ internal sealed class ConversationWorld
             projects,
             new AuthorizedToolProvider(
                 TestProxy<IToolRepository>.Create((method, args) =>
-                    method.Name == "ListAuthorizedAsync"
+                    method.Name == "ListAuthorizedForProjectAsync"
                         ? Task.FromResult<IReadOnlyList<AuthorizedTool>>([])
                         : throw new NotSupportedException(method.Name)),
                 [],
                 NullLogger<AuthorizedToolProvider>.Instance),
             Runtime,
             new WorldUnitOfWork(this),
-            Context,
-            new ProjectManagementAccess(Context, projects, users));
-    }
-
-    private ProjectManagementAccess CreateProjectManagementAccess()
-    {
-        var users = CreateUserRepository();
-        var projects = CreateProjectRepository();
-        return new ProjectManagementAccess(Context, projects, users);
+            Context);
     }
 
     private IUserRepository CreateUserRepository() =>
@@ -200,9 +193,9 @@ internal sealed class ConversationWorld
     private IProjectRepository CreateProjectRepository() =>
         TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
         {
-            "GetByIdAsync" => Task.FromResult<Project?>((Guid)args![0]! == ProjectId ? project : null),
+            "GetByIdAsync" => Task.FromResult<Project?>(ProjectAvailable && (Guid)args![0]! == ProjectId ? project : null),
             "IsAssignedAsync" => Task.FromResult(members.Contains(((Guid)args![0]!, (Guid)args![1]!))),
-            "IsManagerAsync" => Task.FromResult(CanManageProject),
+            "IsManagerAsync" => Task.FromResult(false),
             _ => throw new NotSupportedException(method.Name)
         });
 

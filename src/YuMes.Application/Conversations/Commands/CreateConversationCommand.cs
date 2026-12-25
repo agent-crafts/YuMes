@@ -1,7 +1,6 @@
 using Mediator;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
-using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Extensions;
@@ -23,13 +22,14 @@ public sealed class CreateConversationHandler(
     IProjectAgentRepository projectAgents,
     IUnitOfWork work,
     IApplicationContext context,
-    ProjectManagementAccess projectAccess)
+    IUserRepository users,
+    IProjectRepository projects)
     : ICommandHandler<CreateConversationCommand, CreateConversationResult>
 {
     public async ValueTask<CreateConversationResult> Handle(CreateConversationCommand command, CancellationToken token)
     {
-        if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !(command.ExplicitScope ? await projectAccess.GetAsync(expectedProjectId, token) is not null : await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token)))
+        if (!await ConversationAccess.ValidateProjectAsync(
+                command.ExpectedProjectId, command.ExplicitScope, context, users, projects, token))
         {
             return new CreateConversationResult(ConversationStatus.ProjectChanged);
         }
@@ -39,7 +39,7 @@ public sealed class CreateConversationHandler(
         var status = await work.ExecuteAsync(
             async ct =>
             {
-                var scope = await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExplicitScope ? command.ExpectedProjectId : null);
+                var scope = await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExpectedProjectId);
 
                 if (scope is null)
                 {
