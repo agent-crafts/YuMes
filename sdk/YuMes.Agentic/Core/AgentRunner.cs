@@ -275,6 +275,7 @@ internal sealed class AgentRunner(
             exception);
 
         failure.Data[ExecutionStageMetadataKey] = executionStage;
+        failure.Data["YuMes.ExecutionDeadlineExceeded"] = true;
         return failure;
     }
 }
