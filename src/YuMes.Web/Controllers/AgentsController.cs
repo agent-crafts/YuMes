@@ -65,12 +65,10 @@ public sealed class AgentsController(
         return View(listing.CatalogAgents);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}")]
     public Task<IActionResult> Profile(Guid id, CancellationToken token) =>
-        ShowAgentProfileAsync(
-            id,
-            bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions,
-            token);
+        ShowAgentProfileAsync(id, false, token);
 
     [HttpGet("/projects/{projectId:guid}/agents/{id:guid}")]
     public Task<IActionResult> ProjectProfile(Guid projectId, Guid id, CancellationToken token) =>
@@ -82,7 +80,7 @@ public sealed class AgentsController(
         CancellationToken token,
         Guid? projectId = null)
     {
-        var profile = await sender.Send(new GetAgentProfileQuery(id, projectVersions, projectId), token);
+        var profile = await sender.Send(new GetAgentProfileQuery(id, projectId), token);
 
         if (profile is null)
         {
@@ -171,7 +169,7 @@ public sealed class AgentsController(
             SetToolPermissionsResult.Invalid => "Select valid registered tools.",
             _ => "Assignments changed concurrently. Reload and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -206,7 +204,7 @@ public sealed class AgentsController(
             SetToolPermissionsResult.Invalid => "The name must match the tool’s current display name exactly.",
             _ => "Assignments changed concurrently. Reload and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
     }
 
     [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/playground")]

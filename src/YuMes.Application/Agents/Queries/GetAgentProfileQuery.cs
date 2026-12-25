@@ -7,7 +7,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentProfileQuery(Guid AgentId, bool ProjectVersions = false, Guid? ProjectId = null) : IQuery<AgentProfile?>;
+public sealed record GetAgentProfileQuery(Guid AgentId, Guid? ProjectId = null) : IQuery<AgentProfile?>;
 
 public sealed record AgentProfile(
     AgentDetails Agent,
@@ -34,8 +34,13 @@ public sealed class GetAgentProfileHandler(
         }
 
         var isOwner = user.Role == UserRole.Owner;
-        var projectVersions = !isOwner || query.ProjectVersions || query.ProjectId.HasValue;
-        var project = projectVersions && (query.ProjectId ?? context.ProjectId) is Guid projectId
+        var projectVersions = query.ProjectId.HasValue;
+        if (!projectVersions && !isOwner)
+        {
+            return null;
+        }
+
+        var project = query.ProjectId is Guid projectId
             ? await access.GetAsync(projectId, user, token)
             : null;
 

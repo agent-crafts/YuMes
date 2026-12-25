@@ -84,20 +84,22 @@ public sealed class GetAgentProfileTests
     [InlineData(true, false, false, "catalog")]
     [InlineData(true, true, false, "catalog")]
     [InlineData(true, true, true, "project")]
-    [InlineData(false, true, false, "project")]
+    [InlineData(false, true, true, "project")]
+    [InlineData(true, false, true, "project")]
+    [InlineData(false, false, true, "project")]
     public async Task Profile_preserves_scope_summary_and_tool_visibility(
         bool owner, bool selected, bool projectVersions, string expectedModel)
     {
         var fixture = new Fixture(owner, selected, manager: !owner);
         var result = Assert.IsType<AgentProfile>(await fixture.Handler.Handle(
-            new(fixture.Agent.Id, projectVersions), default));
+            new(fixture.Agent.Id, projectVersions ? fixture.ProjectId : null), default));
 
-        Assert.Equal(expectedModel == "project" ? fixture.Context.ProjectId : null, result.Agent.ProjectId);
+        Assert.Equal(expectedModel == "project" ? fixture.ProjectId : null, result.Agent.ProjectId);
         Assert.Equal(expectedModel, result.Agent.ActiveVersion?.Model);
         Assert.Equal(!owner || projectVersions, result.ProjectVersions);
         Assert.Equal(fixture.Tool, Assert.Single(result.Tools));
         Assert.Equal(owner && !projectVersions, result.AssignmentCatalog is not null);
-        Assert.Equal(selected && (!owner || projectVersions) ? 1 : 0, fixture.ProjectReads);
+        Assert.Equal(projectVersions ? 1 : 0, fixture.ProjectReads);
         Assert.Equal(result.Agent.ProjectId, fixture.ToolProjectId);
     }
 
@@ -110,7 +112,7 @@ public sealed class GetAgentProfileTests
         var fixture = new Fixture(owner: false, selected: true, manager: inactive || missingAgent, inactive);
         var id = missingAgent ? Guid.NewGuid() : fixture.Agent.Id;
 
-        Assert.Null(await fixture.Handler.Handle(new(id), default));
+        Assert.Null(await fixture.Handler.Handle(new(id, fixture.ProjectId), default));
         Assert.Equal(0, fixture.ToolReads);
     }
 
@@ -128,6 +130,7 @@ public sealed class GetAgentProfileTests
         public GetAgentProfileHandler Handler { get; }
         public GetAgentVersionScopeHandler VersionHandler { get; }
         public GetAgentPlaygroundHandler PlaygroundHandler { get; }
+        public Guid ProjectId { get; }
         public Guid DraftId { get; }
         public Guid ActiveId { get; }
         public int ProjectReads { get; private set; }
@@ -144,6 +147,7 @@ public sealed class GetAgentProfileTests
             }
 
             var project = Project.Create("Project");
+            ProjectId = project.Id;
             Context = new Context(user.Id, selected ? project.Id : null);
             var published = Agent.AddDraft("Catalog instructions", "catalog", 0.2m);
             Agent.Activate(published);
