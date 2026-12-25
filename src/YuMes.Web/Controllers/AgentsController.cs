@@ -13,6 +13,7 @@ using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
 using YuMes.Application.ProjectTools.Commands;
+using YuMes.Application.ProjectAgentTools.Commands;
 using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -104,8 +105,21 @@ public sealed class AgentsController(
             return BadRequest();
         }
 
+        var project = await GetScopeAsync(token);
+        if (project is null || project.Id != projectId)
+        {
+            return Conflict("Select the original project and retry.");
+        }
+
+        var tools = await sender.Send(new GetAgentToolsQuery(id, projectId), token);
+        var tool = tools.SingleOrDefault(item => item.Id == toolId);
+        if (tool?.ProjectAgentId is not Guid projectAgentId)
+        {
+            return NotFound();
+        }
+
         var result = await sender.Send(
-            new SetProjectToolStatusCommand(projectId, toolId, operation, confirmationName, AgentId: id), token);
+            new SetProjectAgentToolStatusCommand(projectAgentId, toolId, operation, confirmationName), token);
 
         if (result == ToolManagementResult.ProjectChanged)
         {
@@ -125,7 +139,7 @@ public sealed class AgentsController(
         TempData["AgentNoticeError"] = result != ToolManagementResult.Saved;
         TempData["AgentNotice"] = result switch
         {
-            ToolManagementResult.Saved => operation == ToolManagementAction.Enable ? "Tool enabled for this project." : "Tool disabled for this project.",
+            ToolManagementResult.Saved => operation == ToolManagementAction.Enable ? "Tool enabled for this agent in the selected project." : "Tool disabled for this agent in the selected project.",
             ToolManagementResult.ConfirmationMismatch => "The name must match the tool’s current display name exactly.",
             _ => "Tool availability could not be updated. Check the integration and retry."
         };
