@@ -290,10 +290,11 @@ public sealed class AgentsController(
     }
 
     [HttpGet("{id:guid}/playground/conversations")]
-    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token)
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations", Name = "ListProjectAgentConversations")]
+    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
         Response.Headers.CacheControl = "no-store";
-        var result = await sender.Send(new ListConversationsQuery(id, 0, ListConversationsQuery.MaxPageSize), token);
+        var result = await sender.Send(new ListConversationsQuery(id, 0, ListConversationsQuery.MaxPageSize, routeProjectId), token);
 
         return result.Status == ConversationStatus.Succeeded
             ? Json(result.Items.Select(item => new
@@ -310,14 +311,15 @@ public sealed class AgentsController(
     }
 
     [HttpPost("{id:guid}/playground/conversations")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations")]
     public async Task<IActionResult> StartPlaygroundConversation(
         Guid id,
         [FromForm] Guid? projectId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var result = await sender.Send(new CreateConversationCommand(id, projectId), token);
+        var result = await sender.Send(new CreateConversationCommand(id, routeProjectId ?? projectId, routeProjectId.HasValue), token);
 
         return result.Status switch
         {
@@ -334,15 +336,16 @@ public sealed class AgentsController(
 
     // Upgrading never edits the source conversation: it starts a new one on the latest active version.
     [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
     public async Task<IActionResult> UpgradePlaygroundConversation(
         Guid id,
         Guid conversationId,
         [FromForm] Guid? projectId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, projectId), token);
+        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, routeProjectId ?? projectId, routeProjectId.HasValue), token);
 
         return result.Status switch
         {
@@ -361,11 +364,12 @@ public sealed class AgentsController(
     }
 
     [HttpGet("{id:guid}/playground/conversations/{conversationId:guid}")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}")]
     public async Task<IActionResult> GetPlaygroundConversation(
         Guid id,
         Guid conversationId,
         [FromQuery] int? before,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -374,7 +378,7 @@ public sealed class AgentsController(
             return BadRequest(new { error = "The 'before' cursor must be a positive message sequence." });
         }
 
-        var result = await sender.Send(new GetConversationQuery(id, conversationId, before), token);
+        var result = await sender.Send(new GetConversationQuery(id, conversationId, before, routeProjectId), token);
 
         if (result.Conversation is null)
         {
@@ -407,12 +411,13 @@ public sealed class AgentsController(
     }
 
     [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/turns")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}/turns")]
     public async Task<IActionResult> RunPlaygroundConversationTurn(
         Guid id,
         Guid conversationId,
         [FromForm] string? prompt,
         [FromForm] Guid? projectId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -427,7 +432,7 @@ public sealed class AgentsController(
         try
         {
             var result = await sender.Send(
-                new RunConversationTurnCommand(id, conversationId, prompt, projectId),
+                new RunConversationTurnCommand(id, conversationId, prompt, routeProjectId ?? projectId, routeProjectId.HasValue),
                 timeout.Token);
 
             return result.Status switch

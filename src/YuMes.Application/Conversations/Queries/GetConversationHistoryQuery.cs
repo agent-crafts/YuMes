@@ -8,7 +8,7 @@ using YuMes.Domain.Services;
 namespace YuMes.Application.Conversations.Queries;
 
 // Deliberately accepts identifiers only: history always comes from the persisted conversation, never from the caller.
-public sealed record GetConversationHistoryQuery(Guid AgentId, Guid ConversationId)
+public sealed record GetConversationHistoryQuery(Guid AgentId, Guid ConversationId, Guid? ProjectId = null)
     : IQuery<GetConversationHistoryResult>;
 
 public sealed record GetConversationHistoryResult(
@@ -32,7 +32,7 @@ public sealed class GetConversationHistoryHandler(
             context,
             projectAgents,
             conversations,
-            token);
+            token, query.ProjectId);
 
         if (authorized is null)
         {
