@@ -5,7 +5,7 @@ using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.ProjectAgentTools.Queries;
 
-public sealed record ListProjectAgentToolStatusesQuery(Guid ProjectAgentId)
+public sealed record ListProjectAgentToolStatusesQuery(Guid ProjectAgentId, Guid? ProjectId = null)
     : IQuery<IReadOnlyDictionary<Guid, ToolStatus>>;
 
 public sealed class ListProjectAgentToolStatusesHandler(
@@ -19,7 +19,9 @@ public sealed class ListProjectAgentToolStatusesHandler(
         CancellationToken token)
     {
         var agent = await agents.GetByIdAsync(query.ProjectAgentId, token);
-        if (agent is null || !await access.CanManageCurrentProjectAsync(agent.ProjectId, token))
+        if (agent is null || (query.ProjectId is Guid projectId
+            ? agent.ProjectId != projectId || await access.GetAsync(projectId, token) is null
+            : !await access.CanManageCurrentProjectAsync(agent.ProjectId, token)))
         {
             return new Dictionary<Guid, ToolStatus>();
         }

@@ -12,7 +12,9 @@ public sealed record SetProjectAgentToolStatusCommand(
     Guid ProjectAgentId,
     Guid ToolId,
     ToolManagementAction Action,
-    string? ConfirmationName) : ICommand<ToolManagementResult>;
+    string? ConfirmationName,
+    Guid? ProjectId = null,
+    Guid? AgentId = null) : ICommand<ToolManagementResult>;
 
 public sealed class SetProjectAgentToolStatusHandler(
     IProjectAgentRepository agents,
@@ -35,8 +37,17 @@ public sealed class SetProjectAgentToolStatusHandler(
 
         return await work.ExecuteAsync(async ct =>
         {
-            var agent = await agents.GetByIdAsync(command.ProjectAgentId, ct);
-            if (agent is null || !await access.CanManageCurrentProjectAsync(agent.ProjectId, ct))
+            var explicitScope = command.ProjectId.HasValue || command.AgentId.HasValue;
+            if (explicitScope && (command.ProjectId is not Guid projectId || command.AgentId is not Guid ||
+                await access.GetAsync(projectId, ct) is null))
+            {
+                return ToolManagementResult.ProjectChanged;
+            }
+
+            var agent = explicitScope
+                ? await agents.GetTrackedAsync(command.ProjectId!.Value, command.AgentId!.Value, ct)
+                : await agents.GetByIdAsync(command.ProjectAgentId, ct);
+            if (agent is null || (!explicitScope && !await access.CanManageCurrentProjectAsync(agent.ProjectId, ct)))
             {
                 return ToolManagementResult.ProjectChanged;
             }
