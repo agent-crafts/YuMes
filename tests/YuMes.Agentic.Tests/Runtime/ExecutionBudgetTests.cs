@@ -130,6 +130,99 @@ public sealed class ExecutionBudgetTests
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public async Task RequestOverride_CanLowerOrRaiseConfiguredDefault(int limit)
+    {
+        var services = new ServiceCollection();
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null);
+            options.UseExecutionBudget(budget => budget.MaxToolInvocations = 3);
+        });
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var middleware = scope.ServiceProvider.GetRequiredService<IToolMiddleware>();
+        var request = new AgentRunRequest
+        {
+            Agent = new AgentDefinition("Atlas", "Test budget"),
+            Input = "Test",
+            MaxToolInvocations = limit
+        };
+        var calls = 0;
+        var context = new ToolInvocationContext(request, "tool", new Dictionary<string, object?>(), _ => { });
+        ValueTask<object?> Next(CancellationToken token)
+        {
+            calls++;
+            return ValueTask.FromResult<object?>(42);
+        }
+
+        for (var i = 0; i < limit; i++)
+        {
+            await middleware.InvokeAsync(context, Next, default);
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => middleware.InvokeAsync(context, Next, default).AsTask());
+        Assert.Equal(limit, calls);
+    }
+
+    [Fact]
+    public async Task ConcurrentAttempts_DoNotExceedBudget()
+    {
+        const int limit = 10;
+        const int attempts = 40;
+        var services = new ServiceCollection();
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null);
+            options.UseExecutionBudget(budget => budget.MaxToolInvocations = limit);
+        });
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var middleware = scope.ServiceProvider.GetRequiredService<IToolMiddleware>();
+        var request = new AgentRunRequest
+        {
+            Agent = new AgentDefinition("Atlas", "Test budget"),
+            Input = "Test"
+        };
+        var calls = 0;
+        var aborts = 0;
+        var context = new ToolInvocationContext(
+            request, "tool", new Dictionary<string, object?>(), _ => Interlocked.Increment(ref aborts));
+        var start = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ValueTask<object?> Next(CancellationToken token)
+        {
+            Interlocked.Increment(ref calls);
+            return ValueTask.FromResult<object?>(42);
+        }
+
+        var tasks = Enumerable.Range(0, attempts).Select(_ => Task.Run(async () =>
+        {
+            await start.Task;
+            try
+            {
+                await middleware.InvokeAsync(context, Next, default);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        })).ToArray();
+
+        start.SetResult(true);
+        var results = await Task.WhenAll(tasks);
+
+        Assert.Equal(limit, results.Count(result => result));
+        Assert.Equal(limit, calls);
+        Assert.Equal(attempts - limit, aborts);
+    }
+
     public sealed class CustomMiddleware : IToolMiddleware
     {
         public ValueTask<object?> InvokeAsync(ToolInvocationContext context,
