@@ -179,6 +179,56 @@ public sealed class DependencyResolutionOrderTests
     }
 
     [Fact]
+    public async Task Precancelled_request_does_not_create_model_client()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var client = new TrackingChatClient((_, _) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "unused"))));
+        var factory = new TrackingChatClientFactory(client);
+
+        using var root = CreateProvider(factory);
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => runtime.RunAsync(Request("test-model"), cancellation.Token));
+
+        Assert.Equal(0, factory.CreateCalls);
+        Assert.Equal(0, client.Calls);
+    }
+
+    [Fact]
+    public async Task Cancellation_during_model_setup_stops_before_tool_resolution()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var client = new TrackingChatClient((_, _) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "unused"))));
+        var factory = new CancellingChatClientFactory(client, cancellation);
+        using var root = CreateProvider(factory);
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => runtime.RunAsync(Request("test-model"), cancellation.Token));
+
+        Assert.Equal("ToolResolution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(0, client.Calls);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
+    private sealed class CancellingChatClientFactory(
+        TrackingChatClient client,
+        CancellationTokenSource cancellation) : IChatClientFactory
+    {
+        public IChatClient Create(string? model = null)
+        {
+            cancellation.Cancel();
+            return client;
+        }
+    }
+
+    [Fact]
     public async Task Cleanup_failure_disposes_scope_before_client_and_does_not_log_success()
     {
         var disposalOrder = new List<string>();
@@ -274,6 +324,44 @@ public sealed class DependencyResolutionOrderTests
 
         Assert.Equal("AgentExecution", error.Data["YuMes.ExecutionStage"]);
         Assert.NotNull(error.InnerException);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Tool_budget_exhaustion_aborts_runtime_without_executing_excess_tool()
+    {
+        var toolInvocations = 0;
+        var client = new TrackingChatClient((call, _) => Task.FromResult(
+            new ChatResponse(new ChatMessage(
+                ChatRole.Assistant,
+                [new FunctionCallContent($"call-{call}", "lookup", new Dictionary<string, object?>())]))));
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null, "default-model");
+            options.UseExecutionBudget(budget => budget.MaxToolInvocations = 1);
+        });
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request("test-model",
+            [
+                new FunctionDefinition("lookup", "Looks up a value.", (Func<string>)(() =>
+                {
+                    toolInvocations++;
+                    return "found";
+                }))
+            ]);
+
+        var error = await Assert.ThrowsAsync<AgentExecutionAbortedException>(
+            () => runtime.RunAsync(request));
+
+        Assert.Equal("AgentExecution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(1, toolInvocations);
+        Assert.Equal(2, client.Calls);
         Assert.Equal(1, client.DisposeCount);
     }
 

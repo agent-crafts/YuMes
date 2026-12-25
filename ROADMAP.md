@@ -38,7 +38,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 06 | Context | User, project and conversation context | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 07 | Runtime | Model interaction, tool calling and response handling | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 08 | Middleware | Execution interception and extensibility | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 09 | Guardrails | Execution limits, timeouts and cancellation | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 09 | Guardrails | Execution limits, timeouts and cancellation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 10 | Security & Authorization | Access control, isolation and authorized tool execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |

@@ -65,6 +65,41 @@ public sealed class ContextComposerTests
         Assert.NotEmpty(ContextComposer.Compose(context, options));
     }
 
+    [Theory]
+    [InlineData(2, 3, 4, 14, true)]
+    [InlineData(1, 3, 4, 14, false)]
+    [InlineData(2, 2, 4, 14, false)]
+    [InlineData(2, 3, 3, 14, false)]
+    [InlineData(2, 3, 4, 13, false)]
+    public void Compose_EnforcesEachContextLimit(
+        int maxItems,
+        int maxNameLength,
+        int maxContentLength,
+        int maxTotalLength,
+        bool accepted)
+    {
+        var context = new AgentContext
+        {
+            Items = [new("One", "Data"), new("Two", "More")]
+        };
+        var options = new ContextOptions
+        {
+            MaxItems = maxItems,
+            MaxNameLength = maxNameLength,
+            MaxContentLength = maxContentLength,
+            MaxTotalLength = maxTotalLength
+        };
+
+        if (accepted)
+        {
+            Assert.NotEmpty(ContextComposer.Compose(context, options));
+        }
+        else
+        {
+            Assert.Throws<ArgumentException>(() => ContextComposer.Compose(context, options));
+        }
+    }
+
     [Fact]
     public void Compose_RejectsInvalidItems()
     {
