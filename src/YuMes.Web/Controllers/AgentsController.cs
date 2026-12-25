@@ -72,12 +72,17 @@ public sealed class AgentsController(
             bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions,
             token);
 
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}")]
+    public Task<IActionResult> ProjectProfile(Guid projectId, Guid id, CancellationToken token) =>
+        ShowAgentProfileAsync(id, true, token, projectId);
+
     private async Task<IActionResult> ShowAgentProfileAsync(
         Guid id,
         bool projectVersions,
-        CancellationToken token)
+        CancellationToken token,
+        Guid? projectId = null)
     {
-        var profile = await sender.Send(new GetAgentProfileQuery(id, projectVersions), token);
+        var profile = await sender.Send(new GetAgentProfileQuery(id, projectVersions, projectId), token);
 
         if (profile is null)
         {
