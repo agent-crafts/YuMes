@@ -101,71 +101,39 @@ internal sealed class AgentRunner(
         {
             TResponse response;
             Exception? primaryFailure = null;
+            IChatClient? chatClient = null;
+            AsyncServiceScope? runScope = null;
 
             try
             {
                 deadline.Token.ThrowIfCancellationRequested();
-                using var chatClient = _chatClientFactory.Create(request.Agent.Model);
+                chatClient = _chatClientFactory.Create(request.Agent.Model);
 
-                try
-                {
-                    executionStage = ToolResolutionStage;
-                    await using var runScope = scopeFactory.CreateAsyncScope();
+                executionStage = ToolResolutionStage;
+                runScope = scopeFactory.CreateAsyncScope();
+                var services = runScope.Value.ServiceProvider;
+                var toolFactory = services.GetRequiredService<ToolFactory>();
+                var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
+                _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
-                    try
-                    {
-                        var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
-                        var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
-                        _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
+                executionStage = AgentSetupStage;
+                var agent = BuildAgent(chatClient, request, context, tools, services, AbortRun, deadline.Token);
+                var messages = BuildMessages(request, context);
+                _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
-                        executionStage = AgentSetupStage;
-                        var agent = BuildAgent(
-                            chatClient,
-                            request,
-                            context,
-                            tools,
-                            runScope.ServiceProvider,
-                            AbortRun,
-                            deadline.Token);
-                        var messages = BuildMessages(request, context);
-                        _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
-
-                        executionStage = AgentExecutionStage;
-                        response = await execute(agent, messages, deadline.Token);
-                        deadline.Token.ThrowIfCancellationRequested();
-
-                        executionStage = ResourceCleanupStage;
-                    }
-                    catch (Exception exception)
-                    {
-                        primaryFailure = exception;
-                        throw;
-                    }
-                }
-                catch (Exception exception)
-                {
-                    if (primaryFailure is not null && !ReferenceEquals(primaryFailure, exception))
-                    {
-                        _logger.LogWarning(
-                            "Agent run {RunId} scope cleanup also failed with {ExceptionType}",
-                            runId,
-                            exception.GetType().Name);
-                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryFailure).Throw();
-                    }
-
-                    primaryFailure = exception;
-                    throw;
-                }
+                executionStage = AgentExecutionStage;
+                response = await execute(agent, messages, deadline.Token);
+                deadline.Token.ThrowIfCancellationRequested();
+                executionStage = ResourceCleanupStage;
             }
-            catch (Exception exception) when (
-                primaryFailure is not null && !ReferenceEquals(primaryFailure, exception))
+            catch (Exception exception)
             {
-                _logger.LogWarning(
-                    "Agent run {RunId} client cleanup also failed with {ExceptionType}",
-                    runId,
-                    exception.GetType().Name);
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryFailure).Throw();
+                primaryFailure = exception;
                 throw;
+            }
+            finally
+            {
+                await DisposeResourcesAsync(runScope, chatClient, primaryFailure, runId);
             }
 
             deadline.Token.ThrowIfCancellationRequested();
@@ -218,6 +186,62 @@ internal sealed class AgentRunner(
             exception.Data[ExecutionStageMetadataKey] = executionStage;
             throw;
         }
+    }
+
+    private async ValueTask DisposeResourcesAsync(
+        AsyncServiceScope? runScope,
+        IChatClient? chatClient,
+        Exception? primaryFailure,
+        Guid runId)
+    {
+        Exception? cleanupFailure = null;
+
+        try
+        {
+            if (runScope is { } scope)
+            {
+                await scope.DisposeAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            cleanupFailure = exception;
+        }
+
+        try
+        {
+            chatClient?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            if (cleanupFailure is null)
+            {
+                cleanupFailure = exception;
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Agent run {RunId} client cleanup also failed with {ExceptionType}",
+                    runId,
+                    exception.GetType().Name);
+            }
+        }
+
+        if (cleanupFailure is null)
+        {
+            return;
+        }
+
+        if (primaryFailure is not null)
+        {
+            _logger.LogWarning(
+                "Agent run {RunId} cleanup also failed with {ExceptionType}",
+                runId,
+                cleanupFailure.GetType().Name);
+            return;
+        }
+
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(cleanupFailure).Throw();
     }
 
     private static void ValidateRequest(AgentRunRequest request, CancellationToken cancellationToken)
