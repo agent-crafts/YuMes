@@ -14,6 +14,9 @@ internal sealed class ProjectAgentRepository(YuMesDbContext context) : IProjectA
         await context.ProjectAgents.AsNoTracking().Where(x => x.ProjectId == projectId)
             .ToDictionaryAsync(x => x.AgentId, x => x.Status, token);
 
+    public Task<ProjectAgent?> GetByIdAsync(Guid projectAgentId, CancellationToken token) =>
+        context.ProjectAgents.AsNoTracking().SingleOrDefaultAsync(x => x.Id == projectAgentId, token);
+
     public Task<ProjectAgent?> GetTrackedAsync(Guid projectId, Guid agentId, CancellationToken token) =>
         context.ProjectAgents
             .Include(x => x.Versions)
