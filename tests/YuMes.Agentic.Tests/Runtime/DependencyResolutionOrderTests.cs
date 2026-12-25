@@ -307,6 +307,41 @@ public sealed class DependencyResolutionOrderTests
         Assert.Equal(1, client.DisposeCount);
     }
 
+    [Fact]
+    public async Task Deadline_during_cleanup_does_not_return_success()
+    {
+        CancellationToken executionToken = default;
+        var client = new TrackingChatClient(
+            (_, token) =>
+            {
+                executionToken = token;
+                return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "completed")));
+            },
+            () =>
+            {
+                Assert.True(executionToken.WaitHandle.WaitOne(TimeSpan.FromSeconds(10)));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null, "default-model");
+            options.UseRunTimeout(TimeSpan.FromSeconds(2));
+        });
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        var error = await Assert.ThrowsAsync<TimeoutException>(
+            () => runtime.RunAsync(Request("test-model")));
+
+        Assert.Equal("ToolCleanup", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(true, error.Data["YuMes.ExecutionDeadlineExceeded"]);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
     private static ServiceProvider CreateProvider(IChatClientFactory factory)
     {
         var services = new ServiceCollection();
