@@ -342,6 +342,37 @@ public sealed class DependencyResolutionOrderTests
         Assert.Equal(1, client.DisposeCount);
     }
 
+    [Fact]
+    public async Task Execution_failure_is_preserved_when_both_resources_fail_cleanup()
+    {
+        var failure = new InvalidOperationException("Model failed.");
+        var disposalOrder = new List<string>();
+        var client = new TrackingChatClient(
+            (_, _) => Task.FromException<ChatResponse>(failure),
+            () =>
+            {
+                disposalOrder.Add("chat client");
+                throw new InvalidOperationException("Client cleanup failed.");
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddScoped<IToolMiddleware>(
+            _ => new ThrowingDisposeMiddleware(() => disposalOrder.Add("run scope")));
+        services.AddAgenticAI(options => options.UseOpenAI(null, "default-model"));
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runtime.RunAsync(Request("test-model")));
+
+        Assert.Same(failure, error);
+        Assert.Equal("AgentExecution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(new[] { "run scope", "chat client" }, disposalOrder);
+    }
+
     private static ServiceProvider CreateProvider(IChatClientFactory factory)
     {
         var services = new ServiceCollection();

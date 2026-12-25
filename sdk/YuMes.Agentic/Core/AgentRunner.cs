@@ -100,34 +100,72 @@ internal sealed class AgentRunner(
         try
         {
             TResponse response;
+            Exception? primaryFailure = null;
+
+            try
             {
-                // The run scope disposes before the chat client; completion is logged after both.
                 deadline.Token.ThrowIfCancellationRequested();
                 using var chatClient = _chatClientFactory.Create(request.Agent.Model);
 
-                executionStage = ToolResolutionStage;
-                await using var runScope = scopeFactory.CreateAsyncScope();
-                var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
-                var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
-                _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
+                try
+                {
+                    executionStage = ToolResolutionStage;
+                    await using var runScope = scopeFactory.CreateAsyncScope();
 
-                executionStage = AgentSetupStage;
-                var agent = BuildAgent(
-                    chatClient,
-                    request,
-                    context,
-                    tools,
-                    runScope.ServiceProvider,
-                    AbortRun,
-                    deadline.Token);
-                var messages = BuildMessages(request, context);
-                _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
+                    try
+                    {
+                        var toolFactory = runScope.ServiceProvider.GetRequiredService<ToolFactory>();
+                        var tools = await toolFactory.CreateAsync(request.Tools, deadline.Token);
+                        _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
-                executionStage = AgentExecutionStage;
-                response = await execute(agent, messages, deadline.Token);
-                deadline.Token.ThrowIfCancellationRequested();
+                        executionStage = AgentSetupStage;
+                        var agent = BuildAgent(
+                            chatClient,
+                            request,
+                            context,
+                            tools,
+                            runScope.ServiceProvider,
+                            AbortRun,
+                            deadline.Token);
+                        var messages = BuildMessages(request, context);
+                        _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
-                executionStage = ResourceCleanupStage;
+                        executionStage = AgentExecutionStage;
+                        response = await execute(agent, messages, deadline.Token);
+                        deadline.Token.ThrowIfCancellationRequested();
+
+                        executionStage = ResourceCleanupStage;
+                    }
+                    catch (Exception exception)
+                    {
+                        primaryFailure = exception;
+                        throw;
+                    }
+                }
+                catch (Exception exception)
+                {
+                    if (primaryFailure is not null && !ReferenceEquals(primaryFailure, exception))
+                    {
+                        _logger.LogWarning(
+                            "Agent run {RunId} scope cleanup also failed with {ExceptionType}",
+                            runId,
+                            exception.GetType().Name);
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryFailure).Throw();
+                    }
+
+                    primaryFailure = exception;
+                    throw;
+                }
+            }
+            catch (Exception exception) when (
+                primaryFailure is not null && !ReferenceEquals(primaryFailure, exception))
+            {
+                _logger.LogWarning(
+                    "Agent run {RunId} client cleanup also failed with {ExceptionType}",
+                    runId,
+                    exception.GetType().Name);
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryFailure).Throw();
+                throw;
             }
 
             deadline.Token.ThrowIfCancellationRequested();
