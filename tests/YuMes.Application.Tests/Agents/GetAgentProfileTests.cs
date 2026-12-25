@@ -182,7 +182,7 @@ public sealed class GetAgentProfileTests
             var disciplines = TestProxy<IDisciplineRepository>.Create((_, _) =>
                 Task.FromResult<Discipline?>(null));
             var access = new ProjectManagementAccess(Context, projects, users);
-            var projectVersions = new GetProjectAgentVersionsHandler(assignments, agents, access, Context, disciplines);
+            var projectVersions = new GetProjectAgentVersionsHandler(assignments, agents, access, disciplines);
             var sender = TestProxy<ISender>.Create((method, args) =>
             {
                 switch (args![0])

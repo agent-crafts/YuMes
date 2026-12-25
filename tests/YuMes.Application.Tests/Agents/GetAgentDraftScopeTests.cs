@@ -37,8 +37,7 @@ public sealed class GetAgentDraftScopeTests
                 null,
                 null,
                 Redisplay: true,
-                ProjectId: Guid.NewGuid(),
-                ProjectVersions: true),
+                ProjectId: Guid.NewGuid()),
             default);
 
         Assert.Equal(AgentSelectionStatus.NotFound, result.Status);
