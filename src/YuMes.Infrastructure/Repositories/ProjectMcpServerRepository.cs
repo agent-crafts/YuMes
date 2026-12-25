@@ -39,6 +39,8 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
         return await (from config in read.ProjectMcpServers.AsNoTracking()
                       join server in read.McpServers.AsNoTracking() on config.McpServerId equals server.Id
                       where config.ProjectId == projectId && server.Id == serverId
+                          && config.IsEnabled && server.IsActive
+                          && read.Projects.Any(project => project.Id == projectId)
                       select new ProjectMcpServerCredential(server.Endpoint, server.AuthenticationType,
                           config.ProtectedCredential, config.ExpiresAtUtc)).SingleOrDefaultAsync(token);
     }
