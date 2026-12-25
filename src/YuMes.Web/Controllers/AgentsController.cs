@@ -40,10 +40,6 @@ public sealed class AgentsController(
     private bool IsProjectProfile => RequiresProjectVersions(
         bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions);
 
-    private async Task<Project?> GetVersionProjectAsync(bool projectVersions, CancellationToken token)
-    {
-        return RequiresProjectVersions(projectVersions) ? await GetScopeAsync(token) : null;
-    }
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token)
@@ -693,8 +689,8 @@ public sealed class AgentsController(
         ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
             versionId: versionId, explicitProjectId: routeProjectId);
 
-    [HttpPost("{id:guid}/versions/{versionId:guid}/activate"), ActionName(nameof(Activate))]
-    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate")]
+    [HttpPost("{id:guid}/versions/{versionId:guid}/activate", Name = "ConfirmCatalogAgentActivation")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate", Name = "ConfirmProjectAgentActivation")]
     public async Task<IActionResult> ConfirmActivation(
         [FromRoute] Guid id,
         [FromRoute] Guid versionId,
@@ -772,7 +768,7 @@ public sealed class AgentsController(
         }
 
         var query = new GetAgentConfirmationQuery(
-            id, action == AgentConfirmationAction.Activate ? versionId : null, project?.Id, explicitProjectId.HasValue);
+            id, action == AgentConfirmationAction.Activate ? versionId : null, project?.Id);
         var result = await sender.Send(query, token);
 
         if (result.Status == AgentSelectionStatus.InvalidTransition)

@@ -5,7 +5,7 @@ using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentConfirmationQuery(Guid AgentId, Guid? VersionId = null, Guid? ProjectId = null, bool ExplicitScope = false)
+public sealed record GetAgentConfirmationQuery(Guid AgentId, Guid? VersionId = null, Guid? ProjectId = null)
     : IQuery<AgentConfirmationResult>;
 
 public sealed record AgentConfirmationResult(
@@ -21,8 +21,8 @@ public sealed class GetAgentConfirmationHandler(ISender sender)
         CancellationToken token)
     {
         var agent = query.ProjectId is Guid projectId
-            ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId, query.ExplicitScope), token)
-            : await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: query.VersionId.HasValue), token);
+            ? await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token)
+            : await sender.Send(new GetAgentQuery(query.AgentId, CatalogOnly: true), token);
 
         if (agent is null)
         {

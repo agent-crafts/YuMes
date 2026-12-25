@@ -19,7 +19,7 @@ public sealed class GetAgentPlaygroundHandler(IApplicationContext context, ISend
         CancellationToken token)
     {
         if ((query.ProjectId ?? context.ProjectId) is not Guid projectId ||
-            await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId, query.ProjectId.HasValue), token) is not { } agent)
+            await sender.Send(new GetProjectAgentVersionsQuery(projectId, query.AgentId), token) is not { } agent)
         {
             return new(AgentSelectionStatus.NotFound);
         }

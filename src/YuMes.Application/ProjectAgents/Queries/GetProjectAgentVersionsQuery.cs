@@ -4,17 +4,15 @@ using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
-using YuMes.Domain.Services;
 
 namespace YuMes.Application.ProjectAgents.Queries;
 
-public sealed record GetProjectAgentVersionsQuery(Guid ProjectId, Guid AgentId, bool ExplicitScope = false) : IQuery<AgentDetails?>;
+public sealed record GetProjectAgentVersionsQuery(Guid ProjectId, Guid AgentId) : IQuery<AgentDetails?>;
 
 public sealed class GetProjectAgentVersionsHandler(
     IProjectAgentRepository assignments,
     IAgentRepository agents,
     ProjectManagementAccess access,
-    IApplicationContext context,
     IDisciplineRepository disciplines)
     : IQueryHandler<GetProjectAgentVersionsQuery, AgentDetails?>
 {

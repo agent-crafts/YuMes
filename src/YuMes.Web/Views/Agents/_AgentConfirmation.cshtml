@@ -13,7 +13,7 @@
     var enable = Model.Action == AgentConfirmationAction.Enable;
     var activate = Model.Action == AgentConfirmationAction.Activate;
     var projectVersions = Model.Agent.ProjectId.HasValue;
-    var action = activate ? (projectVersions ? "ConfirmActivation" : "Activate") : delete ? "Delete" : "SetStatus";
+    var action = activate ? "ConfirmActivation" : delete ? "Delete" : "SetStatus";
     var verb = Model.Action.ToString();
     var routes = new Dictionary<string, string> { ["id"] = Model.Agent.Id.ToString() };
     if (Model.Version is { } version) routes["versionId"] = version.Id.ToString();
