@@ -335,18 +335,24 @@ public class RunAgentPlaygroundTests
     {
         var agent = Agent.Create("Test agent", null, Guid.NewGuid());
         agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
-        var context = new TestContext();
+        var context = new TestContext { User = User.CreateMember("member", "member@example.com") };
+        var canManage = true;
         var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
         var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
         var projects = TestProxy<IProjectRepository>.Create((method, args) =>
-            method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
+            method.Name switch
+            {
+                "IsManagerAsync" => Task.FromResult(canManage),
+                "IsAssignedAsync" => Task.FromResult(true),
+                _ => Task.FromResult<Project?>(context.Project)
+            });
         var runtime = new CapturingRuntime
         {
             OnRun = () =>
             {
                 if (revokeManagement)
                 {
-                    context.User = User.CreateMember("member", "member@example.com");
+                    canManage = false;
                 }
                 else
                 {
