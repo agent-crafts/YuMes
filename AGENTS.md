@@ -18,7 +18,7 @@ Follow the [product vision](YuMes.md) and [product definition](README.md#product
 - `src/YuMes.Application`: feature-oriented commands and queries, application use cases and dependency registration. Depend on Domain, not Web or Infrastructure.
 - `src/YuMes.Infrastructure`: EF Core, Npgsql/PostgreSQL, repository implementations, persistence configurations and migrations.
 - `src/YuMes.Web`: ASP.NET Core MVC, Razor views, view models, authentication, authorization, composition root and browser assets. Keep controllers thin: handle HTTP concerns only and dispatch application use cases exclusively through Mediator's `ISender`.
-- `tests/`: xUnit domain, application, infrastructure and SDK test projects. Infrastructure tests that need PostgreSQL run only when `YUMES_TEST_POSTGRES` is set (a server connection string without a database name; each fixture creates and drops its own database) and are reported as skipped otherwise.
+- `tests/`: xUnit domain, application and SDK test projects. Database-level validation is documented in [Database isolation validation](docs/postgres/isolation-validation.md).
 
 - Follow CQRS and Vertical Slice Architecture in the Application layer.
 - Keep controllers free of business logic, application orchestration, data access and business validation.
