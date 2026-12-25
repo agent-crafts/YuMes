@@ -596,9 +596,7 @@ public sealed class AgentsController(
             id,
             versionId,
             sourceVersionId,
-            ProjectVersions: RequiresProjectVersions(projectVersions),
-            ProjectId: routeProjectId,
-            ExplicitScope: routeProjectId.HasValue);
+            ProjectId: routeProjectId);
         var result = await sender.Send(query, token);
 
         if (result.Status != AgentSelectionStatus.Found)
@@ -668,7 +666,7 @@ public sealed class AgentsController(
             }
 
             var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
-                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: projectId, ExplicitScope: routeProjectId.HasValue), token);
+                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: routeProjectId), token);
 
             if (draft.Status != AgentSelectionStatus.Found)
             {

@@ -20,8 +20,7 @@ public sealed class GetProjectAgentVersionsHandler(
 {
     public async ValueTask<AgentDetails?> Handle(GetProjectAgentVersionsQuery query, CancellationToken token)
     {
-        if ((!query.ExplicitScope && context.ProjectId != query.ProjectId) ||
-            await access.GetAsync(query.ProjectId, token) is not { } project)
+        if (await access.GetAsync(query.ProjectId, token) is not { } project)
         {
             return null;
         }
