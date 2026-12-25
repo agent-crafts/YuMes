@@ -24,7 +24,7 @@ public sealed class SaveAgentDraftHandler(
 {
     public async ValueTask<SaveAgentDraftResult> Handle(SaveAgentDraftCommand command, CancellationToken token)
     {
-        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token, command.ExplicitScope ? command.ExpectedProjectId : null);
+        var scope = await scopeAccess.ResolveExplicitAsync(command.ExpectedProjectId, token);
 
         if (scope is null)
         {
@@ -41,8 +41,8 @@ public sealed class SaveAgentDraftHandler(
         ICommand<AgentSaveResult> save = (projectId, versionId) switch
         {
             (Guid project, Guid version) =>
-                new UpdateProjectAgentDraftCommand(project, agentId, version, instructions, model, temperature, command.ExplicitScope),
-            (Guid project, null) => new AddProjectAgentDraftCommand(project, agentId, instructions, model, temperature, command.ExplicitScope),
+                new UpdateProjectAgentDraftCommand(project, agentId, version, instructions, model, temperature, true),
+            (Guid project, null) => new AddProjectAgentDraftCommand(project, agentId, instructions, model, temperature, true),
             (null, Guid version) => new UpdateAgentDraftCommand(agentId, version, instructions, model, temperature),
             _ => new AddAgentDraftCommand(agentId, instructions, model, temperature)
         };

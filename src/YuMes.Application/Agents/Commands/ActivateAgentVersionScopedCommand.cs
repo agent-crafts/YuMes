@@ -24,7 +24,7 @@ public sealed class ActivateAgentVersionScopedHandler(
         ActivateAgentVersionScopedCommand command,
         CancellationToken token)
     {
-        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token, command.ExplicitScope ? command.ExpectedProjectId : null);
+        var scope = await scopeAccess.ResolveExplicitAsync(command.ExpectedProjectId, token);
 
         if (scope is null)
         {
@@ -45,7 +45,7 @@ public sealed class ActivateAgentVersionScopedHandler(
 
         return new(await sender.Send(
             new ActivateProjectAgentVersionCommand(
-                project.Id, command.AgentId, command.VersionId, command.ConfirmationName, command.ExplicitScope),
+                project.Id, command.AgentId, command.VersionId, command.ConfirmationName, true),
             token));
     }
 }

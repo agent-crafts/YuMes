@@ -639,7 +639,7 @@ public sealed class AgentsController(
         CancellationToken token,
         [FromRoute] Guid? routeProjectId = null)
     {
-        if (routeProjectId.HasValue && routeProjectId != projectId)
+        if (routeProjectId != projectId)
         {
             return BadRequest();
         }
@@ -648,9 +648,9 @@ public sealed class AgentsController(
         {
             var project = routeProjectId.HasValue
                 ? await sender.Send(new GetManageableProjectQuery(routeProjectId), token)
-                : await GetVersionProjectAsync(projectVersions, token);
+                : null;
 
-            if (RequiresProjectVersions(projectVersions) && project is null)
+            if ((routeProjectId.HasValue || !IsOwner) && project is null)
             {
                 return NotFound();
             }
@@ -681,7 +681,7 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(new SaveAgentDraftCommand(
-            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, projectVersions, projectId, routeProjectId.HasValue), token);
+            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, routeProjectId.HasValue, routeProjectId, true), token);
 
         return result.ProjectChanged
             ? Conflict("The selected project changed. Reopen the editor.")
@@ -732,13 +732,13 @@ public sealed class AgentsController(
         CancellationToken token,
         [FromRoute] Guid? routeProjectId = null)
     {
-        if (!ModelState.IsValid || (routeProjectId.HasValue && routeProjectId != projectId))
+        if (!ModelState.IsValid || (routeProjectId != projectId))
         {
             return BadRequest();
         }
 
         var result = await sender.Send(new ActivateAgentVersionScopedCommand(
-            id, versionId, confirmationName, RequiresProjectVersions(projectVersions), projectId, routeProjectId.HasValue), token);
+            id, versionId, confirmationName, routeProjectId.HasValue, routeProjectId, true), token);
 
         if (result.ProjectChanged)
         {
@@ -786,7 +786,7 @@ public sealed class AgentsController(
                 ? await sender.Send(new GetManageableProjectQuery(explicitProjectId), token)
                 : await GetVersionProjectAsync(projectVersions, token);
 
-            if ((explicitProjectId.HasValue || RequiresProjectVersions(projectVersions)) && project is null)
+            if ((explicitProjectId.HasValue || !IsOwner) && project is null)
             {
                 return NotFound();
             }
