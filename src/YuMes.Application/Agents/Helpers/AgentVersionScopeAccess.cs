@@ -11,7 +11,10 @@ public sealed class AgentVersionScopeAccess(
     IUserRepository users,
     ProjectManagementAccess projects)
 {
-    internal async Task<AgentVersionScope?> ResolveAsync(bool projectVersions, CancellationToken token)
+    internal async Task<AgentVersionScope?> ResolveAsync(
+        bool projectVersions,
+        CancellationToken token,
+        Guid? explicitProjectId = null)
     {
         if (context.UserId is not Guid userId ||
             await users.GetByIdAsync(userId, token) is not { IsActive: true } user)
@@ -19,12 +22,12 @@ public sealed class AgentVersionScopeAccess(
             return null;
         }
 
-        if (user.Role == UserRole.Owner && !projectVersions)
+        if (user.Role == UserRole.Owner && !projectVersions && !explicitProjectId.HasValue)
         {
             return new AgentVersionScope(user, null);
         }
 
-        if (context.ProjectId is not Guid projectId ||
+        if ((explicitProjectId ?? context.ProjectId) is not Guid projectId ||
             await projects.GetAsync(projectId, user, token) is not { } project)
         {
             return null;

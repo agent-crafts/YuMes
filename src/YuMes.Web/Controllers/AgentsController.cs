@@ -557,13 +557,15 @@ public sealed class AgentsController(
     }
 
     [HttpGet("{id:guid}/versions/panel")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/panel")]
     public async Task<IActionResult> VersionsPanel(
         Guid id,
         CancellationToken token,
-        bool projectVersions = false)
+        bool projectVersions = false,
+        [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
-        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions), token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions, projectId), token);
 
         return agent is null ? NotFound() : PartialView("_AgentVersions", agent);
     }

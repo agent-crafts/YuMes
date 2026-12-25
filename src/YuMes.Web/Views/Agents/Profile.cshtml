@@ -85,7 +85,7 @@
             <partial name="_AgentManagementCards" model="Model" />
 
         </div>
-        <div data-profile-panel="versions" data-profile-lazy-url="@Url.Action("VersionsPanel", new { id = Model.Id, projectVersions })" hidden="@(selected != "Versions")">
+        <div data-profile-panel="versions" data-profile-lazy-url="@Url.Action("VersionsPanel", new { id = Model.Id, projectVersions, projectId = Model.ProjectId })" hidden="@(selected != "Versions")">
             <p class="panel studio-empty" role="status">Open the Versions tab to load version history.</p>
         </div>
         <div data-profile-panel="tools" hidden="@(selected != "Tools")">
