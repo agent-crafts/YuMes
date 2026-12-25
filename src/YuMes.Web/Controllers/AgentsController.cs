@@ -99,6 +99,11 @@ public sealed class AgentsController(
     public async Task<IActionResult> SetToolStatus(Guid id, Guid toolId, [FromForm] Guid projectId,
         [FromForm] ToolManagementAction operation, [FromForm] string? confirmationName, CancellationToken token)
     {
+
+        if (!IsProjectProfile)
+        {
+            return BadRequest("This action is not available in the current agent profile scope.");
+        }
         if (!ModelState.IsValid || operation is not (ToolManagementAction.Enable or ToolManagementAction.Disable))
         {
             return BadRequest();
@@ -149,6 +154,11 @@ public sealed class AgentsController(
     [HttpPost("{id:guid}/tools/assign")]
     public async Task<IActionResult> AssignTools(Guid id, [FromForm] Guid[] toolIds, CancellationToken token)
     {
+
+        if (IsProjectProfile)
+        {
+            return BadRequest("This action is not available in the current agent profile scope.");
+        }
         if (!ModelState.IsValid)
         {
             return BadRequest();
@@ -179,6 +189,11 @@ public sealed class AgentsController(
         [FromForm] string? confirmationName,
         CancellationToken token)
     {
+
+        if (IsProjectProfile)
+        {
+            return BadRequest("This action is not available in the current agent profile scope.");
+        }
         if (!ModelState.IsValid)
         {
             return BadRequest();
