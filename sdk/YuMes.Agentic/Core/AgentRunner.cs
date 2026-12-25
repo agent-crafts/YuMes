@@ -137,7 +137,9 @@ internal sealed class AgentRunner(
             return response;
         }
         // Distinguish an internal deadline or middleware abort from caller cancellation.
-        catch (Exception exception) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (
+            deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested &&
+            (exception is OperationCanceledException || Volatile.Read(ref abortReason) is not null))
         {
             var reason = Volatile.Read(ref abortReason);
             _logger.LogWarning(

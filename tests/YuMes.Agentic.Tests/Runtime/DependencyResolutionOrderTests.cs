@@ -212,6 +212,44 @@ public sealed class DependencyResolutionOrderTests
         Assert.Equal(new[] { "run scope", "chat client" }, disposalOrder);
     }
 
+    [Fact]
+    public async Task Ordinary_failure_after_deadline_preserves_original_exception()
+    {
+        var failure = new InvalidOperationException("Model failed.");
+        var client = new TrackingChatClient(async (_, token) =>
+        {
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw failure;
+            }
+
+            throw new InvalidOperationException("Expected deadline cancellation.");
+        });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null, "default-model");
+            options.UseRunTimeout(TimeSpan.FromSeconds(2));
+        });
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => runtime.RunAsync(Request("test-model")));
+
+        Assert.Same(failure, error);
+        Assert.Equal("AgentExecution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
     private static ServiceProvider CreateProvider(IChatClientFactory factory)
     {
         var services = new ServiceCollection();
