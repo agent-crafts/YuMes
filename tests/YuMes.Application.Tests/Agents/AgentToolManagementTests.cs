@@ -67,6 +67,27 @@ public sealed class AgentToolManagementTests
         Assert.Empty(fixture.Availability);
     }
 
+    [Fact]
+    public async Task Enabling_and_disabling_one_project_agent_preserves_other_assignments()
+    {
+        var fixture = new Fixture(owner: true, manager: true);
+        fixture.Tool.GrantPermission(fixture.Agent.Id);
+        var other = ProjectAgentTool.Create(fixture.OtherProjectAgent.Id, fixture.Tool.Id);
+        other.Enable();
+        fixture.Availability.Add(other);
+
+        Assert.Equal(ToolManagementResult.Saved, await fixture.Status.Handle(
+            new(fixture.ProjectAgent.Id, fixture.Tool.Id, ToolManagementAction.Enable, "Search"), default));
+        Assert.Equal(ToolManagementResult.Saved, await fixture.Status.Handle(
+            new(fixture.ProjectAgent.Id, fixture.Tool.Id, ToolManagementAction.Disable, "Search"), default));
+
+        Assert.Equal(2, fixture.Availability.Count);
+        Assert.Equal(ToolStatus.Active, other.Status);
+        Assert.Equal(ToolStatus.Disabled, fixture.Availability.Single(
+            item => item.ProjectAgentId == fixture.ProjectAgent.Id).Status);
+        Assert.True(fixture.Tool.IsAllowed(fixture.Agent.Id));
+    }
+
     private sealed class Fixture
     {
         public Project Project { get; } = Project.Create("Project");
@@ -111,7 +132,8 @@ public sealed class AgentToolManagementTests
                 }
 
                 Assert.Equal(nameof(IProjectAgentToolRepository.GetTrackedAsync), method.Name);
-                return Task.FromResult<ProjectAgentTool?>(null);
+                return Task.FromResult(Availability.SingleOrDefault(item =>
+                    Equals(item.ProjectAgentId, args![0]) && Equals(item.ToolId, args[1])));
             });
 
             Status = new(projectAgents, tools, null!, null!, projectTools,

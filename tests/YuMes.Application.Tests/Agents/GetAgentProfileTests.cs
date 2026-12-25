@@ -92,12 +92,13 @@ public sealed class GetAgentProfileTests
         var result = Assert.IsType<AgentProfile>(await fixture.Handler.Handle(
             new(fixture.Agent.Id, projectVersions), default));
 
-        Assert.Equal(fixture.Context.ProjectId, result.Agent.ProjectId);
+        Assert.Equal(expectedModel == "project" ? fixture.Context.ProjectId : null, result.Agent.ProjectId);
         Assert.Equal(expectedModel, result.Agent.ActiveVersion?.Model);
         Assert.Equal(!owner || projectVersions, result.ProjectVersions);
         Assert.Equal(fixture.Tool, Assert.Single(result.Tools));
-        Assert.Equal(owner, result.AssignmentCatalog is not null);
-        Assert.Equal(selected ? 1 : 0, fixture.ProjectReads);
+        Assert.Equal(owner && !projectVersions, result.AssignmentCatalog is not null);
+        Assert.Equal(selected && (!owner || projectVersions) ? 1 : 0, fixture.ProjectReads);
+        Assert.Equal(result.Agent.ProjectId, fixture.ToolProjectId);
     }
 
     [Theory]
@@ -131,6 +132,7 @@ public sealed class GetAgentProfileTests
         public Guid ActiveId { get; }
         public int ProjectReads { get; private set; }
         public int ToolReads { get; private set; }
+        public Guid? ToolProjectId { get; private set; }
 
         public Fixture(bool owner, bool selected, bool manager, bool inactive = false)
         {
@@ -189,11 +191,11 @@ public sealed class GetAgentProfileTests
                             ActiveVersion: new(1, published.Instructions, published.Model, published.Temperature,
                                 published.ActivatedAtUtc)));
                     case GetAgentToolsQuery tools:
-                        Assert.Equal(Context.ProjectId, tools.ProjectId);
+                        ToolProjectId = tools.ProjectId;
                         ToolReads++;
                         return ValueTask.FromResult<IReadOnlyList<AgentToolSummary>>([Tool]);
                     case GetAgentToolAssignmentCatalogQuery catalog when owner:
-                        Assert.Equal(Context.ProjectId, catalog.ProjectId);
+                        Assert.Null(catalog.ProjectId);
                         return ValueTask.FromResult(new AgentToolAssignmentCatalog([], []));
                     default:
                         throw new NotSupportedException(method.Name);
