@@ -328,6 +328,46 @@ public class RunAgentPlaygroundTests
         Assert.Equal(expected.ToArray(), executionContext.Items.ToArray());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Revoked_access_during_execution_withholds_output(bool revokeManagement)
+    {
+        var agent = Agent.Create("Test agent", null, Guid.NewGuid());
+        agent.Activate(agent.AddDraft("Test instructions", "test-model", 0.2m));
+        var context = new TestContext();
+        var assignments = new ProjectAgents(agent, context.ProjectId!.Value);
+        var users = TestProxy<IUserRepository>.Create((method, args) => Task.FromResult<User?>(context.User));
+        var projects = TestProxy<IProjectRepository>.Create((method, args) =>
+            method.Name == "IsManagerAsync" ? Task.FromResult(false) : Task.FromResult<Project?>(context.Project));
+        var runtime = new CapturingRuntime
+        {
+            OnRun = () =>
+            {
+                if (revokeManagement)
+                {
+                    context.User = User.CreateMember("member", "member@example.com");
+                }
+                else
+                {
+                    assignments.Assignment.Disable();
+                }
+            }
+        };
+        var handler = new RunAgentPlaygroundHandler(new TestRepository(agent), runtime,
+            new AuthorizedToolProvider(Catalog(agent.Id), [], NullLogger<AuthorizedToolProvider>.Instance),
+            context, assignments, users, projects, new ProjectManagementAccess(context, projects, users));
+        var draft = assignments.Assignment.AddDraft("Draft instructions", "draft-model", 0.4m);
+
+        var result = await handler.Handle(
+            new RunAgentPlaygroundCommand(agent.Id, "Test", [], null, draft.Id, context.ProjectId), default);
+
+        Assert.NotNull(runtime.Request);
+        Assert.Equal(revokeManagement ? PlaygroundResultStatus.ProjectChanged : PlaygroundResultStatus.Unavailable,
+            result.Status);
+        Assert.Null(result.Output);
+    }
+
     private static IToolRepository Catalog(Guid agentId)
     {
         var tool = Tool.Create("list_engineering_agents", "List agents", "Description", ToolType.Native);
@@ -385,6 +425,7 @@ public class RunAgentPlaygroundTests
     private sealed class CapturingRuntime : IAgentRunner
     {
         public AgentRunRequest? Request { get; private set; }
+        public Action? OnRun { get; init; }
 
         public Task<AgentRunResponse<T>> RunAsync<T>(
             AgentRunRequest request,
@@ -396,6 +437,7 @@ public class RunAgentPlaygroundTests
             CancellationToken cancellationToken = default)
         {
             Request = request;
+            OnRun?.Invoke();
             return Task.FromResult(new AgentRunResponse("Test output"));
         }
     }

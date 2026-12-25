@@ -110,6 +110,17 @@ public sealed class RunAgentPlaygroundHandler(
             Tools = tools
         }, token);
 
+        if (context.UserId != userId ||
+            !await projectAccess.CanManageCurrentProjectAsync(projectId, token))
+        {
+            return new(PlaygroundResultStatus.ProjectChanged);
+        }
+
+        if (!await projectAgents.IsEnabledForUserAsync(projectId, agent.Id, userId, token))
+        {
+            return new(PlaygroundResultStatus.Unavailable);
+        }
+
         return new(PlaygroundResultStatus.Completed, result.Output, version.Id);
     }
 }
