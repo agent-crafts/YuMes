@@ -14,7 +14,8 @@ public sealed class AuthorizedToolProvider(
 {
     /// <summary>Returns the tools available to the specified agent and user.</summary>
     public async Task<IReadOnlyList<ToolDefinition>> ResolveAsync(
-        Guid agentId, Guid userId, CancellationToken token)
+        Guid agentId, Guid userId, CancellationToken token,
+        Func<CancellationToken, Task<bool>>? authorizeExecution = null)
     {
         var allowed = await catalog.ListAuthorizedAsync(agentId, userId, token);
         var native = nativeTools.Select(provider => provider.GetDefinition())
@@ -40,7 +41,7 @@ public sealed class AuthorizedToolProvider(
 
             result.Add(definition with
             {
-                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, ct)
+                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct)
             });
         }
 
@@ -133,11 +134,17 @@ public sealed class AuthorizedToolProvider(
         Guid agentId,
         Guid userId,
         SemaphoreSlim gate,
+        Func<CancellationToken, Task<bool>>? authorizeExecution,
         CancellationToken token)
     {
         await gate.WaitAsync(token);
         try
         {
+            if (authorizeExecution is not null && !await authorizeExecution(token))
+            {
+                return false;
+            }
+
             return await catalog.IsAuthorizedAsync(entry, agentId, userId, token);
         }
         finally
