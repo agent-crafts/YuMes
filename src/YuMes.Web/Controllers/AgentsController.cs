@@ -238,7 +238,7 @@ public sealed class AgentsController(
     public async Task<IActionResult> RunPlayground([FromRoute] Guid id, [FromForm] string? prompt,
         [FromForm] List<AgentConversationTurn> history, [FromForm] Guid? conversationVersion, [FromForm] Guid? projectId,
         [FromForm] Guid? selectedVersionId,
-        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -287,7 +287,7 @@ public sealed class AgentsController(
     }
 
     [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations", Name = "ListProjectAgentConversations")]
-    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token, [FromRoute] Guid? routeProjectId = null)
+    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
         var result = await sender.Send(new ListConversationsQuery(id, 0, ListConversationsQuery.MaxPageSize, routeProjectId), token);
@@ -310,7 +310,7 @@ public sealed class AgentsController(
     public async Task<IActionResult> StartPlaygroundConversation(
         Guid id,
         [FromForm] Guid? projectId,
-        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -335,7 +335,7 @@ public sealed class AgentsController(
         Guid id,
         Guid conversationId,
         [FromForm] Guid? projectId,
-        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -362,7 +362,7 @@ public sealed class AgentsController(
         Guid id,
         Guid conversationId,
         [FromQuery] int? before,
-        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -409,7 +409,7 @@ public sealed class AgentsController(
         Guid conversationId,
         [FromForm] string? prompt,
         [FromForm] Guid? projectId,
-        CancellationToken token, [FromRoute] Guid? routeProjectId = null)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
