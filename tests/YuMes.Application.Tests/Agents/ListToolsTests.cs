@@ -184,6 +184,16 @@ public class ListToolsTests
             CancellationToken token = default) =>
             (await ListAuthorizedAsync(agentId, userId, token)).Contains(candidate);
 
+        public async Task<IReadOnlyList<AuthorizedTool>> ListAuthorizedForProjectAsync(
+            Guid projectId, Guid agentId, Guid userId, CancellationToken token = default) =>
+            (await ListAuthorizedAsync(agentId, userId, token))
+                .Select(candidate => candidate with { ProjectId = projectId }).ToArray();
+
+        public async Task<bool> IsAuthorizedForProjectAsync(
+            Guid projectId, AuthorizedTool candidate, Guid agentId, Guid userId,
+            CancellationToken token = default) =>
+            (await ListAuthorizedForProjectAsync(projectId, agentId, userId, token)).Contains(candidate);
+
         public Guid? LastServerId { get; private set; }
 
         public Task<IReadOnlyList<Tool>> ListFilteredAsync(

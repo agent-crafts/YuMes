@@ -11,7 +11,7 @@ internal sealed record PlaygroundFailure(string Error, string Stage, string Refe
         bool isDevelopment,
         ILogger logger)
     {
-        var stage = exception.Data["YuMes.ExecutionStage"] as string switch
+        var stage = (exception.Data["YuMes.ExecutionStage"] as string) switch
         {
             "ToolResolution" => "ToolResolution",
             "ModelSetup" => "ModelSetup",

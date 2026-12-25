@@ -105,8 +105,9 @@ public sealed class RunAgentPlaygroundHandler(
         var instructions = PlaygroundInstructions.Compose(version.Instructions);
 
         var tools = await toolProvider.ResolveAsync(agent.Id, userId, token,
-            async ct => context.UserId == userId && await CanManageAsync(projectId, ct),
-            command.ExplicitScope ? projectId : null);
+            async ct => context.UserId == userId && await CanManageAsync(projectId, ct)
+                && await projectAgents.IsEnabledForUserAsync(projectId, agent.Id, userId, ct),
+            projectId);
 
         var result = await runtime.RunAsync(new AgentRunRequest
         {
