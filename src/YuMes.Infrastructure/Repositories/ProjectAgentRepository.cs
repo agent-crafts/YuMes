@@ -36,7 +36,7 @@ internal sealed class ProjectAgentRepository(YuMesDbContext context) : IProjectA
         context.ProjectAgents.AnyAsync(x => x.ProjectId == projectId && x.AgentId == agentId
             && x.Status == AgentStatus.Active
             && context.Agents.Any(a => a.Id == agentId)
-            && context.Projects.Any(p => p.Id == projectId)
+            && context.Projects.Any(p => p.Id == projectId && p.IsActive)
             && context.Users.Any(u => u.Id == userId && u.IsActive
                 && (u.Role == UserRole.Owner || context.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == userId))), token);
 

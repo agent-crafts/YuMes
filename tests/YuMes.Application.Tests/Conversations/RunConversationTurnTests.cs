@@ -323,6 +323,24 @@ public class RunConversationTurnTests
     }
 
     [Fact]
+    public async Task Project_deactivated_during_execution_prevents_persistence()
+    {
+        var (world, agent, id) = await StartAsync();
+        world.Runtime.OnRun = (_, _) =>
+        {
+            world.DeactivateProject();
+            return Task.FromResult("answer for an inactive project");
+        };
+
+        var result = await world.RunTurn(agent.Id, id, "question");
+
+        Assert.Equal(ConversationStatus.NotFound, result.Status);
+        Assert.Null(result.Output);
+        Assert.Empty(world.HistoryOf(id));
+        Assert.Empty(world.ActiveTurns);
+    }
+
+    [Fact]
     public async Task Member_turns_receive_the_authorized_execution_context()
     {
         var (world, agent, id) = await StartAsync();

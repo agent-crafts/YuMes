@@ -35,6 +35,7 @@ internal sealed class ConversationWorld
     public Dictionary<Guid, Guid> ActiveTurns { get; } = [];
     public bool FailNextSave { get; set; }
     public bool LoseClaimBeforePersist { get; set; }
+    public void DeactivateProject() => project.SoftDelete();
     public bool ProjectAvailable { get; set; } = true;
     public WorldContext Context { get; }
     public List<Conversation> Stored { get; } = [];
@@ -269,6 +270,7 @@ internal sealed class ConversationWorld
             world.ObservedTokens.Add(token);
             var assignment = world.assignments.SingleOrDefault(a => a.ProjectId == projectId && a.AgentId == agentId);
             var allowed = assignment is { Status: AgentStatus.Active }
+                && (projectId != world.ProjectId || world.project.IsActive)
                 && world.users.TryGetValue(userId, out var user)
                 && user.IsActive
                 && (user.Role == UserRole.Owner || world.members.Contains((projectId, userId)));

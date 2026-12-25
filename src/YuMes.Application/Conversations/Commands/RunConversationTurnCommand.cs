@@ -123,7 +123,7 @@ public sealed class RunConversationTurnHandler(
             : scope.Assignment.Versions.SingleOrDefault(v => v.Id == conversation.ProjectAgentVersionId);
         var agent = await agents.GetByIdAsync(command.AgentId, token);
 
-        if (conversation is null || version is null || agent is null)
+        if (authorized?.Scope.UserId != scope.UserId || conversation is null || version is null || agent is null)
         {
             return new RunConversationTurnResult(ConversationStatus.NotFound);
         }
@@ -156,6 +156,13 @@ public sealed class RunConversationTurnHandler(
             beforeSequence: null,
             ConversationHistory.ExecutionWindow,
             token);
+
+        if (context.UserId != scope.UserId ||
+            await ConversationAccess.AuthorizeAsync(
+                command.AgentId, context, projectAgents, token, command.ExpectedProjectId) is null)
+        {
+            return new RunConversationTurnResult(ConversationStatus.NotFound);
+        }
 
         // Runtime failures and cancellation propagate: nothing has been stored yet, so history stays consistent.
         var response = await runtime.RunAsync(

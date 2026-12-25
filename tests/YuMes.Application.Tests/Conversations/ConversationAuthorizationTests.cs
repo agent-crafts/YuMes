@@ -181,6 +181,7 @@ public class ConversationAuthorizationTests
     [InlineData("membership")]
     [InlineData("agent")]
     [InlineData("user")]
+    [InlineData("project")]
     public async Task Revoked_access_denies_every_operation_and_exposes_no_metadata(string revoked)
     {
         var world = new ConversationWorld();
@@ -198,6 +199,9 @@ public class ConversationAuthorizationTests
             case "agent":
                 world.Assignment(agent).Disable();
                 break;
+            case "project":
+                world.DeactivateProject();
+                break;
             default:
                 member.Deactivate();
                 break;
@@ -212,8 +216,16 @@ public class ConversationAuthorizationTests
         Assert.Equal(ConversationStatus.NotFound, list.Status);
         Assert.Empty(list.Items);
         Assert.Equal(
-            revoked == "user" ? ConversationStatus.ProjectChanged : ConversationStatus.NotFound,
+            revoked is "user" or "project" ? ConversationStatus.ProjectChanged : ConversationStatus.NotFound,
             create.Status);
+        if (revoked == "project")
+        {
+            Assert.Equal(ConversationStatus.NotFound, (await world.History(agent.Id, id)).Status);
+            Assert.Equal(ConversationStatus.ProjectChanged, (await world.RunTurn(agent.Id, id, "question")).Status);
+            Assert.Equal(ConversationStatus.ProjectChanged, (await world.Upgrade(agent.Id, id)).Status);
+            Assert.Empty(world.Runtime.Requests);
+        }
+
         Assert.Single(world.Stored);
     }
 
