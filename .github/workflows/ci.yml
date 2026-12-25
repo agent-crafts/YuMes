@@ -16,6 +16,19 @@ jobs:
     name: Build and test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: yumes_test
+          POSTGRES_PASSWORD: yumes_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yumes_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +49,9 @@ jobs:
       - name: Build solution
         run: dotnet build YuMes.slnx --no-restore
 
-      - name: Run unit tests
+      - name: Run unit and PostgreSQL integration tests
+        env:
+          YUMES_TEST_POSTGRES: Host=localhost;Port=5432;Username=yumes_test;Password=yumes_test
         run: dotnet test YuMes.slnx --no-build --logger trx
 
       - name: Publish test results
