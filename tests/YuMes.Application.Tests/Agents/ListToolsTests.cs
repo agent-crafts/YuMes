@@ -16,7 +16,7 @@ public class ListToolsTests
         tool.GrantPermission(agentId);
         var repository = new Repository(tool);
         var servers = new ServerRepository([]);
-        var catalog = await new ListToolsHandler(repository, servers, new ProjectTools(), null!).Handle(new ListToolsQuery(), default);
+        var catalog = await new ListToolsHandler(repository, servers, null!).Handle(new ListToolsQuery(), default);
         var result = Assert.Single(catalog.Tools);
         Assert.Empty(catalog.Servers);
         Assert.Null(catalog.SelectedServer);
@@ -37,8 +37,6 @@ public class ListToolsTests
             TestProxy<Mediator.ISender>.Create((method, args) => new ValueTask<Project?>((Project?)null)),
             new Repository(tool),
             agents,
-            new ProjectTools(),
-            null!,
             null!,
             null!,
             null!);
@@ -58,7 +56,7 @@ public class ListToolsTests
         var a = McpServer.Create("alpha", "https://example.org/a");
         var tool = Tool.Create("remote_tool", "Remote tool", "Description", ToolType.Mcp, """{"type":"object"}""");
         var tools = new Repository(tool);
-        var handler = new ListToolsHandler(tools, new ServerRepository([z, a]), new ProjectTools(), null!);
+        var handler = new ListToolsHandler(tools, new ServerRepository([z, a]), null!);
 
         var explicitSelection = await handler.Handle(new ListToolsQuery(ToolType.Mcp, z.Id), default);
         Assert.Equal(new[] { a.Id, z.Id }, explicitSelection.Servers.Select(server => server.Id));
@@ -73,7 +71,7 @@ public class ListToolsTests
         var defaultSelection = await handler.Handle(new ListToolsQuery(ToolType.Mcp), default);
         Assert.Equal(a.Id, defaultSelection.SelectedServer!.Id);
 
-        var empty = await new ListToolsHandler(tools, new ServerRepository([]), new ProjectTools(), null!)
+        var empty = await new ListToolsHandler(tools, new ServerRepository([]), null!)
             .Handle(new ListToolsQuery(ToolType.Mcp), default);
         Assert.Empty(empty.Servers);
         Assert.Null(empty.SelectedServer);
@@ -99,31 +97,11 @@ public class ListToolsTests
     }
 
     [Fact]
-    public async Task Catalog_status_is_project_specific_and_missing_assignments_are_disabled()
+    public async Task Global_catalog_does_not_expose_project_tool_activation()
     {
         var tool = Tool.Create("test", "Test", "Description", ToolType.Native);
-        var project = Guid.NewGuid();
-        var statuses = new ProjectTools(project, tool.Id);
-        var handler = new ListToolsHandler(new Repository(tool), new ServerRepository([]), statuses, null!);
-        Assert.Equal(ToolStatus.Active, Assert.Single((await handler.Handle(new ListToolsQuery(ProjectId: project), default)).Tools).Status);
+        var handler = new ListToolsHandler(new Repository(tool), new ServerRepository([]), null!);
         Assert.Equal(ToolStatus.Disabled, Assert.Single((await handler.Handle(new ListToolsQuery(ProjectId: Guid.NewGuid()), default)).Tools).Status);
-    }
-
-    private sealed class ProjectTools(Guid? projectId = null, Guid? toolId = null) : IProjectToolRepository
-    {
-        public Task<IReadOnlyDictionary<Guid, ToolStatus>> ListStatusesAsync(
-            Guid id,
-            CancellationToken token) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, ToolStatus>>(id == projectId && toolId.HasValue
-                ? new Dictionary<Guid, ToolStatus> { [toolId.Value] = ToolStatus.Active } : new Dictionary<Guid, ToolStatus>());
-        public Task<ProjectTool?> GetTrackedAsync(
-            Guid project,
-            Guid tool,
-            CancellationToken token) => throw new NotSupportedException();
-        public Task RemoveForToolAsync(
-            Guid tool,
-            CancellationToken token) => throw new NotSupportedException();
-        public void Add(ProjectTool tool) => throw new NotSupportedException();
     }
 
     private sealed class ServerRepository(IReadOnlyList<McpServer> servers) : IMcpServerRepository

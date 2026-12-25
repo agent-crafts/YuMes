@@ -21,7 +21,8 @@ internal sealed class ProjectMcpServerRepository(YuMesDbContext context, IDbCont
             Endpoint = server.Endpoint,
             ToolCount = context.McpTools.Count(m => m.McpServerId == server.Id &&
                 context.Tools.Any(t => t.Id == m.ToolId && t.Type == ToolType.Mcp && t.IsActive) &&
-                context.ProjectTools.Any(p => p.ProjectId == projectId && p.ToolId == m.ToolId && p.Status == ToolStatus.Active))
+                context.ProjectAgents.Any(p => p.ProjectId == projectId && p.Status == AgentStatus.Active &&
+                    context.ProjectAgentTools.Any(a => a.ProjectAgentId == p.Id && a.ToolId == m.ToolId && a.Status == ToolStatus.Active)))
         };
 
     public async Task<IReadOnlyList<ProjectMcpServerItem>> ListAsync(Guid projectId, CancellationToken token) =>
