@@ -277,6 +277,44 @@ public sealed class DependencyResolutionOrderTests
         Assert.Equal(1, client.DisposeCount);
     }
 
+    [Fact]
+    public async Task Tool_budget_exhaustion_aborts_runtime_without_executing_excess_tool()
+    {
+        var toolInvocations = 0;
+        var client = new TrackingChatClient((call, _) => Task.FromResult(
+            new ChatResponse(new ChatMessage(
+                ChatRole.Assistant,
+                [new FunctionCallContent($"call-{call}", "lookup", new Dictionary<string, object?>())]))));
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IChatClientFactory>(new TrackingChatClientFactory(client));
+        services.AddAgenticAI(options =>
+        {
+            options.UseOpenAI(null, "default-model");
+            options.UseExecutionBudget(budget => budget.MaxToolInvocations = 1);
+        });
+
+        using var root = services.BuildServiceProvider();
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+        var request = Request("test-model",
+            [
+                new FunctionDefinition("lookup", "Looks up a value.", (Func<string>)(() =>
+                {
+                    toolInvocations++;
+                    return "found";
+                }))
+            ]);
+
+        var error = await Assert.ThrowsAsync<AgentExecutionAbortedException>(
+            () => runtime.RunAsync(request));
+
+        Assert.Equal("AgentExecution", error.Data["YuMes.ExecutionStage"]);
+        Assert.Equal(1, toolInvocations);
+        Assert.Equal(2, client.Calls);
+        Assert.Equal(1, client.DisposeCount);
+    }
+
     private sealed class AbortingMiddleware : IToolMiddleware
     {
         public ValueTask<object?> InvokeAsync(
