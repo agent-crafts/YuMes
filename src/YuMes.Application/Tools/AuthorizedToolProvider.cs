@@ -19,11 +19,14 @@ public sealed class AuthorizedToolProvider(
         Func<CancellationToken, Task<bool>>? authorizeExecution = null,
         Guid? projectId = null)
     {
-        var allowed = projectId is Guid scope
-            ? await catalog.ListAuthorizedForProjectAsync(scope, agentId, userId, token)
-            : await catalog.ListAuthorizedAsync(agentId, userId, token);
-        var native = nativeTools.Select(provider => projectId is Guid scopeId && provider is ListEngineeringAgentsTool engineering
-                ? engineering.GetDefinition(scopeId) : provider.GetDefinition())
+        if (projectId is not Guid scope || scope == Guid.Empty)
+        {
+            return [];
+        }
+
+        var allowed = await catalog.ListAuthorizedForProjectAsync(scope, agentId, userId, token);
+        var native = nativeTools.Select(provider => provider is ListEngineeringAgentsTool engineering
+                ? engineering.GetDefinition(scope) : provider.GetDefinition())
             .ToDictionary(definition => definition.Name, StringComparer.Ordinal);
         var result = new List<ToolDefinition>(allowed.Count);
 
@@ -32,7 +35,7 @@ public sealed class AuthorizedToolProvider(
 
         foreach (var entry in allowed)
         {
-            var definition = ResolveDefinition(entry, native, projectId, out var reason);
+            var definition = ResolveDefinition(entry, native, scope, out var reason);
             if (definition is null)
             {
                 logger.LogWarning(
@@ -46,7 +49,7 @@ public sealed class AuthorizedToolProvider(
 
             result.Add(definition with
             {
-                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct, projectId)
+                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct, scope)
             });
         }
 
@@ -56,7 +59,7 @@ public sealed class AuthorizedToolProvider(
     private static ToolDefinition? ResolveDefinition(
         AuthorizedTool entry,
         IReadOnlyDictionary<string, FunctionDefinition> native,
-        Guid? projectId,
+        Guid projectId,
         out string? reason)
     {
         reason = null;
@@ -121,7 +124,7 @@ public sealed class AuthorizedToolProvider(
 
         var credentialReference = entry.AuthenticationType == McpAuthenticationType.None
             ? null
-            : projectId is Guid scopeId ? $"{scopeId:D}:{serverId:D}" : serverId.ToString("D");
+            : $"{projectId:D}:{serverId:D}";
 
         if (credentialReference is not null)
         {
@@ -142,7 +145,7 @@ public sealed class AuthorizedToolProvider(
         SemaphoreSlim gate,
         Func<CancellationToken, Task<bool>>? authorizeExecution,
         CancellationToken token,
-        Guid? projectId)
+        Guid projectId)
     {
         await gate.WaitAsync(token);
         try
@@ -152,9 +155,7 @@ public sealed class AuthorizedToolProvider(
                 return false;
             }
 
-            return projectId is Guid scope
-                ? await catalog.IsAuthorizedForProjectAsync(scope, entry, agentId, userId, token)
-                : await catalog.IsAuthorizedAsync(entry, agentId, userId, token);
+            return await catalog.IsAuthorizedForProjectAsync(projectId, entry, agentId, userId, token);
         }
         finally
         {
