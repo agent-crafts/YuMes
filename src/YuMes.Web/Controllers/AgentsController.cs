@@ -647,9 +647,7 @@ public sealed class AgentsController(
         var result = await sender.Send(new SaveAgentDraftCommand(
             id, versionId, form.Instructions, form.Model, form.Temperature!.Value, routeProjectId), token);
 
-        return result.ProjectChanged
-            ? Conflict("The selected project changed. Reopen the editor.")
-            : VersionResult(result.Status, id, "Draft saved.", routeProjectId);
+        return VersionResult(result.Status, id, "Draft saved.", routeProjectId);
     }
 
     private async Task<IActionResult> ShowProfileWithDraftAsync(
@@ -700,11 +698,6 @@ public sealed class AgentsController(
 
         var result = await sender.Send(new ActivateAgentVersionScopedCommand(
             id, versionId, confirmationName, routeProjectId), token);
-
-        if (result.ProjectChanged)
-        {
-            return Conflict("The selected project changed. Reopen the confirmation.");
-        }
 
         return result.Status == AgentSaveResult.ConfirmationMismatch
             ? await ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,

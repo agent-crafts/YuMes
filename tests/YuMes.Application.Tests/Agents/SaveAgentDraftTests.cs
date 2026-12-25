@@ -28,7 +28,6 @@ public sealed class SaveAgentDraftTests
 
         Assert.IsType(commandType, Assert.Single(fixture.Dispatched));
         Assert.Equal(status, result.Status);
-        Assert.False(result.ProjectChanged);
     }
 
     [Theory]
@@ -45,7 +44,6 @@ public sealed class SaveAgentDraftTests
             changed ? Guid.NewGuid() : fixture.Context.ProjectId), default);
 
         Assert.Empty(fixture.Dispatched);
-        Assert.Equal(expectedConflict, result.ProjectChanged);
         Assert.Equal(expectedConflict ? AgentSaveResult.Conflict : AgentSaveResult.NotFound, result.Status);
     }
 

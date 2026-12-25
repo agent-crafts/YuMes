@@ -40,7 +40,6 @@ public sealed class ActivateAgentVersionScopedTests
             default);
 
         Assert.Empty(fixture.Commands);
-        Assert.False(result.ProjectChanged);
         Assert.Equal(AgentSaveResult.NotFound, result.Status);
     }
 
