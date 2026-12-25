@@ -54,7 +54,6 @@ public sealed record ToolCatalogResult(
 public sealed class ListToolsHandler(
     IToolRepository tools,
     IMcpServerRepository servers,
-    IProjectToolRepository projectTools,
     IProjectAgentRepository projectAgents)
     : IQueryHandler<ListToolsQuery, ToolCatalogResult>
 {
@@ -70,15 +69,12 @@ public sealed class ListToolsHandler(
             ?? availableServers.FirstOrDefault();
         var catalog = await tools.ListFilteredAsync(query.Type, selectedServer?.Id, token);
 
-        var statuses = query.ProjectId is Guid project
-            ? await projectTools.ListStatusesAsync(project, token)
-            : new Dictionary<Guid, ToolStatus>();
         var projectAgentIds = !query.IncludeAssignments && query.ProjectId is Guid scopedProject
             ? (await projectAgents.ListStatusesAsync(scopedProject, token)).Keys.ToHashSet()
             : new HashSet<Guid>();
         return new ToolCatalogResult(query.Type, catalog.Select(tool =>
         {
-            var summary = ToolSummary.From(tool, statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
+            var summary = ToolSummary.From(tool, ToolStatus.Disabled,
                 includeAssignments: query.IncludeAssignments);
             return query.IncludeAssignments ? summary : summary with
             {
