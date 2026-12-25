@@ -16,7 +16,7 @@ namespace YuMes.Application.Conversations.Commands;
 public sealed record UpgradeConversationCommand(
     Guid AgentId,
     Guid SourceConversationId,
-    Guid? ExpectedProjectId)
+    Guid? ExpectedProjectId, bool ExplicitScope = false)
     : ICommand<UpgradeConversationResult>;
 
 public sealed record UpgradeConversationResult(
@@ -37,7 +37,7 @@ public sealed class UpgradeConversationHandler(
     public async ValueTask<UpgradeConversationResult> Handle(UpgradeConversationCommand command, CancellationToken token)
     {
         if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+            !(command.ExplicitScope ? await projectAccess.GetAsync(expectedProjectId, token) is not null : await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token)))
         {
             return new UpgradeConversationResult(ConversationStatus.ProjectChanged);
         }
@@ -56,7 +56,7 @@ public sealed class UpgradeConversationHandler(
                     context,
                     projectAgents,
                     conversations,
-                    ct);
+                    ct, command.ExplicitScope ? command.ExpectedProjectId : null);
 
                 if (source is null)
                 {

@@ -10,7 +10,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Conversations.Commands;
 
-public sealed record CreateConversationCommand(Guid AgentId, Guid? ExpectedProjectId)
+public sealed record CreateConversationCommand(Guid AgentId, Guid? ExpectedProjectId, bool ExplicitScope = false)
     : ICommand<CreateConversationResult>;
 
 public sealed record CreateConversationResult(
@@ -29,7 +29,7 @@ public sealed class CreateConversationHandler(
     public async ValueTask<CreateConversationResult> Handle(CreateConversationCommand command, CancellationToken token)
     {
         if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+            !(command.ExplicitScope ? await projectAccess.GetAsync(expectedProjectId, token) is not null : await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token)))
         {
             return new CreateConversationResult(ConversationStatus.ProjectChanged);
         }
@@ -39,7 +39,7 @@ public sealed class CreateConversationHandler(
         var status = await work.ExecuteAsync(
             async ct =>
             {
-                var scope = await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct);
+                var scope = await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExplicitScope ? command.ExpectedProjectId : null);
 
                 if (scope is null)
                 {

@@ -8,7 +8,7 @@ using YuMes.Domain.Services;
 namespace YuMes.Application.Conversations.Queries;
 
 // BeforeSequence null returns the newest page; otherwise the page holds messages older than that sequence.
-public sealed record GetConversationQuery(Guid AgentId, Guid ConversationId, int? BeforeSequence = null)
+public sealed record GetConversationQuery(Guid AgentId, Guid ConversationId, int? BeforeSequence = null, Guid? ProjectId = null)
     : IQuery<GetConversationResult>;
 
 public sealed record GetConversationResult(ConversationStatus Status, ConversationDetail? Conversation = null);
@@ -27,7 +27,7 @@ public sealed class GetConversationHandler(
             context,
             projectAgents,
             conversations,
-            token);
+            token, query.ProjectId);
 
         if (authorized is null)
         {

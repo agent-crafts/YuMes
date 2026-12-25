@@ -18,7 +18,7 @@ public sealed record RunConversationTurnCommand(
     Guid AgentId,
     Guid ConversationId,
     string? Prompt,
-    Guid? ExpectedProjectId)
+    Guid? ExpectedProjectId, bool ExplicitScope = false)
     : ICommand<RunConversationTurnResult>;
 
 public sealed record RunConversationTurnResult(
@@ -50,7 +50,7 @@ public sealed class RunConversationTurnHandler(
         CancellationToken token)
     {
         if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+            !(command.ExplicitScope ? await projectAccess.GetAsync(expectedProjectId, token) is not null : await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token)))
         {
             return new RunConversationTurnResult(ConversationStatus.ProjectChanged);
         }
@@ -68,7 +68,7 @@ public sealed class RunConversationTurnHandler(
             context,
             projectAgents,
             conversations,
-            token);
+            token, command.ExplicitScope ? command.ExpectedProjectId : null);
 
         if (authorized is null)
         {
@@ -115,7 +115,7 @@ public sealed class RunConversationTurnHandler(
             context,
             projectAgents,
             conversations,
-            token);
+            token, command.ExplicitScope ? command.ExpectedProjectId : null);
 
         // The conversation must belong to this project's assignment of the requested agent, and runs on its pinned
         // version even when a newer one has been published since.
@@ -137,7 +137,7 @@ public sealed class RunConversationTurnHandler(
 
         var executionContext = await PlaygroundContextBuilder.BuildAsync(
             scope.UserId,
-            context.ProjectId!.Value,
+            scope.Assignment.ProjectId,
             users,
             projects,
             token);
@@ -147,7 +147,9 @@ public sealed class RunConversationTurnHandler(
             return new RunConversationTurnResult(ConversationStatus.Unavailable);
         }
 
-        var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token);
+        var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token,
+            async ct => context.UserId == scope.UserId && await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExplicitScope ? command.ExpectedProjectId : null) is not null,
+            command.ExplicitScope ? scope.Assignment.ProjectId : null);
 
         // Only the newest messages are read, after the claim, so every committed turn is visible.
         var recent = await conversations.GetMessagesAsync(
@@ -206,7 +208,7 @@ public sealed class RunConversationTurnHandler(
             async ct =>
             {
                 // Access may have been revoked while the model was running.
-                if (await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct) is null)
+                if (await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExplicitScope ? command.ExpectedProjectId : null) is null)
                 {
                     return ConversationStatus.NotFound;
                 }

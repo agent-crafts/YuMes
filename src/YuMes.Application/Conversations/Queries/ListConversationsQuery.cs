@@ -10,7 +10,7 @@ namespace YuMes.Application.Conversations.Queries;
 public sealed record ListConversationsQuery(
     Guid AgentId,
     int Skip = 0,
-    int Take = ListConversationsQuery.DefaultPageSize) : IQuery<ListConversationsResult>
+    int Take = ListConversationsQuery.DefaultPageSize, Guid? ProjectId = null) : IQuery<ListConversationsResult>
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
@@ -28,7 +28,7 @@ public sealed class ListConversationsHandler(
 {
     public async ValueTask<ListConversationsResult> Handle(ListConversationsQuery query, CancellationToken token)
     {
-        var scope = await ConversationAccess.AuthorizeAsync(query.AgentId, context, projectAgents, token);
+        var scope = await ConversationAccess.AuthorizeAsync(query.AgentId, context, projectAgents, token, query.ProjectId);
 
         if (scope is null)
         {
