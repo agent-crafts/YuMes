@@ -584,7 +584,6 @@ public sealed class AgentsController(
         [FromRoute] Guid? versionId,
         [FromQuery] Guid? sourceVersionId,
         CancellationToken token,
-        [FromQuery] bool projectVersions = false,
         [FromRoute] Guid? routeProjectId = null)
     {
         if (!ModelState.IsValid)
@@ -634,37 +633,11 @@ public sealed class AgentsController(
         [FromRoute] Guid? versionId,
         [FromForm] DraftForm form,
         [FromForm] Guid? sourceVersionId,
-        [FromForm] Guid? projectId,
-        [FromForm] bool projectVersions,
         CancellationToken token,
         [FromRoute] Guid? routeProjectId = null)
     {
-        if (routeProjectId != projectId)
-        {
-            return BadRequest();
-        }
-
         if (!ModelState.IsValid)
         {
-            var project = routeProjectId.HasValue
-                ? await sender.Send(new GetManageableProjectQuery(routeProjectId), token)
-                : null;
-
-            if ((routeProjectId.HasValue || !IsOwner) && project is null)
-            {
-                return NotFound();
-            }
-
-            if (project?.Id != projectId)
-            {
-                return Conflict("The selected project changed. Reopen the editor.");
-            }
-
-            if (ModelState.TryGetValue(nameof(projectVersions), out var scopeState) && scopeState.Errors.Count > 0)
-            {
-                return BadRequest();
-            }
-
             var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
                 versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: routeProjectId), token);
 
@@ -675,7 +648,7 @@ public sealed class AgentsController(
 
             ViewData["AgentId"] = id;
             ViewData["VersionId"] = versionId;
-            ViewData["VersionProjectId"] = projectId;
+            ViewData["VersionProjectId"] = routeProjectId;
             SetDraftSource(draft.Source);
             return await ShowProfileWithDraftAsync(draft.Agent!, form, token);
         }
@@ -685,7 +658,7 @@ public sealed class AgentsController(
 
         return result.ProjectChanged
             ? Conflict("The selected project changed. Reopen the editor.")
-            : VersionResult(result.Status, id, "Draft saved.", projectId);
+            : VersionResult(result.Status, id, "Draft saved.", routeProjectId);
     }
 
     private async Task<IActionResult> ShowProfileWithDraftAsync(
@@ -716,10 +689,9 @@ public sealed class AgentsController(
         Guid id,
         Guid versionId,
         CancellationToken token,
-        bool projectVersions = false,
         [FromRoute] Guid? routeProjectId = null) =>
         ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
-            versionId: versionId, projectVersions: projectVersions, explicitProjectId: routeProjectId);
+            versionId: versionId, explicitProjectId: routeProjectId);
 
     [HttpPost("{id:guid}/versions/{versionId:guid}/activate"), ActionName(nameof(Activate))]
     [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate")]
@@ -727,12 +699,10 @@ public sealed class AgentsController(
         [FromRoute] Guid id,
         [FromRoute] Guid versionId,
         [FromForm] string? confirmationName,
-        [FromForm] Guid? projectId,
-        [FromForm] bool projectVersions,
         CancellationToken token,
         [FromRoute] Guid? routeProjectId = null)
     {
-        if (!ModelState.IsValid || (routeProjectId != projectId))
+        if (!ModelState.IsValid)
         {
             return BadRequest();
         }
@@ -747,8 +717,8 @@ public sealed class AgentsController(
 
         return result.Status == AgentSaveResult.ConfirmationMismatch
             ? await ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
-                mismatch: true, versionId: versionId, projectVersions: projectVersions, explicitProjectId: routeProjectId)
-            : VersionResult(result.Status, id, "Version activated.", projectId);
+                mismatch: true, versionId: versionId, explicitProjectId: routeProjectId)
+            : VersionResult(result.Status, id, "Version activated.", routeProjectId);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -775,7 +745,6 @@ public sealed class AgentsController(
         CancellationToken token,
         bool mismatch = false,
         Guid? versionId = null,
-        bool projectVersions = false,
         Guid? explicitProjectId = null)
     {
         Project? project = null;
@@ -784,7 +753,7 @@ public sealed class AgentsController(
         {
             project = explicitProjectId.HasValue
                 ? await sender.Send(new GetManageableProjectQuery(explicitProjectId), token)
-                : await GetVersionProjectAsync(projectVersions, token);
+                : null;
 
             if ((explicitProjectId.HasValue || !IsOwner) && project is null)
             {
