@@ -33,16 +33,6 @@ public partial class InitProjectAgentTools : Migration
         migrationBuilder.CreateIndex("ux_project_agent_tools_agent_tool", "project_agent_tools",
             new[] { "project_agent_id", "tool_id" }, unique: true);
         migrationBuilder.CreateIndex("IX_project_agent_tools_tool_id", "project_agent_tools", "tool_id");
-
-        migrationBuilder.Sql("""
-            INSERT INTO project_agent_tools
-                (id, project_agent_id, tool_id, status, created_at_utc, created_by, updated_at_utc, updated_by)
-            SELECT gen_random_uuid(), pa.id, pt.tool_id, pt.status,
-                pt.created_at_utc, pt.created_by, pt.updated_at_utc, pt.updated_by
-            FROM project_tools pt
-            JOIN project_agents pa ON pa.project_id = pt.project_id
-            JOIN agent_tools at ON at.agent_id = pa.agent_id AND at.tool_id = pt.tool_id;
-            """);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
