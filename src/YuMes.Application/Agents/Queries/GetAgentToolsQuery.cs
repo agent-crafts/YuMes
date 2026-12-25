@@ -15,11 +15,13 @@ public sealed record AgentToolSummary(
     ToolStatus Status = ToolStatus.Disabled,
     int AgentCount = 0,
     string? IntegrationName = null,
-    bool CanManageStatus = false);
+    bool CanManageStatus = false,
+    Guid? ProjectAgentId = null);
 
 public sealed class GetAgentToolsHandler(
     IToolRepository tools,
-    IProjectToolRepository projectTools,
+    IProjectAgentRepository projectAgents,
+    IProjectAgentToolRepository projectAgentTools,
     IMcpToolRepository mcpTools,
     IMcpServerRepository servers,
     IProjectMcpServerRepository projectIntegrations)
@@ -27,8 +29,11 @@ public sealed class GetAgentToolsHandler(
 {
     public async ValueTask<IReadOnlyList<AgentToolSummary>> Handle(GetAgentToolsQuery query, CancellationToken token)
     {
-        var statuses = query.ProjectId is Guid projectId
-            ? await projectTools.ListStatusesAsync(projectId, token)
+        var assignment = query.ProjectId is Guid projectId
+            ? await projectAgents.GetTrackedAsync(projectId, query.AgentId, token)
+            : null;
+        var statuses = assignment is not null
+            ? await projectAgentTools.ListStatusesAsync(assignment.Id, token)
             : new Dictionary<Guid, ToolStatus>();
 
         var assigned = (await tools.ListAsync(token))
@@ -43,8 +48,9 @@ public sealed class GetAgentToolsHandler(
                 tool.Type,
                 statuses.GetValueOrDefault(tool.Id, ToolStatus.Disabled),
                 tool.Permissions.Select(p => p.AgentId).Distinct().Count(),
-                CanManageStatus: query.ProjectId.HasValue
-                    && (tool.Type == ToolType.Native || statuses.GetValueOrDefault(tool.Id) == ToolStatus.Active)))
+                CanManageStatus: assignment is not null
+                    && (tool.Type == ToolType.Native || statuses.GetValueOrDefault(tool.Id) == ToolStatus.Active),
+                ProjectAgentId: assignment?.Id))
             .ToArray();
 
         if (!assigned.Any(tool => tool.Type == ToolType.Mcp))
@@ -68,7 +74,7 @@ public sealed class GetAgentToolsHandler(
         return assigned.Select(tool => tool with
         {
             IntegrationName = integrationNames.GetValueOrDefault(tool.Id),
-            CanManageStatus = tool.CanManageStatus || enabledTools.Contains(tool.Id)
+            CanManageStatus = assignment is not null && (tool.CanManageStatus || enabledTools.Contains(tool.Id))
         }).ToArray();
     }
 }
