@@ -110,6 +110,7 @@ internal sealed class AgentRunner(
                 chatClient = _chatClientFactory.Create(request.Agent.Model);
 
                 executionStage = ToolResolutionStage;
+                deadline.Token.ThrowIfCancellationRequested();
                 runScope = scopeFactory.CreateAsyncScope();
                 var services = runScope.Value.ServiceProvider;
                 var toolFactory = services.GetRequiredService<ToolFactory>();
@@ -117,11 +118,13 @@ internal sealed class AgentRunner(
                 _logger.LogDebug("Agent run {RunId} resolved {ToolCount} tools", runId, tools.Count);
 
                 executionStage = AgentSetupStage;
+                deadline.Token.ThrowIfCancellationRequested();
                 var agent = BuildAgent(chatClient, request, context, tools, services, AbortRun, deadline.Token);
                 var messages = BuildMessages(request, context);
                 _logger.LogDebug("Agent run {RunId} configured agent and middleware", runId);
 
                 executionStage = AgentExecutionStage;
+                deadline.Token.ThrowIfCancellationRequested();
                 response = await execute(agent, messages, deadline.Token);
                 deadline.Token.ThrowIfCancellationRequested();
                 executionStage = ResourceCleanupStage;
