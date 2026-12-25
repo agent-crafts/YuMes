@@ -11,8 +11,7 @@ public sealed record AddProjectAgentDraftCommand(
     Guid AgentId,
     string Instructions,
     string Model,
-    decimal Temperature,
-    bool ExplicitScope = false) : ICommand<AgentSaveResult>;
+    decimal Temperature) : ICommand<AgentSaveResult>;
 
 public sealed class AddProjectAgentDraftHandler(
     IProjectAgentRepository assignments,
@@ -30,9 +29,7 @@ public sealed class AddProjectAgentDraftHandler(
                     return AgentSaveResult.InvalidTransition;
                 }
 
-                if (command.ExplicitScope
-                    ? await access.GetAsync(command.ProjectId, ct) is null
-                    : !await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
+                if (await access.GetAsync(command.ProjectId, ct) is null)
                 {
                     return AgentSaveResult.NotFound;
                 }

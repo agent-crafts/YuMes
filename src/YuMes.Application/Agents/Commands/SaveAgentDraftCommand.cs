@@ -39,8 +39,8 @@ public sealed class SaveAgentDraftHandler(
         ICommand<AgentSaveResult> save = (projectId, versionId) switch
         {
             (Guid project, Guid version) =>
-                new UpdateProjectAgentDraftCommand(project, agentId, version, instructions, model, temperature, true),
-            (Guid project, null) => new AddProjectAgentDraftCommand(project, agentId, instructions, model, temperature, true),
+                new UpdateProjectAgentDraftCommand(project, agentId, version, instructions, model, temperature),
+            (Guid project, null) => new AddProjectAgentDraftCommand(project, agentId, instructions, model, temperature),
             (null, Guid version) => new UpdateAgentDraftCommand(agentId, version, instructions, model, temperature),
             _ => new AddAgentDraftCommand(agentId, instructions, model, temperature)
         };

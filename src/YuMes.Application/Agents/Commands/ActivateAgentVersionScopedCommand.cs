@@ -43,7 +43,7 @@ public sealed class ActivateAgentVersionScopedHandler(
 
         return new(await sender.Send(
             new ActivateProjectAgentVersionCommand(
-                project.Id, command.AgentId, command.VersionId, command.ConfirmationName, true),
+                project.Id, command.AgentId, command.VersionId, command.ConfirmationName),
             token));
     }
 }
