@@ -251,7 +251,7 @@ public sealed class AgentsController(
                 _ => BadRequest(new { error = "Invalid prompt or conversation history. Start a new chat if the history limit was reached." })
             };
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !token.IsCancellationRequested)
         {
             return StatusCode(504, new { error = "Execution timed out." });
         }
@@ -421,7 +421,7 @@ public sealed class AgentsController(
                 _ => BadRequest(new { error = "Invalid prompt." })
             };
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !token.IsCancellationRequested)
         {
             return StatusCode(504, new { error = "Execution timed out. Nothing was saved." });
         }
