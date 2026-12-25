@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using YuMes.Agentic.Core;
 using YuMes.Application.Conversations.Commands;
 using YuMes.Application.Conversations.Enums;
@@ -347,7 +348,10 @@ public class ConversationTurnIntegrationTests(PostgresFixture database) : IClass
             services.GetRequiredService<IAgentRepository>(),
             services.GetRequiredService<IUserRepository>(),
             services.GetRequiredService<IProjectRepository>(),
-            new AuthorizedToolProvider(services.GetRequiredService<IToolRepository>(), []),
+            new AuthorizedToolProvider(
+                services.GetRequiredService<IToolRepository>(),
+                [],
+                NullLogger<AuthorizedToolProvider>.Instance),
             runtime,
             services.GetRequiredService<IUnitOfWork>(),
             new TestApplicationContext(setup.MemberId, setup.ProjectId),

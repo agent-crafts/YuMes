@@ -44,7 +44,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Partial](https://img.shields.io/badge/Partial-orange) |
 | 14 | Structured Output | Typed response contracts, schema handling and output validation; SDK support exists, product integration requires validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 15 | Dependency Management | Model and tool availability, configuration consistency, credential protection and dependency security | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 
 Versioning covers agent instructions and model settings. Tool assignments remain agent-scoped and are outside this component's versioning acceptance.
 

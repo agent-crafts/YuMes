@@ -1,4 +1,4 @@
-# YuMes — FDE & Agentic AI Engineering Handbook
+# YuMes — Agentic AI Engineering Handbook
 
 From fundamentals to production-grade agentic systems with C# and .NET.
 

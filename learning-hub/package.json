@@ -15,7 +15,6 @@
     "@docusaurus/preset-classic": "3.8.1",
     "@docusaurus/theme-mermaid": "3.8.1",
     "@xyflow/react": "12.8.2",
-    "elkjs": "0.10.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-markdown": "10.1.0",
@@ -42,6 +41,13 @@
     "node": ">=20"
   },
   "overrides": {
-    "webpack": "5.99.9"
+    "webpack": "5.104.1",
+    "tinypool": "2.2.0",
+    "domutils": "4.1.2",
+    "parse5": "8.1.1",
+    "serialize-javascript": "7.1.6",
+    "webpack-dev-middleware": "8.9.1",
+    "webpack-dev-server": "6.4.1",
+    "css-what": "8.1.0"
   }
 }

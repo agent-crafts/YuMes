@@ -32,7 +32,9 @@ public sealed class AgentVersion : Base
     public string Model { get; private set; }
     public decimal Temperature { get; private set; }
     public DateTimeOffset? ActivatedAtUtc { get; private set; }
-    public bool HasConfiguredModel => !string.Equals(Model, UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
+    public bool HasConfiguredModel =>
+        !string.IsNullOrWhiteSpace(Model) &&
+        !string.Equals(Model, UnconfiguredModel, StringComparison.OrdinalIgnoreCase);
 
     internal void UpdateDraft(string instructions, string model, decimal temperature)
     {
@@ -62,6 +64,12 @@ public sealed class AgentVersion : Base
     private static string ValidateModel(string model)
     {
         var value = Agent.ValidateText(model, ModelLimit, nameof(model));
+
+        if (value.Any(char.IsControl))
+        {
+            throw new ArgumentException("Model identifiers cannot contain control characters.", nameof(model));
+        }
+
         return !string.Equals(value, UnconfiguredModel, StringComparison.OrdinalIgnoreCase) ? value
             : throw new ArgumentException("Enter a model identifier.", nameof(model));
     }

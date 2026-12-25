@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using YuMes.Agentic;
 using YuMes.Agentic.Context;
 using YuMes.Agentic.Core;
@@ -25,7 +26,10 @@ public sealed class StructuredOutputCompositionTests
         var invocations = 0;
         var authorizationChecks = 0;
         var catalog = Catalog(() => authorizationChecks++);
-        var provider = new AuthorizedToolProvider(catalog, [new NativeTool(() => invocations++)]);
+        var provider = new AuthorizedToolProvider(
+            catalog,
+            [new NativeTool(() => invocations++)],
+            NullLogger<AuthorizedToolProvider>.Instance);
         var tools = await provider.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), default);
         var client = new Client("{\"Recommendation\":\"Use CQRS\",\"Confidence\":4}", callTool: "lookup");
 

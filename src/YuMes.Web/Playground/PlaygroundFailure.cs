@@ -14,6 +14,7 @@ internal sealed record PlaygroundFailure(string Error, string Stage, string Refe
         {
             "ToolResolution" => "Tool resolution failed. Check tool availability and MCP connectivity.",
             "ModelSetup" => "Model setup failed. Check model configuration.",
+            "AgentSetup" => "Agent setup failed. Check agent and middleware configuration.",
             "AgentExecution" => "Agent execution failed. Check model access and tool execution logs.",
             "ToolCleanup" => "Tool session cleanup failed.",
             _ => "Execution failed. Check application logs."
