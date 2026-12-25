@@ -10,10 +10,11 @@
     var role = User.FindFirst(ClaimTypes.Role)?.Value;
     var sidebarName = AccountName.ForDisplay(User.Identity?.Name);
     var isHome = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase);
-    var isAgents = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Agents", StringComparison.OrdinalIgnoreCase);
+    var projectAgent = ViewData["ProjectAgentBreadcrumb"] as YuMes.Application.Agents.Queries.AgentDetails;
+    var isAgents = projectAgent is null && string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Agents", StringComparison.OrdinalIgnoreCase);
     var isTools = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Tools", StringComparison.OrdinalIgnoreCase);
     var isIntegrations = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "McpServers", StringComparison.OrdinalIgnoreCase);
-    var isProjects = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Projects", StringComparison.OrdinalIgnoreCase)
+    var isProjects = projectAgent is not null || string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Projects", StringComparison.OrdinalIgnoreCase)
         || string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "ProjectMcpServers", StringComparison.OrdinalIgnoreCase);
     var isDisciplines = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Disciplines", StringComparison.OrdinalIgnoreCase);
     var isTeamDirectory = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "TeamDirectory", StringComparison.OrdinalIgnoreCase);
@@ -175,6 +176,15 @@
                 @if (ViewData["ShowIntegrationsBreadcrumb"] is true)
                 {
                     <a asp-controller="McpServers" asp-action="Index" asp-route-id="">Integrations</a><em aria-hidden="true">/</em>
+                }
+                @if (projectAgent is not null)
+                {
+                    @if (isOwner)
+                    {
+                        <a asp-controller="Projects" asp-action="Index" asp-route-id="">Projects</a><em aria-hidden="true">/</em>
+                    }
+                    <a asp-controller="Projects" asp-action="Profile" asp-route-id="@projectAgent.ProjectId">@projectAgent.ProjectName</a><em aria-hidden="true">/</em>
+                    <span>Agents</span><em aria-hidden="true">/</em>
                 }
                 @if (ViewData["ShowAgentsBreadcrumb"] is true)
                 {

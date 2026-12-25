@@ -9,7 +9,12 @@
 @using YuMes.Web.ViewModels.Teams
 @{
     ViewData["Title"] = "Agent profile";
-    ViewData["ShowAgentsBreadcrumb"] = true;
+    ViewData["ShowAgentsBreadcrumb"] = !Model.ProjectId.HasValue;
+    if (Model.ProjectId.HasValue)
+    {
+        ViewData["ProjectAgentBreadcrumb"] = Model;
+        ViewData["Title"] = Model.Name;
+    }
     var isOwner = User.IsInRole("Owner");
     var projectVersions = ViewData["ProjectVersions"] is true;
     var canManageCatalogTools = isOwner && !projectVersions;
@@ -52,7 +57,7 @@
     @if (disabled) { <p class="studio-notice studio-warning">@(Model.ProjectId is null ? "Select a project to run this agent." : "This agent is disabled in the selected project.")</p> }
 
     <profile-layout data-profile-tabs>
-        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Versions" => "versions", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, Url.Action("Profile", new { id = Model.Id, tab = TabKey(tab), projectVersions })!, selected == tab)).ToArray()))
+        @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Agent profile sections", tabs.Select(tab => new ProfileNavigationItem(tab, tab switch { "Overview" => "overview", "Versions" => "versions", "Tools" => "tools", "Usage" => "reports", "Executions" => "clipboard-list", _ => "directory" }, (Model.ProjectId.HasValue ? Url.Action("ProjectProfile", new { id = Model.Id, projectId = Model.ProjectId, tab = TabKey(tab) }) : Url.Action("Profile", new { id = Model.Id, tab = TabKey(tab) }))!, selected == tab)).ToArray()))
         <div class="studio-profile-stack">
         <div class="studio-profile-stack" data-profile-panel="overview" hidden="@(selected != "Overview")">
             <section class="panel studio-profile-panel" aria-labelledby="configuration-heading">

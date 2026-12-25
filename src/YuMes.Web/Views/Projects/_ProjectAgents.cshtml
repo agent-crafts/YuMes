@@ -22,13 +22,13 @@
                     <div class="mcp-server-identity">
                         @if (projectId == selectedProjectId)
                         {
-                            <h2><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="Profile" asp-route-id="@agent.Id" asp-route-projectVersions="true">@agent.Name</a></h2>
+                            <h2><a class="no-underline hover:no-underline" asp-controller="Agents" asp-action="ProjectProfile" asp-route-id="@agent.Id" asp-route-projectId="@projectId">@agent.Name</a></h2>
                         }
                         else
                         {
                             <form asp-controller="ProjectContext" asp-action="Select" method="post">
                                 <input type="hidden" name="projectId" value="@projectId" />
-                                <input type="hidden" name="returnUrl" value="@Url.Action("Profile", "Agents", new { id = agent.Id, projectVersions = true })" />
+                                <input type="hidden" name="returnUrl" value="@Url.Action("ProjectProfile", "Agents", new { id = agent.Id, projectId })" />
                                 <h2><button type="submit" class="studio-link project-agent-profile-link">@agent.Name</button></h2>
                             </form>
                         }
