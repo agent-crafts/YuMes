@@ -12,6 +12,7 @@
     ViewData["ShowAgentsBreadcrumb"] = true;
     var isOwner = User.IsInRole("Owner");
     var projectVersions = ViewData["ProjectVersions"] is true;
+    var canManageCatalogTools = isOwner && !projectVersions;
     var tabs = isOwner || Model.ProjectId.HasValue
         ? new[] { "Overview", "Tools", "Usage", "Executions", "Versions", "About" }
         : new[] { "Overview", "Tools", "Usage", "Executions", "About" };
@@ -86,15 +87,15 @@
             <section class="panel studio-profile-panel studio-roster" aria-labelledby="agent-tools-heading">
                 <div class="studio-profile-panel-heading">
                     <div class="studio-profile-heading-copy"><h2 id="agent-tools-heading">Tools</h2>
-                        <p class="studio-profile-description">Tools assigned to this agent. Project availability and user permissions determine whether they can run.</p>
+                        <p class="studio-profile-description">@(projectVersions ? "Manage tool availability for this agent in the selected project." : "Manage the tools assigned to this catalog agent template.")</p>
                     </div>
                     <p class="studio-card-role">@assignedTools.Count assigned</p>
-                    @if (User.IsInRole("Owner"))
+                    @if (canManageCatalogTools)
                     {
                         <button type="button" class="btn primary studio-icon-button" data-agent-tool-assign-open aria-haspopup="dialog" aria-controls="agent-assign-tools" aria-label="Assign tools" title="Assign tools">@await Html.PartialAsync("_SidebarIcon", "plus")</button>
                     }
                 </div>
-                @if (User.IsInRole("Owner") && ViewData["AgentToolAssignmentCatalog"] is YuMes.Application.Agents.Queries.AgentToolAssignmentCatalog)
+                @if (canManageCatalogTools && ViewData["AgentToolAssignmentCatalog"] is YuMes.Application.Agents.Queries.AgentToolAssignmentCatalog)
                 {
                     <partial name="_AssignTools" model="Model" />
                 }
@@ -115,20 +116,20 @@
                                         <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool@(string.IsNullOrWhiteSpace(tool.IntegrationName) ? "" : $" · {tool.IntegrationName}")</p>
                                     </div>
                                 </div>
-                                @if (tool.ProjectAgentId.HasValue)
+                                @if (projectVersions && tool.ProjectAgentId.HasValue)
                                 {
                                     <span class="studio-pill" data-status="@tool.Status" title="Availability for this agent in the selected project">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
                                 }
-                                @if (User.IsInRole("Owner") || tool.CanManageStatus)
+                                @if (canManageCatalogTools || (projectVersions && tool.CanManageStatus))
                                 {
                                     <div class="studio-card-footer">
-                                        @if (User.IsInRole("Owner")) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span> }
+                                        @if (canManageCatalogTools) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span> }
                                         <div class="studio-card-actions">
-                                            @if (tool.CanManageStatus && tool.ProjectAgentId.HasValue && Model.ProjectId.HasValue)
+                                            @if (projectVersions && tool.CanManageStatus && tool.ProjectAgentId.HasValue && Model.ProjectId.HasValue)
                                             {
                                                 <button type="button" class="btn @(tool.Status == ToolStatus.Active ? "outline-danger" : "outline-primary")" data-agent-tool-remove-open aria-controls="status-agent-tool-@tool.Id" aria-haspopup="dialog">@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")</button>
                                             }
-                                            @if (User.IsInRole("Owner")) {
+                                            @if (canManageCatalogTools) {
                                             <button type="button" class="btn studio-icon-button studio-danger-link" data-agent-tool-remove-open aria-controls="remove-agent-tool-@tool.Id" aria-haspopup="dialog" aria-label="Remove tool assignment" title="Remove tool assignment">@await Html.PartialAsync("_SidebarIcon", "trash")</button>
                                             }
                                         </div>
@@ -137,7 +138,7 @@
                             </li>
                         }
                     </ul>
-                    @foreach (var tool in assignedTools.Where(t => t.CanManageStatus && t.ProjectAgentId.HasValue && Model.ProjectId.HasValue))
+                    @foreach (var tool in assignedTools.Where(t => projectVersions && t.CanManageStatus && t.ProjectAgentId.HasValue && Model.ProjectId.HasValue))
                     {
                         var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
                         <shared-modal id="status-agent-tool-@tool.Id" aria-labelledby="status-agent-tool-title-@tool.Id">
@@ -157,7 +158,7 @@
                             </form>
                         </shared-modal>
                     }
-                    @if (User.IsInRole("Owner"))
+                    @if (canManageCatalogTools)
                     {
                         @foreach (var tool in assignedTools)
                         {
