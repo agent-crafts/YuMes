@@ -115,16 +115,16 @@
                                         <p class="studio-card-role">@(tool.Type == ToolType.Mcp ? "MCP" : "Native") Tool@(string.IsNullOrWhiteSpace(tool.IntegrationName) ? "" : $" · {tool.IntegrationName}")</p>
                                     </div>
                                 </div>
-                                @if (Model.ProjectId.HasValue)
+                                @if (tool.ProjectAgentId.HasValue)
                                 {
-                                    <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
+                                    <span class="studio-pill" data-status="@tool.Status" title="Availability for this agent in the selected project">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span>
                                 }
                                 @if (User.IsInRole("Owner") || tool.CanManageStatus)
                                 {
                                     <div class="studio-card-footer">
                                         @if (User.IsInRole("Owner")) { <span class="studio-model-badge" title="Assigned agents">Agents: @tool.AgentCount</span> }
                                         <div class="studio-card-actions">
-                                            @if (tool.CanManageStatus && Model.ProjectId.HasValue)
+                                            @if (tool.CanManageStatus && tool.ProjectAgentId.HasValue && Model.ProjectId.HasValue)
                                             {
                                                 <button type="button" class="btn @(tool.Status == ToolStatus.Active ? "outline-danger" : "outline-primary")" data-agent-tool-remove-open aria-controls="status-agent-tool-@tool.Id" aria-haspopup="dialog">@(tool.Status == ToolStatus.Active ? "Disable" : "Enable")</button>
                                             }
@@ -137,7 +137,7 @@
                             </li>
                         }
                     </ul>
-                    @foreach (var tool in assignedTools.Where(t => t.CanManageStatus && Model.ProjectId.HasValue))
+                    @foreach (var tool in assignedTools.Where(t => t.CanManageStatus && t.ProjectAgentId.HasValue && Model.ProjectId.HasValue))
                     {
                         var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
                         <shared-modal id="status-agent-tool-@tool.Id" aria-labelledby="status-agent-tool-title-@tool.Id">
@@ -145,7 +145,7 @@
                                 <input type="hidden" name="projectId" value="@Model.ProjectId" />
                                 <input type="hidden" name="operation" value="@operation" />
                                 <partial name="_ModalHeading" model='new ModalModel($"status-agent-tool-title-{tool.Id}", $"{operation} {tool.DisplayName}?", "check")' />
-                                <p>This changes tool availability for all agents in @Model.ProjectName. Existing assignments and permissions are retained.</p>
+                                <p>This changes tool availability only for this agent in @Model.ProjectName. Other agents and projects are unaffected. Existing assignments and permissions are retained.</p>
                                 <div class="studio-field studio-confirmation-field">
                                     <label for="status-agent-tool-name-@tool.Id">Type the tool’s exact name to confirm</label>
                                     <input id="status-agent-tool-name-@tool.Id" name="confirmationName" required maxlength="100" autocomplete="off" spellcheck="false" autofocus />
