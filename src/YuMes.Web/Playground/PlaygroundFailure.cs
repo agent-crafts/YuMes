@@ -11,7 +11,15 @@ internal sealed record PlaygroundFailure(string Error, string Stage, string Refe
         bool isDevelopment,
         ILogger logger)
     {
-        var stage = exception.Data["YuMes.ExecutionStage"] as string ?? "Application";
+        var stage = exception.Data["YuMes.ExecutionStage"] as string switch
+        {
+            "ToolResolution" => "ToolResolution",
+            "ModelSetup" => "ModelSetup",
+            "AgentSetup" => "AgentSetup",
+            "AgentExecution" => "AgentExecution",
+            "ResourceCleanup" => "ResourceCleanup",
+            _ => "Application"
+        };
         var error = exception is AgentExecutionAbortedException
             ? "Agent execution was stopped by an execution policy."
             : stage switch

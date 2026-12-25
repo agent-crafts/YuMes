@@ -1,6 +1,7 @@
 using Mediator;
 using YuMes.Agentic.Tools;
 using YuMes.Application.Agents.Queries;
+using YuMes.Domain.Enums;
 
 namespace YuMes.Application.Tools.Native.AgentManagement;
 
@@ -10,19 +11,20 @@ internal sealed class ListEngineeringAgentsTool(ISender sender) : IFunctionProvi
 
     public FunctionDefinition GetDefinition() => new FunctionDefinition(
         Name: ToolName,
-        Description: "Lists configured YuMes agents with their IDs, names, disciplines, descriptions and availability in the selected project. Does not indicate duty or workload availability.",
+        Description: "Lists only enabled YuMes agents in the selected project with their IDs, names, disciplines, descriptions and status. Does not indicate duty or workload availability.",
         Handler: (Func<CancellationToken, Task<IReadOnlyList<EngineeringTeamMember>>>)ListEngineeringAgentsAsync);
 
     private async Task<IReadOnlyList<EngineeringTeamMember>> ListEngineeringAgentsAsync(CancellationToken token)
     {
         var agents = await sender.Send(new ListAgentsQuery(), token);
 
-        return agents.Select(agent => new EngineeringTeamMember(
-            agent.Id,
-            agent.Name,
-            agent.DisciplineName,
-            agent.Description,
-            agent.Status.ToString())).ToArray();
+        return agents.Where(agent => agent.Status == AgentStatus.Active)
+            .Select(agent => new EngineeringTeamMember(
+                agent.Id,
+                agent.Name,
+                agent.DisciplineName,
+                agent.Description,
+                agent.Status.ToString())).ToArray();
     }
 }
 

@@ -16,6 +16,9 @@ internal sealed class UserRepository : GenericRepository<User>, IUserRepository
 
     public UserRepository(YuMesDbContext context) : base(context) => this.context = context;
 
+    public override Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        context.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
+
     public async Task<bool> SetAccessAsync(Guid ownerId, Guid userId, UserRole role, bool active, CancellationToken cancellationToken = default)
     {
         if (ownerId == userId || !Enum.IsDefined(role) || (role == UserRole.Owner && !active)) return false;

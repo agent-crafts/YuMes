@@ -48,6 +48,29 @@ public class ConversationAuthorizationIntegrationTests(PostgresFixture database)
     }
 
     [PostgresFact]
+    public async Task User_authorization_reads_current_state_even_when_a_stale_entity_is_tracked()
+    {
+        var setup = await SeedAsync();
+        await using var scope = database.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var tracked = await context.Users.SingleAsync(user => user.Id == setup.MemberId);
+        Assert.True(tracked.IsActive);
+
+        await using (var updateScope = database.Services.CreateAsyncScope())
+        {
+            var update = updateScope.ServiceProvider.GetRequiredService<YuMesDbContext>();
+            await update.Users.Where(user => user.Id == setup.MemberId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.IsActive, false));
+        }
+
+        var current = await users.GetByIdAsync(setup.MemberId);
+        Assert.NotNull(current);
+        Assert.False(current.IsActive);
+        Assert.True(tracked.IsActive);
+    }
+
+    [PostgresFact]
     public async Task Another_member_cannot_read_or_list_the_owners_conversation()
     {
         var setup = await SeedAsync();

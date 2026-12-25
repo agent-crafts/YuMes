@@ -222,6 +222,38 @@ public sealed class AuthorizedToolProviderTests
         Assert.Empty(logger.Entries);
     }
 
+    [Theory]
+    [InlineData(ToolType.Native)]
+    [InlineData(ToolType.Mcp)]
+    public async Task Execution_revocation_denies_subsequent_tool_authorization(ToolType type)
+    {
+        var executionAllowed = true;
+        var toolAllowed = true;
+        var catalogChecks = 0;
+        var entry = new AuthorizedTool(Guid.NewGuid(), "test_tool", "Test tool.", type,
+            "https://mcp.example.test", "remote_tool", Guid.NewGuid(), McpAuthenticationType.None);
+        var provider = CreateProvider([entry], [new NativeTool("test_tool")], new RecordingLogger(),
+            (_, _) =>
+            {
+                catalogChecks++;
+                return Task.FromResult(toolAllowed);
+            });
+
+        var tool = Assert.Single(await provider.ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), default,
+            _ => Task.FromResult(executionAllowed)));
+
+        Assert.True(await tool.Authorize!(default));
+
+        executionAllowed = false;
+        Assert.False(await tool.Authorize!(default));
+        Assert.Equal(1, catalogChecks);
+
+        executionAllowed = true;
+        toolAllowed = false;
+        Assert.False(await tool.Authorize!(default));
+        Assert.Equal(2, catalogChecks);
+    }
+
     private static AuthorizedToolProvider CreateProvider(
         IReadOnlyList<AuthorizedTool> authorizedTools,
         IEnumerable<IFunctionProvider> nativeTools,
