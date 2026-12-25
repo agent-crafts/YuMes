@@ -42,7 +42,7 @@ public sealed class SaveAgentDraftHandler(
         {
             (Guid project, Guid version) =>
                 new UpdateProjectAgentDraftCommand(project, agentId, version, instructions, model, temperature, command.ExplicitScope),
-            (Guid project, null) => new AddProjectAgentDraftCommand(project, agentId, instructions, model, temperature),
+            (Guid project, null) => new AddProjectAgentDraftCommand(project, agentId, instructions, model, temperature, command.ExplicitScope),
             (null, Guid version) => new UpdateAgentDraftCommand(agentId, version, instructions, model, temperature),
             _ => new AddAgentDraftCommand(agentId, instructions, model, temperature)
         };
