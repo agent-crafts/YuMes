@@ -6,7 +6,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentVersionScopeQuery(Guid AgentId, bool ProjectVersions = false) : IQuery<AgentDetails?>;
+public sealed record GetAgentVersionScopeQuery(Guid AgentId, Guid? ProjectId = null) : IQuery<AgentDetails?>;
 
 public sealed class GetAgentVersionScopeHandler(
     AgentVersionScopeAccess scopeAccess,
@@ -18,7 +18,7 @@ public sealed class GetAgentVersionScopeHandler(
 {
     public async ValueTask<AgentDetails?> Handle(GetAgentVersionScopeQuery query, CancellationToken token)
     {
-        var scope = await scopeAccess.ResolveAsync(query.ProjectVersions, token);
+        var scope = await scopeAccess.ResolveExplicitAsync(query.ProjectId, token);
 
         if (scope is null)
         {

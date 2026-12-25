@@ -14,7 +14,7 @@ public class ConversationProjectValidationTests
 
         var missing = await world.Create(agent.Id, null);
         var mismatched = await world.Create(agent.Id, Guid.NewGuid());
-        world.CanManageProject = false;
+        world.ProjectAvailable = false;
         var unauthorized = await world.Create(agent.Id, world.ProjectId);
 
         Assert.All(
@@ -38,7 +38,7 @@ public class ConversationProjectValidationTests
 
         var missing = await world.Upgrade(agent.Id, sourceId, null);
         var mismatched = await world.Upgrade(agent.Id, sourceId, Guid.NewGuid());
-        world.CanManageProject = false;
+        world.ProjectAvailable = false;
         var unauthorized = await world.Upgrade(agent.Id, sourceId, world.ProjectId);
 
         Assert.All(
@@ -61,7 +61,7 @@ public class ConversationProjectValidationTests
 
         var missing = await world.RunTurn(agent.Id, conversationId, "question", null);
         var mismatched = await world.RunTurn(agent.Id, conversationId, "question", Guid.NewGuid());
-        world.CanManageProject = false;
+        world.ProjectAvailable = false;
         var unauthorized = await world.RunTurn(agent.Id, conversationId, "question", world.ProjectId);
 
         Assert.All(

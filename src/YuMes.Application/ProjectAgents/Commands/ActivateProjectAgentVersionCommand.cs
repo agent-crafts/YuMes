@@ -25,7 +25,7 @@ public sealed class ActivateProjectAgentVersionHandler(
         => await work.ExecuteAsync(
             async ct =>
             {
-                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
+                if (await access.GetAsync(command.ProjectId, ct) is null)
                 {
                     return AgentSaveResult.NotFound;
                 }

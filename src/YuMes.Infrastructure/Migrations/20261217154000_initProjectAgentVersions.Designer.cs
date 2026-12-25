@@ -646,7 +646,7 @@ namespace YuMes.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("YuMes.Domain.Entities.ProjectTool", b =>
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectAgentTool", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -660,9 +660,9 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<Guid>("ProjectId")
+                    b.Property<Guid>("ProjectAgentId")
                         .HasColumnType("uuid")
-                        .HasColumnName("project_id");
+                        .HasColumnName("project_agent_id");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -682,19 +682,20 @@ namespace YuMes.Infrastructure.Migrations
                         .HasColumnName("updated_by");
 
                     b.HasKey("Id")
-                        .HasName("pk_project_tools");
+                        .HasName("pk_project_agent_tools");
 
                     b.HasIndex("ToolId");
 
-                    b.HasIndex("ProjectId", "ToolId")
+                    b.HasIndex("ProjectAgentId", "ToolId")
                         .IsUnique()
-                        .HasDatabaseName("ux_project_tools_project_tool");
+                        .HasDatabaseName("ux_project_agent_tools_agent_tool");
 
-                    b.ToTable("project_tools", null, t =>
+                    b.ToTable("project_agent_tools", null, t =>
                         {
-                            t.HasCheckConstraint("ck_project_tools_status", "status IN (0,1)");
+                            t.HasCheckConstraint("ck_project_agent_tools_status", "status IN (0,1)");
                         });
                 });
+
 
             modelBuilder.Entity("YuMes.Domain.Entities.Tool", b =>
                 {
@@ -959,11 +960,11 @@ namespace YuMes.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("YuMes.Domain.Entities.ProjectTool", b =>
+            modelBuilder.Entity("YuMes.Domain.Entities.ProjectAgentTool", b =>
                 {
-                    b.HasOne("YuMes.Domain.Entities.Project", null)
+                    b.HasOne("YuMes.Domain.Entities.ProjectAgent", null)
                         .WithMany()
-                        .HasForeignKey("ProjectId")
+                        .HasForeignKey("ProjectAgentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -973,6 +974,7 @@ namespace YuMes.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
+
 
             modelBuilder.Entity("YuMes.Domain.Entities.ToolPermission", b =>
                 {

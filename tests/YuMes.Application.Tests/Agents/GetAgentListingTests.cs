@@ -9,12 +9,14 @@ namespace YuMes.Application.Tests.Agents;
 
 public class GetAgentListingTests
 {
-    [Fact]
-    public async Task Owner_without_project_receives_catalog_listing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Owner_receives_catalog_listing_when_requested(bool hasSelectedProject)
     {
         var owner = User.CreateOwner("owner", "owner@example.com");
         var project = Project.Create("Project");
-        var context = new ListingContext(owner.Id, null);
+        var context = new ListingContext(owner.Id, hasSelectedProject ? project.Id : null);
         var catalogAgents = new AgentSummary[] { Summary() };
         var handler = CreateHandler(
             context,
@@ -24,7 +26,7 @@ public class GetAgentListingTests
             catalogAgents,
             []);
 
-        var result = await handler.Handle(new GetAgentListingQuery(), CancellationToken.None);
+        var result = await handler.Handle(new GetAgentListingQuery(CatalogOnly: hasSelectedProject), CancellationToken.None);
 
         Assert.Null(result.Project);
         Assert.Equal(catalogAgents, result.CatalogAgents);

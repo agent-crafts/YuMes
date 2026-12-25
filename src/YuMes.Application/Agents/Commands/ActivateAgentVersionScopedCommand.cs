@@ -9,10 +9,9 @@ public sealed record ActivateAgentVersionScopedCommand(
     Guid AgentId,
     Guid VersionId,
     string? ConfirmationName,
-    bool ProjectVersions,
-    Guid? ExpectedProjectId) : ICommand<ActivateAgentVersionResult>;
+    Guid? ProjectId) : ICommand<ActivateAgentVersionResult>;
 
-public sealed record ActivateAgentVersionResult(AgentSaveResult Status, bool ProjectChanged = false);
+public sealed record ActivateAgentVersionResult(AgentSaveResult Status);
 
 public sealed class ActivateAgentVersionScopedHandler(
     ISender sender,
@@ -23,16 +22,11 @@ public sealed class ActivateAgentVersionScopedHandler(
         ActivateAgentVersionScopedCommand command,
         CancellationToken token)
     {
-        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token);
+        var scope = await scopeAccess.ResolveExplicitAsync(command.ProjectId, token);
 
         if (scope is null)
         {
             return new(AgentSaveResult.NotFound);
-        }
-
-        if (!scope.MatchesExpectedProject(command.ExpectedProjectId))
-        {
-            return new(AgentSaveResult.Conflict, ProjectChanged: true);
         }
 
         if (scope.Project is not { } project)

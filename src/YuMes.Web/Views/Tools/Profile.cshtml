@@ -9,8 +9,6 @@
     var toolIcon = "tools";
     ViewData["Title"] = tool.DisplayName;
     ViewData["ShowToolsBreadcrumb"] = true;
-    var disabled = tool.Status == YuMes.Domain.Enums.ToolStatus.Disabled;
-    var statusAction = disabled ? "Enable" : "Disable";
     var tabs = owner ? new[] { "Overview", "Manage Agents", "Manage Permissions", "Schema", "About" } : new[] { "Overview", "Manage Agents", "Schema", "About" };
     var selected = tabs.FirstOrDefault(tab => string.Equals(tab.Replace(' ', '-'), Context.Request.Query["tab"].ToString(), StringComparison.OrdinalIgnoreCase)) ?? "Overview";
 }
@@ -24,7 +22,7 @@
         <profile-header>
             <div class="studio-profile-identity">
                 <span class="studio-icon" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", toolIcon)</span>
-                <div><h1 id="tool-heading">@tool.DisplayName</h1><div class="studio-profile-labels"><span>@tool.Type Tool</span>@if (Model.IntegrationId.HasValue && Model.IntegrationName is not null) { <a class="tool-integration-link" asp-controller="McpServers" asp-action="Profile" asp-route-id="@Model.IntegrationId" asp-route-projectId="@project?.Id">@Model.IntegrationName</a> }@if (project is not null) { <span class="studio-pill" data-status="@tool.Status">@(tool.Status == ToolStatus.Active ? "Enabled" : "Disabled")</span> }</div></div>
+                <div><h1 id="tool-heading">@tool.DisplayName</h1><div class="studio-profile-labels"><span>@tool.Type Tool</span>@if (Model.IntegrationId.HasValue && Model.IntegrationName is not null) { <a class="tool-integration-link" asp-controller="McpServers" asp-action="Profile" asp-route-id="@Model.IntegrationId" asp-route-projectId="@project?.Id">@Model.IntegrationName</a> }</div></div>
             </div>
             @if (owner)
             {
@@ -38,7 +36,6 @@
     {
     <partial name="~/Views/Tools/Forms/_ToolEditDialog.cshtml" model="Model" />
     }
-    @if (disabled) { <p class="studio-notice studio-warning">@(project is null ? "Select a project to use this tool." : "This tool is disabled in the selected project.")</p> }
 
     <profile-layout data-profile-tabs>
         @await Html.PartialAsync("_ProfileNavigation", new ProfileNavigationModel("Tool profile sections", tabs.Select(tab => new ProfileNavigationItem(tab == "Manage Agents" ? "Agents" : tab == "Manage Permissions" ? "Permissions" : tab, tab switch { "Overview" => "overview", "Manage Agents" => "agents", "Manage Permissions" => "shield-check", "About" => "directory", _ => "tools" }, Url.Action("Profile", new { id = tool.Id, projectId = project?.Id, tab = tab.ToLowerInvariant().Replace(' ', '-') })!, selected == tab)).ToArray()))
@@ -59,15 +56,7 @@
                     <div class="mcp-management-grid">
                     <section class="panel studio-profile-panel">
                         <h2>Tool availability</h2>
-                        <p>@(Model.CanManageStatus
-                            ? (disabled ? "This tool is disabled for the selected project. Enable it to make it available to authorized agents and users." : "This tool is enabled for the selected project. Disable it to prevent execution while retaining assignments and permissions.")
-                            : (project is null ? "Select a project to change tool availability." : "Enable the integration for this project to change tool availability."))</p>
-                        @if (Model.CanManageStatus)
-                        {
-                            <div class="mcp-management-actions">
-                                <button type="button" class="btn @(disabled ? "outline-primary" : "outline-danger")" data-tool-manage-open aria-haspopup="dialog" aria-controls="tool-manage-@statusAction">@statusAction Tool</button>
-                            </div>
-                        }
+                        <p>Tool availability is managed independently for each agent in a project. Open an assigned agent's Tools tab to enable or disable this tool.</p>
                     </section>
                     @if (owner)
                     {
@@ -114,10 +103,6 @@
                                             <div class="mcp-card-badges">
                                                 <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
                                                 <span class="studio-model-badge">@(agent.ActiveVersionNumber is int version ? $"Version: {version}" : "Version: None")</span>
-                                                @if (Model.ProjectAgentToolCounts is not null && Model.ProjectAgentToolCounts.TryGetValue(agent.Id, out var count))
-                                                {
-                                                    <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">Tools: @count</span>
-                                                }
                                             </div>
                                         </div>
                                     </li>
@@ -175,9 +160,9 @@
                     </dl>
                 </section>
             </div>
-            @foreach (var operation in new[] { statusAction, "Delete" }.Where(action => action == "Delete" ? owner : Model.CanManageStatus))
+            @if (owner)
             {
-                <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model="(Model, operation)" />
+                <partial name="~/Views/Tools/Forms/_ToolManageDialog.cshtml" model='(Model, "Delete")' />
             }
         </div>
     </profile-layout>

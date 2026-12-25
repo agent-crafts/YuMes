@@ -267,23 +267,6 @@ public sealed class McpServersController(
         return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
     }
 
-    [HttpPost("{id:guid}/tool-status"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToolStatus(Guid id, Guid toolId, ToolManagementAction? operation,
-        string confirmationName, CancellationToken token, Guid? projectId = null)
-    {
-        if (!ModelState.IsValid || operation is null) return BadRequest();
-        var result = await sender.Send(new ManageScopedToolCommand(toolId, operation.Value, confirmationName,
-            projectId, User.IsInRole("Owner"), id), token);
-        if (result == ToolManagementResult.NotFound) return NotFound();
-        if (result == ToolManagementResult.Invalid) return BadRequest();
-        if (result == ToolManagementResult.Conflict) return Conflict("Tool changed concurrently. Reload and retry.");
-
-        SetToolNotice(result == ToolManagementResult.Saved, result == ToolManagementResult.Saved
-            ? (operation == ToolManagementAction.Enable ? "Tool enabled." : "Tool disabled.")
-            : "The name must match the tool’s current display name exactly.");
-        return RedirectToAction(nameof(Profile), new { id, projectId, tab = "tools" });
-    }
-
     [HttpPost("{id:guid}/project-status"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ProjectStatus(Guid id, Guid projectId, bool enabled, string confirmationName, CancellationToken token)
     {
@@ -341,11 +324,10 @@ public sealed class McpServersController(
             ViewData["SelectedProjectId"] = profile.Project.Id;
             ViewData["ToolProject"] = profile.Project;
         }
-        if (profile.ProjectToolStatuses is not null)
+        if (profile.RemoteTools is not null && profile.ToolDetails is not null)
         {
             ViewData["RemoteTools"] = profile.RemoteTools;
             ViewData["ToolDetails"] = profile.ToolDetails;
-            ViewData["ProjectToolStatuses"] = profile.ProjectToolStatuses;
         }
     }
 

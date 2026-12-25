@@ -11,7 +11,7 @@ public sealed class YuMesDbContext(
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Tool> Tools => Set<Tool>();
-    public DbSet<ProjectTool> ProjectTools => Set<ProjectTool>();
+    public DbSet<ProjectAgentTool> ProjectAgentTools => Set<ProjectAgentTool>();
     public DbSet<ProjectAgent> ProjectAgents => Set<ProjectAgent>();
     public DbSet<ProjectAgentVersion> ProjectAgentVersions => Set<ProjectAgentVersion>();
     public DbSet<McpServer> McpServers => Set<McpServer>();
@@ -74,8 +74,8 @@ public sealed class YuMesDbContext(
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new AgentConfiguration());
         modelBuilder.ApplyConfiguration(new ToolConfiguration());
-        modelBuilder.ApplyConfiguration(new ProjectToolConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectAgentConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectAgentToolConfiguration());
         modelBuilder.ApplyConfiguration(new ProjectAgentVersionConfiguration());
         modelBuilder.ApplyConfiguration(new McpServerConfiguration());
         modelBuilder.ApplyConfiguration(new McpToolConfiguration());

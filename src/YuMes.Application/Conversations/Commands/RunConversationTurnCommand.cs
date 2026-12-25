@@ -3,7 +3,6 @@ using YuMes.Agentic.Core;
 using YuMes.Application.Agents.Playground;
 using YuMes.Application.Conversations.Enums;
 using YuMes.Application.Conversations.Helpers;
-using YuMes.Application.Projects.Helpers;
 using YuMes.Application.Tools;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -18,7 +17,7 @@ public sealed record RunConversationTurnCommand(
     Guid AgentId,
     Guid ConversationId,
     string? Prompt,
-    Guid? ExpectedProjectId)
+    Guid? ExpectedProjectId, bool ExplicitScope = false)
     : ICommand<RunConversationTurnResult>;
 
 public sealed record RunConversationTurnResult(
@@ -35,8 +34,7 @@ public sealed class RunConversationTurnHandler(
     AuthorizedToolProvider toolProvider,
     IAgentRunner runtime,
     IUnitOfWork work,
-    IApplicationContext context,
-    ProjectManagementAccess projectAccess)
+    IApplicationContext context)
     : ICommandHandler<RunConversationTurnCommand, RunConversationTurnResult>
 {
     /// <summary>Deadline the web layer enforces on one execution (model and tools).</summary>
@@ -49,8 +47,8 @@ public sealed class RunConversationTurnHandler(
         RunConversationTurnCommand command,
         CancellationToken token)
     {
-        if (command.ExpectedProjectId is not Guid expectedProjectId ||
-            !await projectAccess.CanManageCurrentProjectAsync(expectedProjectId, token))
+        if (!await ConversationAccess.ValidateProjectAsync(
+                command.ExpectedProjectId, command.ExplicitScope, context, users, projects, token))
         {
             return new RunConversationTurnResult(ConversationStatus.ProjectChanged);
         }
@@ -68,7 +66,7 @@ public sealed class RunConversationTurnHandler(
             context,
             projectAgents,
             conversations,
-            token);
+            token, command.ExpectedProjectId);
 
         if (authorized is null)
         {
@@ -115,7 +113,7 @@ public sealed class RunConversationTurnHandler(
             context,
             projectAgents,
             conversations,
-            token);
+            token, command.ExpectedProjectId);
 
         // The conversation must belong to this project's assignment of the requested agent, and runs on its pinned
         // version even when a newer one has been published since.
@@ -125,7 +123,7 @@ public sealed class RunConversationTurnHandler(
             : scope.Assignment.Versions.SingleOrDefault(v => v.Id == conversation.ProjectAgentVersionId);
         var agent = await agents.GetByIdAsync(command.AgentId, token);
 
-        if (conversation is null || version is null || agent is null)
+        if (authorized?.Scope.UserId != scope.UserId || conversation is null || version is null || agent is null)
         {
             return new RunConversationTurnResult(ConversationStatus.NotFound);
         }
@@ -137,7 +135,7 @@ public sealed class RunConversationTurnHandler(
 
         var executionContext = await PlaygroundContextBuilder.BuildAsync(
             scope.UserId,
-            context.ProjectId!.Value,
+            scope.Assignment.ProjectId,
             users,
             projects,
             token);
@@ -147,7 +145,9 @@ public sealed class RunConversationTurnHandler(
             return new RunConversationTurnResult(ConversationStatus.Unavailable);
         }
 
-        var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token);
+        var tools = await toolProvider.ResolveAsync(agent.Id, scope.UserId, token,
+            async ct => context.UserId == scope.UserId && await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct, command.ExpectedProjectId) is not null,
+            scope.Assignment.ProjectId);
 
         // Only the newest messages are read, after the claim, so every committed turn is visible.
         var recent = await conversations.GetMessagesAsync(
@@ -156,6 +156,13 @@ public sealed class RunConversationTurnHandler(
             beforeSequence: null,
             ConversationHistory.ExecutionWindow,
             token);
+
+        if (context.UserId != scope.UserId ||
+            await ConversationAccess.AuthorizeAsync(
+                command.AgentId, context, projectAgents, token, command.ExpectedProjectId) is null)
+        {
+            return new RunConversationTurnResult(ConversationStatus.NotFound);
+        }
 
         // Runtime failures and cancellation propagate: nothing has been stored yet, so history stays consistent.
         var response = await runtime.RunAsync(
@@ -206,7 +213,9 @@ public sealed class RunConversationTurnHandler(
             async ct =>
             {
                 // Access may have been revoked while the model was running.
-                if (await ConversationAccess.AuthorizeAsync(command.AgentId, context, projectAgents, ct) is null)
+                if (context.UserId != ownerUserId ||
+                    await ConversationAccess.AuthorizeAsync(
+                        command.AgentId, context, projectAgents, ct, command.ExpectedProjectId) is null)
                 {
                     return ConversationStatus.NotFound;
                 }

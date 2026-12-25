@@ -11,10 +11,9 @@ public sealed record SaveAgentDraftCommand(
     string Instructions,
     string Model,
     decimal Temperature,
-    bool ProjectVersions,
-    Guid? ExpectedProjectId) : ICommand<SaveAgentDraftResult>;
+    Guid? ProjectId) : ICommand<SaveAgentDraftResult>;
 
-public sealed record SaveAgentDraftResult(AgentSaveResult Status, bool ProjectChanged = false);
+public sealed record SaveAgentDraftResult(AgentSaveResult Status);
 
 public sealed class SaveAgentDraftHandler(
     ISender sender,
@@ -23,20 +22,15 @@ public sealed class SaveAgentDraftHandler(
 {
     public async ValueTask<SaveAgentDraftResult> Handle(SaveAgentDraftCommand command, CancellationToken token)
     {
-        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token);
+        var scope = await scopeAccess.ResolveExplicitAsync(command.ProjectId, token);
 
         if (scope is null)
         {
             return new(AgentSaveResult.NotFound);
         }
 
-        if (!scope.MatchesExpectedProject(command.ExpectedProjectId))
-        {
-            return new(AgentSaveResult.Conflict, ProjectChanged: true);
-        }
-
         var projectId = scope.Project?.Id;
-        var (agentId, versionId, instructions, model, temperature, _, _) = command;
+        var (agentId, versionId, instructions, model, temperature, _) = command;
         ICommand<AgentSaveResult> save = (projectId, versionId) switch
         {
             (Guid project, Guid version) =>

@@ -10,16 +10,37 @@ internal sealed record AuthorizedConversation(ConversationScope Scope, Conversat
 
 internal static class ConversationAccess
 {
-    // The caller identity and project always come from the application context, never from the request.
+    internal static async Task<bool> ValidateProjectAsync(
+        Guid? projectId,
+        bool explicitScope,
+        IApplicationContext context,
+        IUserRepository users,
+        IProjectRepository projects,
+        CancellationToken token)
+    {
+        if (projectId is not Guid id || id == Guid.Empty ||
+            (!explicitScope && context.ProjectId != id) ||
+            context.UserId is not Guid userId)
+        {
+            return false;
+        }
+
+        var user = await users.GetByIdAsync(userId, token);
+        var project = await projects.GetByIdAsync(id, token);
+
+        return user is { IsActive: true } && project is { IsActive: true };
+    }
+
+    // The caller identity comes from the application context; explicit project scope is authorized against current membership.
     // Access is re-evaluated from current state on every call, so revoked membership, a deactivated user or a
     // disabled agent takes effect immediately. Returns null for every kind of denial.
     internal static async Task<ConversationScope?> AuthorizeAsync(
         Guid agentId,
         IApplicationContext context,
         IProjectAgentRepository projectAgents,
-        CancellationToken token)
+        CancellationToken token, Guid? explicitProjectId = null)
     {
-        if (agentId == Guid.Empty || context.UserId is not Guid userId || context.ProjectId is not Guid projectId)
+        if (agentId == Guid.Empty || context.UserId is not Guid userId || (explicitProjectId ?? context.ProjectId) is not Guid projectId)
         {
             return null;
         }
@@ -42,9 +63,9 @@ internal static class ConversationAccess
         IApplicationContext context,
         IProjectAgentRepository projectAgents,
         IConversationRepository conversations,
-        CancellationToken token)
+        CancellationToken token, Guid? explicitProjectId = null)
     {
-        var scope = await AuthorizeAsync(agentId, context, projectAgents, token);
+        var scope = await AuthorizeAsync(agentId, context, projectAgents, token, explicitProjectId);
 
         if (scope is null)
         {

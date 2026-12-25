@@ -47,9 +47,9 @@
                     <button type="button" class="btn" data-playground-upgrade>Start new conversation on the latest version</button>
                 </p>
             }
-            <form asp-action="RunPlayground" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer"
+            <form asp-route="RunProjectAgentPlayground" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" method="post" id="playground-form" class="playground-composer"
                   data-persistent="@(isDraftPreview ? "false" : "true")"
-                  data-conversations-url="@Url.Action("ListPlaygroundConversations", new { id = Model.Id })">
+                  data-conversations-url="@Url.RouteUrl("ListProjectAgentConversations", new { id = Model.Id, routeProjectId = Model.ProjectId })">
                 <input type="hidden" name="projectId" value="@Model.ProjectId" />
                 @if (isDraftPreview) { <input type="hidden" name="selectedVersionId" value="@version!.Id" /> }
                 <textarea id="playground-prompt" name="prompt" rows="1" maxlength="12000" required aria-label="Message" placeholder="Message @Model.Name..."></textarea>

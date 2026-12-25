@@ -11,7 +11,9 @@ namespace YuMes.Application.McpServers;
 internal sealed class StoredMcpCredentialProvider(
     IProjectMcpServerRepository servers,
     YuMes.Domain.Services.IApplicationContext application,
-    ISecretProtector protector) : IMcpCredentialProvider
+    ISecretProtector protector,
+    IUserRepository? users = null,
+    IProjectRepository? projects = null) : IMcpCredentialProvider
 {
     private const string UnavailableCredential = "MCP credential is unavailable or unauthorized.";
 
@@ -19,10 +21,23 @@ internal sealed class StoredMcpCredentialProvider(
         McpConnectionOptions connection,
         CancellationToken cancellationToken = default)
     {
-        if (!Guid.TryParse(connection.CredentialReference, out var serverId))
+        var parts = connection.CredentialReference?.Split(':');
+        if (parts is null || parts.Length is < 1 or > 2 || !Guid.TryParse(parts[^1], out var serverId))
             throw new UnauthorizedAccessException("Invalid MCP credential reference.");
 
-        if (application.ProjectId is not Guid projectId)
+        Guid projectId;
+        if (parts.Length == 2)
+        {
+            if (!Guid.TryParse(parts[0], out projectId) || projectId == Guid.Empty || application.UserId is not Guid userId || users is null || projects is null)
+                throw new UnauthorizedAccessException(UnavailableCredential);
+            var user = await users.GetByIdAsync(userId, cancellationToken);
+            if (user is null || !user.IsActive ||
+                (user.Role != UserRole.Owner && !await projects.IsAssignedAsync(projectId, userId, cancellationToken)))
+                throw new UnauthorizedAccessException(UnavailableCredential);
+        }
+        else if (application.ProjectId is Guid selectedProjectId)
+            projectId = selectedProjectId;
+        else
             throw new UnauthorizedAccessException(UnavailableCredential);
         return await ReadAsync(servers, protector, projectId, serverId, connection.Endpoint, cancellationToken);
     }

@@ -12,7 +12,7 @@ using YuMes.Application.Conversations.Queries;
 using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
-using YuMes.Application.ProjectTools.Commands;
+using YuMes.Application.ProjectAgentTools.Commands;
 using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
@@ -35,49 +35,41 @@ public sealed class AgentsController(
     private async Task<Project?> GetScopeAsync(CancellationToken token) =>
         await sender.Send(new GetManageableProjectQuery(null), token);
 
-    private bool RequiresProjectVersions(bool projectVersions) => !IsOwner || projectVersions;
 
-    private bool IsProjectProfile => RequiresProjectVersions(
-        bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions);
-
-    private async Task<Project?> GetVersionProjectAsync(bool projectVersions, CancellationToken token)
-    {
-        return RequiresProjectVersions(projectVersions) ? await GetScopeAsync(token) : null;
-    }
 
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token)
     {
-        var listing = await sender.Send(new GetAgentListingQuery(), token);
+        var listing = await sender.Send(new GetAgentListingQuery(CatalogOnly: IsOwner), token);
 
         if (listing.CatalogAgents is null)
         {
             return NotFound();
         }
 
-        ViewData["AgentProject"] = listing.Project;
-
-        if (listing.ProjectAgentToolCounts is { } toolCounts)
+        if (listing.Project is { } project)
         {
-            ViewData["ProjectAgentToolCounts"] = toolCounts;
+            return RedirectToAction("Profile", "Projects", new { id = project.Id, tab = "agents" });
         }
 
         return View(listing.CatalogAgents);
     }
 
+    [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpGet("{id:guid}")]
     public Task<IActionResult> Profile(Guid id, CancellationToken token) =>
-        ShowAgentProfileAsync(
-            id,
-            bool.TryParse(Request.Query["projectVersions"], out var projectVersions) && projectVersions,
-            token);
+        ShowAgentProfileAsync(id, token);
+
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}")]
+    public Task<IActionResult> ProjectProfile(Guid projectId, Guid id, CancellationToken token) =>
+        ShowAgentProfileAsync(id, token, projectId);
 
     private async Task<IActionResult> ShowAgentProfileAsync(
         Guid id,
-        bool projectVersions,
-        CancellationToken token)
+        CancellationToken token,
+        Guid? projectId = null)
     {
-        var profile = await sender.Send(new GetAgentProfileQuery(id, projectVersions), token);
+        var profile = await sender.Send(new GetAgentProfileQuery(id, projectId), token);
 
         if (profile is null)
         {
@@ -95,9 +87,14 @@ public sealed class AgentsController(
         return View("Profile", profile.Agent);
     }
 
-    [HttpPost("{id:guid}/tools/{toolId:guid}/status")]
-    public async Task<IActionResult> SetToolStatus(Guid id, Guid toolId, [FromForm] Guid projectId,
-        [FromForm] ToolManagementAction operation, [FromForm] string? confirmationName, CancellationToken token)
+    [HttpPost("/projects/{projectId:guid}/agents/{id:guid}/tools/{toolId:guid}/status")]
+    public async Task<IActionResult> SetToolStatus(
+        Guid id,
+        Guid toolId,
+        [FromRoute] Guid projectId,
+        [FromForm] ToolManagementAction operation,
+        [FromForm] string? confirmationName,
+        CancellationToken token)
     {
         if (!ModelState.IsValid || operation is not (ToolManagementAction.Enable or ToolManagementAction.Disable))
         {
@@ -105,11 +102,12 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(
-            new SetProjectToolStatusCommand(projectId, toolId, operation, confirmationName, AgentId: id), token);
+            new SetProjectAgentToolStatusCommand(projectId, id, toolId, operation, confirmationName),
+            token);
 
         if (result == ToolManagementResult.ProjectChanged)
         {
-            return Conflict("Select the original project and retry.");
+            return NotFound();
         }
 
         if (result == ToolManagementResult.AgentToolNotFound)
@@ -125,17 +123,22 @@ public sealed class AgentsController(
         TempData["AgentNoticeError"] = result != ToolManagementResult.Saved;
         TempData["AgentNotice"] = result switch
         {
-            ToolManagementResult.Saved => operation == ToolManagementAction.Enable ? "Tool enabled for this project." : "Tool disabled for this project.",
+            ToolManagementResult.Saved => operation == ToolManagementAction.Enable ? "Tool enabled for this agent in the selected project." : "Tool disabled for this agent in the selected project.",
             ToolManagementResult.ConfirmationMismatch => "The name must match the tool’s current display name exactly.",
             _ => "Tool availability could not be updated. Check the integration and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(ProjectProfile), new { id, projectId, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
     [HttpPost("{id:guid}/tools/assign")]
     public async Task<IActionResult> AssignTools(Guid id, [FromForm] Guid[] toolIds, CancellationToken token)
     {
+
+        if (!IsOwner)
+        {
+            return BadRequest("This action is not available in the current agent profile scope.");
+        }
         if (!ModelState.IsValid)
         {
             return BadRequest();
@@ -155,7 +158,7 @@ public sealed class AgentsController(
             SetToolPermissionsResult.Invalid => "Select valid registered tools.",
             _ => "Assignments changed concurrently. Reload and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -166,6 +169,11 @@ public sealed class AgentsController(
         [FromForm] string? confirmationName,
         CancellationToken token)
     {
+
+        if (!IsOwner)
+        {
+            return BadRequest("This action is not available in the current agent profile scope.");
+        }
         if (!ModelState.IsValid)
         {
             return BadRequest();
@@ -185,25 +193,25 @@ public sealed class AgentsController(
             SetToolPermissionsResult.Invalid => "The name must match the tool’s current display name exactly.",
             _ => "Assignments changed concurrently. Reload and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(Profile), new { id, tab = "tools" });
     }
 
-    [HttpGet("{id:guid}/playground")]
-    public async Task<IActionResult> Playground(Guid id, CancellationToken token)
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/playground")]
+    public async Task<IActionResult> Playground(Guid id, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var selection = await sender.Send(new GetAgentPlaygroundQuery(id), token);
+        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, ProjectId: projectId), token);
 
         return selection.Agent is null ? NotFound() : PartialView("_AgentPlayground", selection.Agent);
     }
 
-    [HttpGet("{id:guid}/versions/{versionId:guid}/playground")]
-    public async Task<IActionResult> TestDraft(Guid id, Guid versionId, CancellationToken token)
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/{versionId:guid}/playground")]
+    public async Task<IActionResult> TestDraft(Guid id, Guid versionId, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, versionId), token);
+        var selection = await sender.Send(new GetAgentPlaygroundQuery(id, versionId, projectId), token);
         if (selection.Status != AgentSelectionStatus.Found)
         {
             return SelectionFailure(selection.Status);
@@ -213,11 +221,11 @@ public sealed class AgentsController(
         return PartialView("_AgentPlayground", selection.Agent);
     }
 
-    [HttpPost("{id:guid}/playground")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground", Name = "RunProjectAgentPlayground")]
     public async Task<IActionResult> RunPlayground([FromRoute] Guid id, [FromForm] string? prompt,
         [FromForm] List<AgentConversationTurn> history, [FromForm] Guid? conversationVersion, [FromForm] Guid? projectId,
         [FromForm] Guid? selectedVersionId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -232,7 +240,7 @@ public sealed class AgentsController(
         try
         {
             var result = await sender.Send(
-                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, projectId),
+                new RunAgentPlaygroundCommand(id, prompt, history, conversationVersion, selectedVersionId, routeProjectId, true),
                 timeout.Token);
 
             return result.Status switch
@@ -265,11 +273,11 @@ public sealed class AgentsController(
         }
     }
 
-    [HttpGet("{id:guid}/playground/conversations")]
-    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token)
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations", Name = "ListProjectAgentConversations")]
+    public async Task<IActionResult> ListPlaygroundConversations(Guid id, CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
-        var result = await sender.Send(new ListConversationsQuery(id, 0, ListConversationsQuery.MaxPageSize), token);
+        var result = await sender.Send(new ListConversationsQuery(id, 0, ListConversationsQuery.MaxPageSize, routeProjectId), token);
 
         return result.Status == ConversationStatus.Succeeded
             ? Json(result.Items.Select(item => new
@@ -285,15 +293,15 @@ public sealed class AgentsController(
             : NotFound(new { error = "Conversations are not available." });
     }
 
-    [HttpPost("{id:guid}/playground/conversations")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations")]
     public async Task<IActionResult> StartPlaygroundConversation(
         Guid id,
         [FromForm] Guid? projectId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var result = await sender.Send(new CreateConversationCommand(id, projectId), token);
+        var result = await sender.Send(new CreateConversationCommand(id, routeProjectId, true), token);
 
         return result.Status switch
         {
@@ -309,16 +317,16 @@ public sealed class AgentsController(
     }
 
     // Upgrading never edits the source conversation: it starts a new one on the latest active version.
-    [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}/upgrade")]
     public async Task<IActionResult> UpgradePlaygroundConversation(
         Guid id,
         Guid conversationId,
         [FromForm] Guid? projectId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
-        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, projectId), token);
+        var result = await sender.Send(new UpgradeConversationCommand(id, conversationId, routeProjectId, true), token);
 
         return result.Status switch
         {
@@ -336,12 +344,12 @@ public sealed class AgentsController(
         };
     }
 
-    [HttpGet("{id:guid}/playground/conversations/{conversationId:guid}")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}")]
     public async Task<IActionResult> GetPlaygroundConversation(
         Guid id,
         Guid conversationId,
         [FromQuery] int? before,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -350,7 +358,7 @@ public sealed class AgentsController(
             return BadRequest(new { error = "The 'before' cursor must be a positive message sequence." });
         }
 
-        var result = await sender.Send(new GetConversationQuery(id, conversationId, before), token);
+        var result = await sender.Send(new GetConversationQuery(id, conversationId, before, routeProjectId), token);
 
         if (result.Conversation is null)
         {
@@ -382,13 +390,13 @@ public sealed class AgentsController(
         });
     }
 
-    [HttpPost("{id:guid}/playground/conversations/{conversationId:guid}/turns")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/playground/conversations/{conversationId:guid}/turns")]
     public async Task<IActionResult> RunPlaygroundConversationTurn(
         Guid id,
         Guid conversationId,
         [FromForm] string? prompt,
         [FromForm] Guid? projectId,
-        CancellationToken token)
+        CancellationToken token, [FromRoute] Guid routeProjectId)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -403,7 +411,7 @@ public sealed class AgentsController(
         try
         {
             var result = await sender.Send(
-                new RunConversationTurnCommand(id, conversationId, prompt, projectId),
+                new RunConversationTurnCommand(id, conversationId, prompt, routeProjectId, true),
                 timeout.Token);
 
             return result.Status switch
@@ -489,22 +497,24 @@ public sealed class AgentsController(
         return await ProfileResultAsync(result, form, "Agent updated.", token, id);
     }
 
-    [HttpGet("{id:guid}/disable")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/disable")]
     public Task<IActionResult> Disable(
         Guid id,
-        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Disable, token);
+        Guid projectId,
+        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Disable, token, explicitProjectId: projectId);
 
-    [HttpGet("{id:guid}/enable")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/enable")]
     public Task<IActionResult> Enable(
         Guid id,
-        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Enable, token);
+        Guid projectId,
+        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Enable, token, explicitProjectId: projectId);
 
-    [HttpPost("{id:guid}/status")]
+    [HttpPost("/projects/{projectId:guid}/agents/{id:guid}/status")]
     public async Task<IActionResult> SetStatus(
         [FromRoute] Guid id,
         [FromForm] AgentStatus? status,
         [FromForm] string? confirmationName,
-        [FromForm] Guid? projectId,
+        [FromRoute] Guid projectId,
         CancellationToken token)
     {
         if (!ModelState.IsValid || status is null || !Enum.IsDefined(status.Value))
@@ -512,18 +522,11 @@ public sealed class AgentsController(
             return BadRequest();
         }
 
-        var project = await GetScopeAsync(token);
-
-        if (project is null || project.Id != projectId)
-        {
-            return Conflict("Select the original project and retry.");
-        }
-
-        var result = await sender.Send(new SetProjectAgentStatusCommand(project.Id, id, status.Value, confirmationName, IsOwner), token);
+        var result = await sender.Send(new SetProjectAgentStatusCommand(projectId, id, status.Value, confirmationName, IsOwner), token);
 
         if (result == AgentSaveResult.ConfirmationMismatch)
         {
-            return await ShowConfirmationAsync(id, status.Value == AgentStatus.Active ? AgentConfirmationAction.Enable : AgentConfirmationAction.Disable, token, true);
+            return await ShowConfirmationAsync(id, status.Value == AgentStatus.Active ? AgentConfirmationAction.Enable : AgentConfirmationAction.Disable, token, true, explicitProjectId: projectId);
         }
 
         if (result != AgentSaveResult.Saved)
@@ -532,39 +535,45 @@ public sealed class AgentsController(
         }
 
         TempData["AgentNotice"] = "Agent availability updated for this project.";
-        return RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(ProjectProfile), new { id, projectId });
     }
 
-    [HttpGet("{id:guid}/versions/panel")]
+    [HttpGet("{id:guid}/versions/panel", Name = "CatalogAgentVersionsPanel")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions/panel", Name = "ProjectAgentVersionsPanel")]
     public async Task<IActionResult> VersionsPanel(
         Guid id,
         CancellationToken token,
-        bool projectVersions = false)
+        [FromRoute] Guid? projectId = null)
     {
         Response.Headers.CacheControl = "no-store";
-        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions), token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectId), token);
 
         return agent is null ? NotFound() : PartialView("_AgentVersions", agent);
     }
 
     [HttpGet("{id:guid}/versions")]
-    public async Task<IActionResult> Versions(Guid id, CancellationToken token, bool projectVersions = false)
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/versions")]
+    public async Task<IActionResult> Versions(Guid id, CancellationToken token, [FromRoute] Guid? projectId = null)
     {
-        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectVersions), token);
+        var agent = await sender.Send(new GetAgentVersionScopeQuery(id, projectId), token);
 
         return agent is null
             ? NotFound()
-            : RedirectToAction(nameof(Profile), new { id, tab = "versions", projectVersions = agent.ProjectId.HasValue });
+            : agent.ProjectId.HasValue
+                ? RedirectToAction(nameof(ProjectProfile), new { id, projectId, tab = "versions" })
+                : RedirectToAction(nameof(Profile), new { id, tab = "versions" });
     }
 
     [HttpGet("{id:guid}/versions/new", Name = "AgentDraftNew")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/new", Name = "ProjectAgentDraftNew")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/edit", Name = "ProjectAgentDraftEdit")]
     [HttpGet("{id:guid}/versions/{versionId:guid}/edit", Name = "AgentDraftEdit")]
     public async Task<IActionResult> Draft(
         [FromRoute] Guid id,
         [FromRoute] Guid? versionId,
         [FromQuery] Guid? sourceVersionId,
         CancellationToken token,
-        [FromQuery] bool projectVersions = false)
+        [FromRoute] Guid? routeProjectId = null)
     {
         if (!ModelState.IsValid)
         {
@@ -575,7 +584,7 @@ public sealed class AgentsController(
             id,
             versionId,
             sourceVersionId,
-            ProjectVersions: RequiresProjectVersions(projectVersions));
+            ProjectId: routeProjectId);
         var result = await sender.Send(query, token);
 
         if (result.Status != AgentSelectionStatus.Found)
@@ -605,37 +614,21 @@ public sealed class AgentsController(
     }
 
     [HttpPost("{id:guid}/versions/new")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/new")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/edit")]
     [HttpPost("{id:guid}/versions/{versionId:guid}/edit")]
     public async Task<IActionResult> Draft(
         [FromRoute] Guid id,
         [FromRoute] Guid? versionId,
         [FromForm] DraftForm form,
         [FromForm] Guid? sourceVersionId,
-        [FromForm] Guid? projectId,
-        [FromForm] bool projectVersions,
-        CancellationToken token)
+        CancellationToken token,
+        [FromRoute] Guid? routeProjectId = null)
     {
         if (!ModelState.IsValid)
         {
-            var project = await GetVersionProjectAsync(projectVersions, token);
-
-            if (RequiresProjectVersions(projectVersions) && project is null)
-            {
-                return NotFound();
-            }
-
-            if (project?.Id != projectId)
-            {
-                return Conflict("The selected project changed. Reopen the editor.");
-            }
-
-            if (ModelState.TryGetValue(nameof(projectVersions), out var scopeState) && scopeState.Errors.Count > 0)
-            {
-                return BadRequest();
-            }
-
             var draft = await sender.Send(new GetAgentDraftQuery(id, versionId,
-                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: projectId), token);
+                versionId.HasValue ? null : sourceVersionId, Redisplay: true, ProjectId: routeProjectId), token);
 
             if (draft.Status != AgentSelectionStatus.Found)
             {
@@ -644,17 +637,15 @@ public sealed class AgentsController(
 
             ViewData["AgentId"] = id;
             ViewData["VersionId"] = versionId;
-            ViewData["VersionProjectId"] = projectId;
+            ViewData["VersionProjectId"] = routeProjectId;
             SetDraftSource(draft.Source);
             return await ShowProfileWithDraftAsync(draft.Agent!, form, token);
         }
 
         var result = await sender.Send(new SaveAgentDraftCommand(
-            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, projectVersions, projectId), token);
+            id, versionId, form.Instructions, form.Model, form.Temperature!.Value, routeProjectId), token);
 
-        return result.ProjectChanged
-            ? Conflict("The selected project changed. Reopen the editor.")
-            : VersionResult(result.Status, id, "Draft saved.", projectId);
+        return VersionResult(result.Status, id, "Draft saved.", routeProjectId);
     }
 
     private async Task<IActionResult> ShowProfileWithDraftAsync(
@@ -665,7 +656,7 @@ public sealed class AgentsController(
         ViewData["SelectedProfileTab"] = "Versions";
         ViewData["OpenDraftForm"] = form;
 
-        return await ShowAgentProfileAsync(agent.Id, agent.ProjectId.HasValue, token);
+        return await ShowAgentProfileAsync(agent.Id, token, agent.ProjectId);
     }
 
     private void SetDraftSource(AgentVersionDetails? source)
@@ -679,23 +670,24 @@ public sealed class AgentsController(
         ViewData["SourceVersionNumber"] = source.VersionNumber;
     }
 
-    [HttpGet("{id:guid}/versions/{versionId:guid}/activate")]
+    [HttpGet("{id:guid}/versions/{versionId:guid}/activate", Name = "CatalogAgentActivateVersion")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate", Name = "ProjectAgentActivateVersion")]
     public Task<IActionResult> Activate(
         Guid id,
         Guid versionId,
         CancellationToken token,
-        bool projectVersions = false) =>
+        [FromRoute] Guid? routeProjectId = null) =>
         ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
-            versionId: versionId, projectVersions: projectVersions);
+            versionId: versionId, explicitProjectId: routeProjectId);
 
-    [HttpPost("{id:guid}/versions/{versionId:guid}/activate"), ActionName(nameof(Activate))]
+    [HttpPost("{id:guid}/versions/{versionId:guid}/activate", Name = "ConfirmCatalogAgentActivation")]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate", Name = "ConfirmProjectAgentActivation")]
     public async Task<IActionResult> ConfirmActivation(
         [FromRoute] Guid id,
         [FromRoute] Guid versionId,
         [FromForm] string? confirmationName,
-        [FromForm] Guid? projectId,
-        [FromForm] bool projectVersions,
-        CancellationToken token)
+        CancellationToken token,
+        [FromRoute] Guid? routeProjectId = null)
     {
         if (!ModelState.IsValid)
         {
@@ -703,17 +695,12 @@ public sealed class AgentsController(
         }
 
         var result = await sender.Send(new ActivateAgentVersionScopedCommand(
-            id, versionId, confirmationName, RequiresProjectVersions(projectVersions), projectId), token);
-
-        if (result.ProjectChanged)
-        {
-            return Conflict("The selected project changed. Reopen the confirmation.");
-        }
+            id, versionId, confirmationName, routeProjectId), token);
 
         return result.Status == AgentSaveResult.ConfirmationMismatch
             ? await ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
-                mismatch: true, versionId: versionId, projectVersions: projectVersions)
-            : VersionResult(result.Status, id, "Version activated.", projectId);
+                mismatch: true, versionId: versionId, explicitProjectId: routeProjectId)
+            : VersionResult(result.Status, id, "Version activated.", routeProjectId);
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
@@ -740,23 +727,30 @@ public sealed class AgentsController(
         CancellationToken token,
         bool mismatch = false,
         Guid? versionId = null,
-        bool projectVersions = false)
+        Guid? explicitProjectId = null)
     {
         Project? project = null;
 
         if (action == AgentConfirmationAction.Activate)
         {
-            project = await GetVersionProjectAsync(projectVersions, token);
+            project = explicitProjectId.HasValue
+                ? await sender.Send(new GetManageableProjectQuery(explicitProjectId), token)
+                : null;
 
-            if (RequiresProjectVersions(projectVersions) && project is null)
+            if ((explicitProjectId.HasValue || !IsOwner) && project is null)
             {
                 return NotFound();
             }
         }
-        else if (action is (AgentConfirmationAction.Enable or AgentConfirmationAction.Disable)
-            && await GetScopeAsync(token) is null)
+        else if (action is AgentConfirmationAction.Enable or AgentConfirmationAction.Disable)
         {
-            return NotFound();
+            if (explicitProjectId is not Guid projectId ||
+                await sender.Send(new GetManageableProjectQuery(projectId), token) is not { } target)
+            {
+                return NotFound();
+            }
+
+            project = target;
         }
 
         var query = new GetAgentConfirmationQuery(
@@ -775,9 +769,7 @@ public sealed class AgentsController(
 
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
-        ViewData["ProjectVersions"] = action == AgentConfirmationAction.Activate
-            ? result.Agent!.ProjectId.HasValue
-            : IsProjectProfile;
+        ViewData["ProjectVersions"] = result.Agent!.ProjectId.HasValue;
         var model = new AgentConfirmationViewModel(result.Agent!, action, mismatch, result.Version);
 
         if (mismatch)
@@ -795,7 +787,7 @@ public sealed class AgentsController(
         CancellationToken token,
         AgentDetails? agent = null)
     {
-        ViewData["ProjectVersions"] = IsProjectProfile;
+        ViewData["ProjectVersions"] = false;
         ViewData["Disciplines"] = new SelectList(await sender.Send(new ListDisciplinesQuery(), token), "Id", "Name");
         Response.Headers.Vary = "X-YuMes-Agent-Dialog";
         Response.Headers.CacheControl = "no-store";
@@ -814,7 +806,7 @@ public sealed class AgentsController(
 
         return agent is null
             ? View("Index", await sender.Send(new ListAgentsQuery(), token))
-            : await ShowAgentProfileAsync(agent.Id, IsProjectProfile, token);
+            : await ShowAgentProfileAsync(agent.Id, token);
     }
 
     private async Task<IActionResult> ProfileResultAsync(
@@ -828,7 +820,7 @@ public sealed class AgentsController(
         {
             TempData["AgentNotice"] = notice;
             return id.HasValue
-                ? RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile })
+                ? RedirectToAction(nameof(Profile), new { id })
                 : RedirectToAction(nameof(Index));
         }
 
@@ -862,7 +854,9 @@ public sealed class AgentsController(
         }
 
         TempData["AgentNotice"] = notice;
-        return RedirectToAction(nameof(Profile), new { id, tab = "versions", projectVersions = projectId.HasValue });
+        return projectId.HasValue
+            ? RedirectToAction(nameof(ProjectProfile), new { id, projectId, tab = "versions" })
+            : RedirectToAction(nameof(Profile), new { id, tab = "versions" });
     }
 
     private IActionResult SelectionFailure(AgentSelectionStatus status) => status switch

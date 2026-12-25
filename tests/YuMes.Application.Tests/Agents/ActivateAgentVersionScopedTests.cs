@@ -20,7 +20,7 @@ public sealed class ActivateAgentVersionScopedTests
     {
         var fixture = new Fixture(owner, manager: true);
         var result = await fixture.Handler.Handle(
-            new(Guid.NewGuid(), Guid.NewGuid(), "Agent", projectMode, projectMode ? fixture.Context.ProjectId : null),
+            new(Guid.NewGuid(), Guid.NewGuid(), "Agent", projectMode ? fixture.Context.ProjectId : null),
             default);
 
         Assert.IsType(commandType, Assert.Single(fixture.Commands));
@@ -35,13 +35,12 @@ public sealed class ActivateAgentVersionScopedTests
     {
         var fixture = new Fixture(owner: false, manager, inactive);
         var result = await fixture.Handler.Handle(
-            new(Guid.NewGuid(), Guid.NewGuid(), "Agent", true,
+            new(Guid.NewGuid(), Guid.NewGuid(), "Agent",
                 changedProject ? Guid.NewGuid() : fixture.Context.ProjectId),
             default);
 
         Assert.Empty(fixture.Commands);
-        Assert.Equal(changedProject, result.ProjectChanged);
-        Assert.Equal(changedProject ? AgentSaveResult.Conflict : AgentSaveResult.NotFound, result.Status);
+        Assert.Equal(AgentSaveResult.NotFound, result.Status);
     }
 
     [Fact]
@@ -49,7 +48,7 @@ public sealed class ActivateAgentVersionScopedTests
     {
         var fixture = new Fixture(owner: false, manager: true, selected: false);
         var result = await fixture.Handler.Handle(new(
-            Guid.NewGuid(), Guid.NewGuid(), "Agent", true, Guid.NewGuid()), default);
+            Guid.NewGuid(), Guid.NewGuid(), "Agent", Guid.NewGuid()), default);
 
         Assert.Empty(fixture.Commands);
         Assert.Equal(AgentSaveResult.NotFound, result.Status);
@@ -73,10 +72,10 @@ public sealed class ActivateAgentVersionScopedTests
             var project = Project.Create("Project");
             Context = new ActivationContext(user.Id, selected ? project.Id : null);
             var users = TestProxy<IUserRepository>.Create((_, _) => Task.FromResult<User?>(user));
-            var projects = TestProxy<IProjectRepository>.Create((method, _) => method.Name switch
+            var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
             {
                 "IsManagerAsync" => Task.FromResult(manager),
-                "GetByIdAsync" => Task.FromResult<Project?>(project),
+                "GetByIdAsync" => Task.FromResult<Project?>(Equals(args![0], project.Id) ? project : null),
                 _ => throw new NotSupportedException(method.Name)
             });
             var sender = TestProxy<ISender>.Create((_, args) =>

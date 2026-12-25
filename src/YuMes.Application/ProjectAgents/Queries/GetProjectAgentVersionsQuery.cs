@@ -4,7 +4,6 @@ using YuMes.Application.Projects.Helpers;
 using YuMes.Domain.Entities;
 using YuMes.Domain.Enums;
 using YuMes.Domain.Repositories;
-using YuMes.Domain.Services;
 
 namespace YuMes.Application.ProjectAgents.Queries;
 
@@ -14,14 +13,12 @@ public sealed class GetProjectAgentVersionsHandler(
     IProjectAgentRepository assignments,
     IAgentRepository agents,
     ProjectManagementAccess access,
-    IApplicationContext context,
     IDisciplineRepository disciplines)
     : IQueryHandler<GetProjectAgentVersionsQuery, AgentDetails?>
 {
     public async ValueTask<AgentDetails?> Handle(GetProjectAgentVersionsQuery query, CancellationToken token)
     {
-        if (context.ProjectId != query.ProjectId ||
-            await access.GetAsync(query.ProjectId, token) is not { } project)
+        if (await access.GetAsync(query.ProjectId, token) is not { } project)
         {
             return null;
         }

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using YuMes.Agentic.Mcp;
 using YuMes.Agentic.Tools;
 using YuMes.Domain.Enums;
+using YuMes.Application.Tools.Native.AgentManagement;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools;
@@ -15,10 +16,17 @@ public sealed class AuthorizedToolProvider(
     /// <summary>Returns the tools available to the specified agent and user.</summary>
     public async Task<IReadOnlyList<ToolDefinition>> ResolveAsync(
         Guid agentId, Guid userId, CancellationToken token,
-        Func<CancellationToken, Task<bool>>? authorizeExecution = null)
+        Func<CancellationToken, Task<bool>>? authorizeExecution = null,
+        Guid? projectId = null)
     {
-        var allowed = await catalog.ListAuthorizedAsync(agentId, userId, token);
-        var native = nativeTools.Select(provider => provider.GetDefinition())
+        if (projectId is not Guid scope || scope == Guid.Empty)
+        {
+            return [];
+        }
+
+        var allowed = await catalog.ListAuthorizedForProjectAsync(scope, agentId, userId, token);
+        var native = nativeTools.Select(provider => provider is ListEngineeringAgentsTool engineering
+                ? engineering.GetDefinition(scope) : provider.GetDefinition())
             .ToDictionary(definition => definition.Name, StringComparer.Ordinal);
         var result = new List<ToolDefinition>(allowed.Count);
 
@@ -27,7 +35,7 @@ public sealed class AuthorizedToolProvider(
 
         foreach (var entry in allowed)
         {
-            var definition = ResolveDefinition(entry, native, out var reason);
+            var definition = ResolveDefinition(entry, native, scope, out var reason);
             if (definition is null)
             {
                 logger.LogWarning(
@@ -41,7 +49,7 @@ public sealed class AuthorizedToolProvider(
 
             result.Add(definition with
             {
-                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct)
+                Authorize = ct => AuthorizeAsync(entry, agentId, userId, gate, authorizeExecution, ct, scope)
             });
         }
 
@@ -51,6 +59,7 @@ public sealed class AuthorizedToolProvider(
     private static ToolDefinition? ResolveDefinition(
         AuthorizedTool entry,
         IReadOnlyDictionary<string, FunctionDefinition> native,
+        Guid projectId,
         out string? reason)
     {
         reason = null;
@@ -115,7 +124,7 @@ public sealed class AuthorizedToolProvider(
 
         var credentialReference = entry.AuthenticationType == McpAuthenticationType.None
             ? null
-            : serverId.ToString("D");
+            : $"{projectId:D}:{serverId:D}";
 
         if (credentialReference is not null)
         {
@@ -135,7 +144,8 @@ public sealed class AuthorizedToolProvider(
         Guid userId,
         SemaphoreSlim gate,
         Func<CancellationToken, Task<bool>>? authorizeExecution,
-        CancellationToken token)
+        CancellationToken token,
+        Guid projectId)
     {
         await gate.WaitAsync(token);
         try
@@ -145,7 +155,7 @@ public sealed class AuthorizedToolProvider(
                 return false;
             }
 
-            return await catalog.IsAuthorizedAsync(entry, agentId, userId, token);
+            return await catalog.IsAuthorizedForProjectAsync(projectId, entry, agentId, userId, token);
         }
         finally
         {

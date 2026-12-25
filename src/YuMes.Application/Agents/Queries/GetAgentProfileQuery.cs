@@ -7,7 +7,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentProfileQuery(Guid AgentId, bool ProjectVersions = false) : IQuery<AgentProfile?>;
+public sealed record GetAgentProfileQuery(Guid AgentId, Guid? ProjectId = null) : IQuery<AgentProfile?>;
 
 public sealed record AgentProfile(
     AgentDetails Agent,
@@ -34,8 +34,13 @@ public sealed class GetAgentProfileHandler(
         }
 
         var isOwner = user.Role == UserRole.Owner;
-        var projectVersions = !isOwner || query.ProjectVersions;
-        var project = context.ProjectId is Guid projectId
+        var projectVersions = query.ProjectId.HasValue;
+        if (!projectVersions && !isOwner)
+        {
+            return null;
+        }
+
+        var project = query.ProjectId is Guid projectId
             ? await access.GetAsync(projectId, user, token)
             : null;
 
@@ -62,17 +67,6 @@ public sealed class GetAgentProfileHandler(
             var assignment = await assignments.GetTrackedAsync(project.Id, agent.Id, token);
             var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
             details = ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
-
-            if (!projectVersions)
-            {
-                var active = await agents.GetActiveVersionSummaryAsync(agent.Id, token);
-                details = details with
-                {
-                    ActiveVersion = active is null ? null : new AgentVersionSummaryDetails(
-                        active.VersionNumber, active.Instructions, active.Model, active.Temperature,
-                        active.ActivatedAtUtc)
-                };
-            }
         }
 
         if (details is null)
@@ -81,8 +75,8 @@ public sealed class GetAgentProfileHandler(
         }
 
         var tools = await sender.Send(new GetAgentToolsQuery(query.AgentId, details.ProjectId), token);
-        var catalog = isOwner
-            ? await sender.Send(new GetAgentToolAssignmentCatalogQuery(query.AgentId, details.ProjectId), token)
+        var catalog = isOwner && !projectVersions
+            ? await sender.Send(new GetAgentToolAssignmentCatalogQuery(query.AgentId, null), token)
             : null;
         return new AgentProfile(details, projectVersions, tools, catalog);
     }

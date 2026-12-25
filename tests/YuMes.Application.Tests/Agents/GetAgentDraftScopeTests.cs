@@ -13,12 +13,12 @@ namespace YuMes.Application.Tests.Agents;
 public sealed class GetAgentDraftScopeTests
 {
     [Fact]
-    public async Task Project_draft_get_resolves_current_project_without_expected_project_id()
+    public async Task Project_draft_get_resolves_explicit_project_without_selected_project()
     {
         var fixture = new Fixture();
 
         var result = await fixture.Handler.Handle(
-            new GetAgentDraftQuery(fixture.Agent.Id, null, null, ProjectVersions: true),
+            new GetAgentDraftQuery(fixture.Agent.Id, null, null, ProjectId: fixture.Project.Id),
             default);
 
         Assert.Equal(AgentSelectionStatus.Found, result.Status);
@@ -37,8 +37,7 @@ public sealed class GetAgentDraftScopeTests
                 null,
                 null,
                 Redisplay: true,
-                ProjectId: Guid.NewGuid(),
-                ProjectVersions: true),
+                ProjectId: Guid.NewGuid()),
             default);
 
         Assert.Equal(AgentSelectionStatus.NotFound, result.Status);
@@ -70,12 +69,12 @@ public sealed class GetAgentDraftScopeTests
 
         public Fixture()
         {
-            var context = new TestApplicationContext(User.Id, Project.Id);
+            var context = new TestApplicationContext(User.Id);
             var users = TestProxy<IUserRepository>.Create((_, _) => Task.FromResult<User?>(User));
-            var projects = TestProxy<IProjectRepository>.Create((method, _) => method.Name switch
+            var projects = TestProxy<IProjectRepository>.Create((method, args) => method.Name switch
             {
                 "IsManagerAsync" => Task.FromResult(true),
-                "GetByIdAsync" => Task.FromResult<Project?>(Project),
+                "GetByIdAsync" => Task.FromResult<Project?>(Equals(args![0], Project.Id) ? Project : null),
                 _ => throw new NotSupportedException(method.Name)
             });
             var agents = TestProxy<IAgentRepository>.Create((method, _) =>

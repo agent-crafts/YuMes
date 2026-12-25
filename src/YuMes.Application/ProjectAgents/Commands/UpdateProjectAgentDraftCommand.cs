@@ -31,7 +31,7 @@ public sealed class UpdateProjectAgentDraftHandler(
                     return AgentSaveResult.InvalidTransition;
                 }
 
-                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
+                if (await access.GetAsync(command.ProjectId, ct) is null)
                 {
                     return AgentSaveResult.NotFound;
                 }
