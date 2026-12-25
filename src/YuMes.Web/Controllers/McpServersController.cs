@@ -324,11 +324,10 @@ public sealed class McpServersController(
             ViewData["SelectedProjectId"] = profile.Project.Id;
             ViewData["ToolProject"] = profile.Project;
         }
-        if (profile.ProjectToolStatuses is not null)
+        if (profile.RemoteTools is not null && profile.ToolDetails is not null)
         {
             ViewData["RemoteTools"] = profile.RemoteTools;
             ViewData["ToolDetails"] = profile.ToolDetails;
-            ViewData["ProjectToolStatuses"] = profile.ProjectToolStatuses;
         }
     }
 
