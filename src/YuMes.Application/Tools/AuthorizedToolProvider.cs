@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using YuMes.Agentic.Mcp;
 using YuMes.Agentic.Tools;
 using YuMes.Domain.Enums;
+using YuMes.Application.Tools.Native.AgentManagement;
 using YuMes.Domain.Repositories;
 
 namespace YuMes.Application.Tools;
@@ -21,7 +22,8 @@ public sealed class AuthorizedToolProvider(
         var allowed = projectId is Guid scope
             ? await catalog.ListAuthorizedForProjectAsync(scope, agentId, userId, token)
             : await catalog.ListAuthorizedAsync(agentId, userId, token);
-        var native = nativeTools.Select(provider => provider.GetDefinition())
+        var native = nativeTools.Select(provider => projectId is Guid scopeId && provider is ListEngineeringAgentsTool engineering
+                ? engineering.GetDefinition(scopeId) : provider.GetDefinition())
             .ToDictionary(definition => definition.Name, StringComparer.Ordinal);
         var result = new List<ToolDefinition>(allowed.Count);
 
@@ -30,7 +32,7 @@ public sealed class AuthorizedToolProvider(
 
         foreach (var entry in allowed)
         {
-            var definition = ResolveDefinition(entry, native, out var reason);
+            var definition = ResolveDefinition(entry, native, projectId, out var reason);
             if (definition is null)
             {
                 logger.LogWarning(
@@ -54,6 +56,7 @@ public sealed class AuthorizedToolProvider(
     private static ToolDefinition? ResolveDefinition(
         AuthorizedTool entry,
         IReadOnlyDictionary<string, FunctionDefinition> native,
+        Guid? projectId,
         out string? reason)
     {
         reason = null;
@@ -118,7 +121,7 @@ public sealed class AuthorizedToolProvider(
 
         var credentialReference = entry.AuthenticationType == McpAuthenticationType.None
             ? null
-            : serverId.ToString("D");
+            : projectId is Guid scopeId ? $"{scopeId:D}:{serverId:D}" : serverId.ToString("D");
 
         if (credentialReference is not null)
         {
