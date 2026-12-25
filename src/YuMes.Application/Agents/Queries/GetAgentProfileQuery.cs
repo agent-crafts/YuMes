@@ -35,7 +35,7 @@ public sealed class GetAgentProfileHandler(
 
         var isOwner = user.Role == UserRole.Owner;
         var projectVersions = !isOwner || query.ProjectVersions;
-        var project = context.ProjectId is Guid projectId
+        var project = projectVersions && context.ProjectId is Guid projectId
             ? await access.GetAsync(projectId, user, token)
             : null;
 
@@ -63,16 +63,6 @@ public sealed class GetAgentProfileHandler(
             var discipline = await disciplines.GetByIdAsync(agent.DisciplineId, token);
             details = ProjectAgentDetails.From(agent, project, assignment, discipline?.Name);
 
-            if (!projectVersions)
-            {
-                var active = await agents.GetActiveVersionSummaryAsync(agent.Id, token);
-                details = details with
-                {
-                    ActiveVersion = active is null ? null : new AgentVersionSummaryDetails(
-                        active.VersionNumber, active.Instructions, active.Model, active.Temperature,
-                        active.ActivatedAtUtc)
-                };
-            }
         }
 
         if (details is null)
