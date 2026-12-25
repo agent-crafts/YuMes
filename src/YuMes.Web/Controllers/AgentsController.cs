@@ -12,7 +12,6 @@ using YuMes.Application.Conversations.Queries;
 using YuMes.Application.Tools.Commands;
 using YuMes.Application.Agents.Queries;
 using YuMes.Application.ProjectAgents.Commands;
-using YuMes.Application.ProjectTools.Commands;
 using YuMes.Application.ProjectAgentTools.Commands;
 using YuMes.Application.Projects.Queries;
 using YuMes.Domain.Entities;
