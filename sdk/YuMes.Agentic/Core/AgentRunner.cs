@@ -130,6 +130,8 @@ internal sealed class AgentRunner(
                 executionStage = ToolCleanupStage;
             }
 
+            deadline.Token.ThrowIfCancellationRequested();
+
             _logger.LogInformation(
                 "Agent run {RunId} completed in {ElapsedMilliseconds} ms",
                 runId,

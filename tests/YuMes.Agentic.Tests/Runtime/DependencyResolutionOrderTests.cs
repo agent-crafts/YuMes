@@ -289,6 +289,24 @@ public sealed class DependencyResolutionOrderTests
         }
     }
 
+    [Fact]
+    public async Task Caller_cancellation_during_cleanup_does_not_return_success()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var client = new TrackingChatClient(
+            (_, _) => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "completed"))),
+            () => cancellation.Cancel());
+
+        using var root = CreateProvider(new TrackingChatClientFactory(client));
+        using var scope = root.CreateScope();
+        var runtime = scope.ServiceProvider.GetRequiredService<IAgentRunner>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => runtime.RunAsync(Request("test-model"), cancellation.Token));
+
+        Assert.Equal(1, client.DisposeCount);
+    }
+
     private static ServiceProvider CreateProvider(IChatClientFactory factory)
     {
         var services = new ServiceCollection();
