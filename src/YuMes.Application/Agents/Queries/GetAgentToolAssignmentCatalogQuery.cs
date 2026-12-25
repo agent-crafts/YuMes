@@ -8,14 +8,16 @@ public sealed record GetAgentToolAssignmentCatalogQuery(Guid AgentId, Guid? Proj
 public sealed record AgentToolAssignmentOption(AgentToolSummary Tool, Guid? IntegrationId, bool Assigned);
 public sealed record AgentToolAssignmentCatalog(IReadOnlyList<AgentToolAssignmentOption> Tools, IReadOnlyList<YuMes.Domain.Entities.McpServer> Integrations);
 
-public sealed class GetAgentToolAssignmentCatalogHandler(IToolRepository tools, IProjectToolRepository projectTools,
+public sealed class GetAgentToolAssignmentCatalogHandler(IToolRepository tools, IProjectAgentRepository projectAgents, IProjectAgentToolRepository projectAgentTools,
     IMcpToolRepository mcpTools, IMcpServerRepository servers)
     : IQueryHandler<GetAgentToolAssignmentCatalogQuery, AgentToolAssignmentCatalog>
 {
     public async ValueTask<AgentToolAssignmentCatalog> Handle(GetAgentToolAssignmentCatalogQuery query, CancellationToken token)
     {
-        var statuses = query.ProjectId is Guid projectId
-            ? await projectTools.ListStatusesAsync(projectId, token) : new Dictionary<Guid, ToolStatus>();
+        var assignment = query.ProjectId is Guid projectId
+            ? await projectAgents.GetTrackedAsync(projectId, query.AgentId, token) : null;
+        var statuses = assignment is not null
+            ? await projectAgentTools.ListStatusesAsync(assignment.Id, token) : new Dictionary<Guid, ToolStatus>();
         var integrations = (await servers.ListByStatusAsync(enabled: null, token)).OrderBy(s => s.Name).ToArray();
         var serversById = integrations.ToDictionary(server => server.Id);
         var remotes = await mcpTools.ListByServerIdsAsync(serversById.Keys.ToArray(), token);

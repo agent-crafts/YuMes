@@ -8,7 +8,7 @@ namespace YuMes.Application.Tools.Native.Commands;
 
 public sealed record RegisterNativeToolsCommand(string[] Selected) : ICommand<bool>;
 
-public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions, IToolRepository tools, IUnitOfWork work, IProjectToolRepository projectTools) : ICommandHandler<RegisterNativeToolsCommand, bool>
+public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions, IToolRepository tools, IUnitOfWork work, IProjectAgentToolRepository projectAgentTools) : ICommandHandler<RegisterNativeToolsCommand, bool>
 {
     public async ValueTask<bool> Handle(RegisterNativeToolsCommand command, CancellationToken token)
     {
@@ -39,7 +39,7 @@ public sealed class RegisterNativeToolsHandler(NativeToolDefinitions definitions
                 if (existing is null) tools.Add(entry);
                 else
                 {
-                    await projectTools.RemoveForToolAsync(existing.Id, ct);
+                    await projectAgentTools.RemoveForToolAsync(existing.Id, ct);
                     existing.RestoreNativeRegistration(entry.DisplayName, entry.Description, entry.InputSchema!);
                 }
             }
