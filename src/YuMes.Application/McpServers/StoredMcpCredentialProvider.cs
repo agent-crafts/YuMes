@@ -11,7 +11,9 @@ namespace YuMes.Application.McpServers;
 internal sealed class StoredMcpCredentialProvider(
     IProjectMcpServerRepository servers,
     YuMes.Domain.Services.IApplicationContext application,
-    ISecretProtector protector) : IMcpCredentialProvider
+    ISecretProtector protector,
+    IUserRepository? users = null,
+    IProjectRepository? projects = null) : IMcpCredentialProvider
 {
     private const string UnavailableCredential = "MCP credential is unavailable or unauthorized.";
 
@@ -26,7 +28,11 @@ internal sealed class StoredMcpCredentialProvider(
         Guid projectId;
         if (parts.Length == 2)
         {
-            if (!Guid.TryParse(parts[0], out projectId) || projectId == Guid.Empty || application.UserId is null)
+            if (!Guid.TryParse(parts[0], out projectId) || projectId == Guid.Empty || application.UserId is not Guid userId || users is null || projects is null)
+                throw new UnauthorizedAccessException(UnavailableCredential);
+            var user = await users.GetByIdAsync(userId, cancellationToken);
+            if (user is null || !user.IsActive ||
+                (user.Role != UserRole.Owner && !await projects.IsAssignedAsync(projectId, userId, cancellationToken)))
                 throw new UnauthorizedAccessException(UnavailableCredential);
         }
         else if (application.ProjectId is Guid selectedProjectId)
