@@ -39,7 +39,7 @@ This milestone covers the core agent components, runtime, lifecycle management a
 | 07 | Runtime | Model interaction, tool calling and response handling | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 08 | Middleware | Execution interception and extensibility | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 09 | Guardrails | Execution limits, timeouts and cancellation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
-| 10 | Security & Authorization | Access control, isolation and authorized tool execution | ![Partial](https://img.shields.io/badge/Partial-orange) |
+| 10 | Security & Authorization | Access control, isolation and authorized tool execution | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 11 | Lifecycle Management | Agent creation, configuration, availability and deletion | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 12 | Playground & Testing | Interactive execution, draft testing and behavior validation | ![Implemented](https://img.shields.io/badge/Implemented-green) |
 | 13 | Execution Reliability | Error handling, failure propagation and predictable execution outcomes | ![Implemented](https://img.shields.io/badge/Implemented-green) |
@@ -49,6 +49,8 @@ This milestone covers the core agent components, runtime, lifecycle management a
 Versioning covers agent instructions and model settings. Tool assignments remain agent-scoped and are outside this component's versioning acceptance.
 
 **Completion criteria:** Authorized users can define, configure, version, test and reliably execute specialized agents within authorized boundaries. All essential component gaps are resolved, and usability, security and reliability are validated.
+
+**Release validation:** All 15 components are implemented. PostgreSQL integration test execution remains to be verified before release. Production deployment requires the [production security checklist](docs/production-security.md).
 
 **Target release:** `v0.1.0`
 
