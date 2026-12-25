@@ -10,7 +10,8 @@ public sealed record ActivateProjectAgentVersionCommand(
     Guid ProjectId,
     Guid AgentId,
     Guid VersionId,
-    string? ConfirmationName) : ICommand<AgentSaveResult>;
+    string? ConfirmationName,
+    bool ExplicitScope = false) : ICommand<AgentSaveResult>;
 
 public sealed class ActivateProjectAgentVersionHandler(
     IProjectAgentRepository assignments,
@@ -25,7 +26,9 @@ public sealed class ActivateProjectAgentVersionHandler(
         => await work.ExecuteAsync(
             async ct =>
             {
-                if (!await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
+                if (command.ExplicitScope
+                    ? await access.GetAsync(command.ProjectId, ct) is null
+                    : !await access.CanManageCurrentProjectAsync(command.ProjectId, ct))
                 {
                     return AgentSaveResult.NotFound;
                 }

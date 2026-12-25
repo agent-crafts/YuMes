@@ -10,7 +10,8 @@ public sealed record ActivateAgentVersionScopedCommand(
     Guid VersionId,
     string? ConfirmationName,
     bool ProjectVersions,
-    Guid? ExpectedProjectId) : ICommand<ActivateAgentVersionResult>;
+    Guid? ExpectedProjectId,
+    bool ExplicitScope = false) : ICommand<ActivateAgentVersionResult>;
 
 public sealed record ActivateAgentVersionResult(AgentSaveResult Status, bool ProjectChanged = false);
 
@@ -23,7 +24,7 @@ public sealed class ActivateAgentVersionScopedHandler(
         ActivateAgentVersionScopedCommand command,
         CancellationToken token)
     {
-        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token);
+        var scope = await scopeAccess.ResolveAsync(command.ProjectVersions, token, command.ExplicitScope ? command.ExpectedProjectId : null);
 
         if (scope is null)
         {
@@ -44,7 +45,7 @@ public sealed class ActivateAgentVersionScopedHandler(
 
         return new(await sender.Send(
             new ActivateProjectAgentVersionCommand(
-                project.Id, command.AgentId, command.VersionId, command.ConfirmationName),
+                project.Id, command.AgentId, command.VersionId, command.ConfirmationName, command.ExplicitScope),
             token));
     }
 }

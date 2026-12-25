@@ -718,30 +718,34 @@ public sealed class AgentsController(
     }
 
     [HttpGet("{id:guid}/versions/{versionId:guid}/activate")]
+    [HttpGet("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate")]
     public Task<IActionResult> Activate(
         Guid id,
         Guid versionId,
         CancellationToken token,
-        bool projectVersions = false) =>
+        bool projectVersions = false,
+        [FromRoute] Guid? routeProjectId = null) =>
         ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
-            versionId: versionId, projectVersions: projectVersions);
+            versionId: versionId, projectVersions: projectVersions, explicitProjectId: routeProjectId);
 
     [HttpPost("{id:guid}/versions/{versionId:guid}/activate"), ActionName(nameof(Activate))]
+    [HttpPost("/projects/{routeProjectId:guid}/agents/{id:guid}/versions/{versionId:guid}/activate")]
     public async Task<IActionResult> ConfirmActivation(
         [FromRoute] Guid id,
         [FromRoute] Guid versionId,
         [FromForm] string? confirmationName,
         [FromForm] Guid? projectId,
         [FromForm] bool projectVersions,
-        CancellationToken token)
+        CancellationToken token,
+        [FromRoute] Guid? routeProjectId = null)
     {
-        if (!ModelState.IsValid)
+        if (!ModelState.IsValid || (routeProjectId.HasValue && routeProjectId != projectId))
         {
             return BadRequest();
         }
 
         var result = await sender.Send(new ActivateAgentVersionScopedCommand(
-            id, versionId, confirmationName, RequiresProjectVersions(projectVersions), projectId), token);
+            id, versionId, confirmationName, RequiresProjectVersions(projectVersions), projectId, routeProjectId.HasValue), token);
 
         if (result.ProjectChanged)
         {
@@ -750,7 +754,7 @@ public sealed class AgentsController(
 
         return result.Status == AgentSaveResult.ConfirmationMismatch
             ? await ShowConfirmationAsync(id, AgentConfirmationAction.Activate, token,
-                mismatch: true, versionId: versionId, projectVersions: projectVersions)
+                mismatch: true, versionId: versionId, projectVersions: projectVersions, explicitProjectId: routeProjectId)
             : VersionResult(result.Status, id, "Version activated.", projectId);
     }
 
@@ -778,15 +782,18 @@ public sealed class AgentsController(
         CancellationToken token,
         bool mismatch = false,
         Guid? versionId = null,
-        bool projectVersions = false)
+        bool projectVersions = false,
+        Guid? explicitProjectId = null)
     {
         Project? project = null;
 
         if (action == AgentConfirmationAction.Activate)
         {
-            project = await GetVersionProjectAsync(projectVersions, token);
+            project = explicitProjectId.HasValue
+                ? await sender.Send(new GetManageableProjectQuery(explicitProjectId), token)
+                : await GetVersionProjectAsync(projectVersions, token);
 
-            if (RequiresProjectVersions(projectVersions) && project is null)
+            if ((explicitProjectId.HasValue || RequiresProjectVersions(projectVersions)) && project is null)
             {
                 return NotFound();
             }
@@ -798,7 +805,7 @@ public sealed class AgentsController(
         }
 
         var query = new GetAgentConfirmationQuery(
-            id, action == AgentConfirmationAction.Activate ? versionId : null, project?.Id);
+            id, action == AgentConfirmationAction.Activate ? versionId : null, project?.Id, explicitProjectId.HasValue);
         var result = await sender.Send(query, token);
 
         if (result.Status == AgentSelectionStatus.InvalidTransition)

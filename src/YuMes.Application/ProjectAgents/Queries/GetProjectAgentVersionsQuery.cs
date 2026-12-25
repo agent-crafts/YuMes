@@ -8,7 +8,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.ProjectAgents.Queries;
 
-public sealed record GetProjectAgentVersionsQuery(Guid ProjectId, Guid AgentId) : IQuery<AgentDetails?>;
+public sealed record GetProjectAgentVersionsQuery(Guid ProjectId, Guid AgentId, bool ExplicitScope = false) : IQuery<AgentDetails?>;
 
 public sealed class GetProjectAgentVersionsHandler(
     IProjectAgentRepository assignments,
@@ -20,7 +20,7 @@ public sealed class GetProjectAgentVersionsHandler(
 {
     public async ValueTask<AgentDetails?> Handle(GetProjectAgentVersionsQuery query, CancellationToken token)
     {
-        if (context.ProjectId != query.ProjectId ||
+        if ((!query.ExplicitScope && context.ProjectId != query.ProjectId) ||
             await access.GetAsync(query.ProjectId, token) is not { } project)
         {
             return null;

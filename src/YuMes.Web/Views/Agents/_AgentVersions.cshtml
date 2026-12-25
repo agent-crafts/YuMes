@@ -59,7 +59,7 @@
                         <a class="btn" asp-route="@(projectVersions ? "ProjectAgentDraftNew" : "AgentDraftNew")" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-sourceVersionId="@version.Id" data-agent-dialog-link>Copy to new draft</a>
                         @if (version.CanActivate)
                         {
-                            <a class="btn primary" asp-action="Activate" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
+                            <a class="btn primary" asp-action="Activate" asp-route-routeProjectId="@Model.ProjectId" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-versionId="@version.Id" data-agent-dialog-link>Activate version @version.VersionNumber</a>
                         }
                     </div>
                 </article>
