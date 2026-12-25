@@ -7,7 +7,10 @@ using YuMes.Domain.Services;
 using YuMes.Web.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+});
 builder.Services.AddApplication();
 builder.Services.AddMediator(options =>
 {
