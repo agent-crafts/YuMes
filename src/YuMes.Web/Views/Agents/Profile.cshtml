@@ -34,7 +34,7 @@
         <profile-header>
             <partial name="_AgentIdentity" model="Model" />
             <div class="studio-row-actions">
-                @if (User.IsInRole("Owner"))
+                @if (canManageCatalogTools)
                 {
                 <a class="btn studio-icon-button" asp-action="Edit" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" aria-label="Edit profile" title="Edit profile" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "edit")</a>
                 }
@@ -147,8 +147,7 @@
                     {
                         var operation = tool.Status == ToolStatus.Active ? "Disable" : "Enable";
                         <shared-modal id="status-agent-tool-@tool.Id" aria-labelledby="status-agent-tool-title-@tool.Id">
-                            <form class="studio-form" asp-action="SetToolStatus" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" asp-route-toolId="@tool.Id" method="post" data-agent-save>
-                                <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <form class="studio-form" asp-action="SetToolStatus" asp-route-id="@Model.Id" asp-route-projectId="@Model.ProjectId" asp-route-toolId="@tool.Id" method="post" data-agent-save>
                                 <input type="hidden" name="operation" value="@operation" />
                                 <partial name="_ModalHeading" model='new ModalModel($"status-agent-tool-title-{tool.Id}", $"{operation} {tool.DisplayName}?", "check")' />
                                 <p>This changes tool availability only for this agent in @Model.ProjectName. Other agents and projects are unaffected. Existing assignments and permissions are retained.</p>

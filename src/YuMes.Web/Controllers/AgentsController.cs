@@ -100,39 +100,27 @@ public sealed class AgentsController(
         return View("Profile", profile.Agent);
     }
 
-    [HttpPost("{id:guid}/tools/{toolId:guid}/status")]
-    public async Task<IActionResult> SetToolStatus(Guid id, Guid toolId, [FromForm] Guid projectId,
-        [FromForm] ToolManagementAction operation, [FromForm] string? confirmationName, CancellationToken token)
+    [HttpPost("/projects/{projectId:guid}/agents/{id:guid}/tools/{toolId:guid}/status")]
+    public async Task<IActionResult> SetToolStatus(
+        Guid id,
+        Guid toolId,
+        [FromRoute] Guid projectId,
+        [FromForm] ToolManagementAction operation,
+        [FromForm] string? confirmationName,
+        CancellationToken token)
     {
-
-        if (!IsProjectProfile)
-        {
-            return BadRequest("This action is not available in the current agent profile scope.");
-        }
         if (!ModelState.IsValid || operation is not (ToolManagementAction.Enable or ToolManagementAction.Disable))
         {
             return BadRequest();
         }
 
-        var project = await GetScopeAsync(token);
-        if (project is null || project.Id != projectId)
-        {
-            return Conflict("Select the original project and retry.");
-        }
-
-        var tools = await sender.Send(new GetAgentToolsQuery(id, projectId), token);
-        var tool = tools.SingleOrDefault(item => item.Id == toolId);
-        if (tool?.ProjectAgentId is not Guid projectAgentId)
-        {
-            return NotFound();
-        }
-
         var result = await sender.Send(
-            new SetProjectAgentToolStatusCommand(projectAgentId, toolId, operation, confirmationName), token);
+            new SetProjectAgentToolStatusCommand(Guid.Empty, toolId, operation, confirmationName, projectId, id),
+            token);
 
         if (result == ToolManagementResult.ProjectChanged)
         {
-            return Conflict("Select the original project and retry.");
+            return NotFound();
         }
 
         if (result == ToolManagementResult.AgentToolNotFound)
@@ -152,7 +140,7 @@ public sealed class AgentsController(
             ToolManagementResult.ConfirmationMismatch => "The name must match the tool’s current display name exactly.",
             _ => "Tool availability could not be updated. Check the integration and retry."
         };
-        return RedirectToAction(nameof(Profile), new { id, tab = "tools", projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(ProjectProfile), new { id, projectId, tab = "tools" });
     }
 
     [Authorize(Policy = YuMesAuthentication.OwnerPolicy)]
