@@ -40,18 +40,16 @@ public sealed class AgentsController(
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken token)
     {
-        var listing = await sender.Send(new GetAgentListingQuery(), token);
+        var listing = await sender.Send(new GetAgentListingQuery(CatalogOnly: IsOwner), token);
 
         if (listing.CatalogAgents is null)
         {
             return NotFound();
         }
 
-        ViewData["AgentProject"] = listing.Project;
-
-        if (listing.ProjectAgentToolCounts is { } toolCounts)
+        if (listing.Project is { } project)
         {
-            ViewData["ProjectAgentToolCounts"] = toolCounts;
+            return RedirectToAction("Profile", "Projects", new { id = project.Id, tab = "agents" });
         }
 
         return View(listing.CatalogAgents);

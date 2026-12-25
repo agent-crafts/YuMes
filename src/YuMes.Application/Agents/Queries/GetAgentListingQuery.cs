@@ -7,7 +7,7 @@ using YuMes.Domain.Services;
 
 namespace YuMes.Application.Agents.Queries;
 
-public sealed record GetAgentListingQuery : IQuery<AgentListingResult>;
+public sealed record GetAgentListingQuery(bool CatalogOnly = false) : IQuery<AgentListingResult>;
 
 public sealed record AgentListingResult(
     Project? Project,
@@ -33,9 +33,11 @@ public sealed class GetAgentListingHandler(
             return new AgentListingResult(null, null, null);
         }
 
-        if (user.Role == UserRole.Owner)
+        if (query.CatalogOnly)
         {
-            return new AgentListingResult(null, await agents.ListAsync(token), null);
+            return user.Role == UserRole.Owner
+                ? new AgentListingResult(null, await agents.ListAsync(token), null)
+                : new AgentListingResult(null, null, null);
         }
 
         var project = context.ProjectId is Guid projectId
