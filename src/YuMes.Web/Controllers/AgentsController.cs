@@ -508,22 +508,24 @@ public sealed class AgentsController(
         return await ProfileResultAsync(result, form, "Agent updated.", token, id);
     }
 
-    [HttpGet("{id:guid}/disable")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/disable")]
     public Task<IActionResult> Disable(
         Guid id,
-        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Disable, token);
+        Guid projectId,
+        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Disable, token, explicitProjectId: projectId);
 
-    [HttpGet("{id:guid}/enable")]
+    [HttpGet("/projects/{projectId:guid}/agents/{id:guid}/enable")]
     public Task<IActionResult> Enable(
         Guid id,
-        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Enable, token);
+        Guid projectId,
+        CancellationToken token) => ShowConfirmationAsync(id, AgentConfirmationAction.Enable, token, explicitProjectId: projectId);
 
-    [HttpPost("{id:guid}/status")]
+    [HttpPost("/projects/{projectId:guid}/agents/{id:guid}/status")]
     public async Task<IActionResult> SetStatus(
         [FromRoute] Guid id,
         [FromForm] AgentStatus? status,
         [FromForm] string? confirmationName,
-        [FromForm] Guid? projectId,
+        [FromRoute] Guid projectId,
         CancellationToken token)
     {
         if (!ModelState.IsValid || status is null || !Enum.IsDefined(status.Value))
@@ -531,18 +533,11 @@ public sealed class AgentsController(
             return BadRequest();
         }
 
-        var project = await GetScopeAsync(token);
-
-        if (project is null || project.Id != projectId)
-        {
-            return Conflict("Select the original project and retry.");
-        }
-
-        var result = await sender.Send(new SetProjectAgentStatusCommand(project.Id, id, status.Value, confirmationName, IsOwner), token);
+        var result = await sender.Send(new SetProjectAgentStatusCommand(projectId, id, status.Value, confirmationName, IsOwner), token);
 
         if (result == AgentSaveResult.ConfirmationMismatch)
         {
-            return await ShowConfirmationAsync(id, status.Value == AgentStatus.Active ? AgentConfirmationAction.Enable : AgentConfirmationAction.Disable, token, true);
+            return await ShowConfirmationAsync(id, status.Value == AgentStatus.Active ? AgentConfirmationAction.Enable : AgentConfirmationAction.Disable, token, true, explicitProjectId: projectId);
         }
 
         if (result != AgentSaveResult.Saved)
@@ -551,7 +546,7 @@ public sealed class AgentsController(
         }
 
         TempData["AgentNotice"] = "Agent availability updated for this project.";
-        return RedirectToAction(nameof(Profile), new { id, projectVersions = IsProjectProfile });
+        return RedirectToAction(nameof(ProjectProfile), new { id, projectId });
     }
 
     [HttpGet("{id:guid}/versions/panel", Name = "CatalogAgentVersionsPanel")]
@@ -796,10 +791,15 @@ public sealed class AgentsController(
                 return NotFound();
             }
         }
-        else if (action is (AgentConfirmationAction.Enable or AgentConfirmationAction.Disable)
-            && await GetScopeAsync(token) is null)
+        else if (action is AgentConfirmationAction.Enable or AgentConfirmationAction.Disable)
         {
-            return NotFound();
+            if (explicitProjectId is not Guid projectId ||
+                await sender.Send(new GetManageableProjectQuery(projectId), token) is not { } target)
+            {
+                return NotFound();
+            }
+
+            project = target;
         }
 
         var query = new GetAgentConfirmationQuery(

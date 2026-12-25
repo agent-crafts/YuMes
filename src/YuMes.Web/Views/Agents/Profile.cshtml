@@ -40,6 +40,7 @@
                 }
                 @if (Model.ProjectId.HasValue)
                 {
+                <a class="btn" asp-action="@(disabled ? "Enable" : "Disable")" asp-route-id="@Model.Id" asp-route-projectId="@Model.ProjectId" data-agent-dialog-link>@(disabled ? "Enable" : "Disable")</a>
                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = Model.Id, projectId = Model.ProjectId })" aria-label="Open Playground" title="Open Playground" aria-haspopup="dialog" aria-controls="agent-playground-dialog">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
                 }
             </div>
