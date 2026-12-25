@@ -1,3 +1,5 @@
+using YuMes.Agentic.Core;
+
 namespace YuMes.Web.Playground;
 
 internal sealed record PlaygroundFailure(string Error, string Stage, string Reference)
@@ -10,7 +12,9 @@ internal sealed record PlaygroundFailure(string Error, string Stage, string Refe
         ILogger logger)
     {
         var stage = exception.Data["YuMes.ExecutionStage"] as string ?? "Application";
-        var error = stage switch
+        var error = exception is AgentExecutionAbortedException
+            ? "Agent execution was stopped by an execution policy."
+            : stage switch
         {
             "ToolResolution" => "Tool resolution failed. Check tool availability and MCP connectivity.",
             "ModelSetup" => "Model setup failed. Check model configuration.",

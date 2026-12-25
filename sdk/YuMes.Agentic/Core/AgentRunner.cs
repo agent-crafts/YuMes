@@ -148,7 +148,14 @@ internal sealed class AgentRunner(
                 reason is null ? "timed out" : "aborted",
                 executionStage,
                 Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds);
-            throw CreateTimeoutException(exception, executionStage, reason);
+            if (reason is not null)
+            {
+                var failure = new AgentExecutionAbortedException(exception);
+                failure.Data[ExecutionStageMetadataKey] = executionStage;
+                throw failure;
+            }
+
+            throw CreateTimeoutException(exception, executionStage);
         }
         catch (OperationCanceledException)
         {
@@ -261,11 +268,10 @@ internal sealed class AgentRunner(
 
     private static TimeoutException CreateTimeoutException(
         Exception exception,
-        string executionStage,
-        string? abortReason)
+        string executionStage)
     {
         var failure = new TimeoutException(
-            abortReason ?? "Agent execution exceeded the configured deadline.",
+            "Agent execution exceeded the configured deadline.",
             exception);
 
         failure.Data[ExecutionStageMetadataKey] = executionStage;
