@@ -50,8 +50,6 @@ Versioning covers agent instructions and model settings. Tool assignments remain
 
 **Completion criteria:** Authorized users can define, configure, version, test and reliably execute specialized agents within authorized boundaries. All essential component gaps are resolved, and usability, security and reliability are validated.
 
-**Release validation:** All 15 components are implemented. PostgreSQL integration test execution remains to be verified before release. Production deployment requires the [production security checklist](docs/production-security.md).
-
 **Target release:** `v0.1.0`
 
 ### M02 — Execution & Observability
