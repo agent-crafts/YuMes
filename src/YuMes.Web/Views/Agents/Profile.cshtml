@@ -38,7 +38,10 @@
                 {
                 <a class="btn studio-icon-button" asp-action="Edit" asp-route-id="@Model.Id" asp-route-projectVersions="@projectVersions" aria-label="Edit profile" title="Edit profile" data-agent-dialog-link>@await Html.PartialAsync("_SidebarIcon", "edit")</a>
                 }
+                @if (Model.ProjectId.HasValue)
+                {
                 <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = Model.Id, projectId = Model.ProjectId })" aria-label="Open Playground" title="Open Playground" aria-haspopup="dialog" aria-controls="agent-playground-dialog">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
+                }
             </div>
         </profile-header>
     </div>

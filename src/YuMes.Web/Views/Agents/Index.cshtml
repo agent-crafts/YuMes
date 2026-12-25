@@ -9,8 +9,6 @@
 @using YuMes.Web.ViewModels.Teams
 @{
     ViewData["Title"] = "Agents";
-    var project = ViewData["AgentProject"] as YuMes.Domain.Entities.Project;
-    var toolCounts = ViewData["ProjectAgentToolCounts"] as IReadOnlyDictionary<Guid, int>;
     var activeCount = Model.Count(agent => agent.Status == AgentStatus.Active);
     var disciplines = Model.Select(agent => agent.DisciplineName).Distinct().OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase);
     var agents = Model.OrderBy(agent => agent.DisciplineName, StringComparer.CurrentCultureIgnoreCase)
@@ -23,7 +21,7 @@
                 <span class="tile" aria-hidden="true">@await Html.PartialAsync("_SidebarIcon", "agents")</span>
                 <div>
                     <h1 id="agents-heading" class="m-0 text-[18px] tracking-tight">Agents</h1>
-                    <p class="studio-roster-description">@(project is null ? "Manage the agent catalog. Select a project to manage availability." : $"Manage the agent catalog · {project.Name}")</p>
+                    <p class="studio-roster-description">Manage agent templates and catalog versions. Manage project agents from their project.</p>
                 </div>
             </div>
             @if (User.IsInRole("Owner"))
@@ -83,13 +81,6 @@
                         <div class="studio-card-footer">
                             <div class="mcp-card-badges">
                                 <span class="studio-model-badge">@(agent.ActiveModel is { } model ? $"Model: {model}" : "Model: None")</span>
-                                @if (toolCounts is not null && toolCounts.TryGetValue(agent.Id, out var count))
-                                {
-                                    <span class="studio-model-badge" title="Project-enabled tool assignments, independent of agent availability and individual user permissions">Tools: @count</span>
-                                }
-                            </div>
-                            <div class="studio-card-actions">
-                                <button type="button" class="btn studio-icon-button" data-playground-url="@Url.Action("Playground", new { id = agent.Id })" aria-haspopup="dialog" aria-controls="agent-playground-dialog" aria-label="Open Playground for @agent.Name" title="Open Playground">@await Html.PartialAsync("_SidebarIcon", "playground")</button>
                             </div>
                         </div>
                     </li>

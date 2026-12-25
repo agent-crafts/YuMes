@@ -33,6 +33,11 @@ public sealed class GetAgentListingHandler(
             return new AgentListingResult(null, null, null);
         }
 
+        if (user.Role == UserRole.Owner)
+        {
+            return new AgentListingResult(null, await agents.ListAsync(token), null);
+        }
+
         var project = context.ProjectId is Guid projectId
             ? await access.GetAsync(projectId, user, token)
             : null;
